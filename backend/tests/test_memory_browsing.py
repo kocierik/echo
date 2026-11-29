@@ -5,8 +5,10 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.transcription import Transcription
 from tests.factories import make_conversation, make_entity
 
 NOW = datetime.now(timezone.utc)
@@ -126,6 +128,25 @@ async def test_detail_lists_pending_segments_speakers_and_entity_sources(
     (task,) = body["entities"]
     assert task["source_text"] == "[Tu] Devo chiamare Ada domani."
     assert task["metadata_"] == {"due_date": "2026-10-15"}
+
+
+async def test_detail_says_whose_a_line_is_without_a_correction(
+    client, auth_headers, db_session: AsyncSession
+):
+    """Recognised by its voice, never corrected: the segment says it is the user's (a line
+    named "You" but labelled no one's showed in another person's colour)."""
+    conversation, (said,) = await make_conversation(
+        db_session, started_at=NOW - timedelta(hours=1), texts=("[You] Ciao.",)
+    )
+    said.speaker = "self"
+    await db_session.execute(
+        update(Transcription).where(Transcription.segment_id == said.id).values(speaker_label=None)
+    )
+    await db_session.commit()
+
+    body = (await client.get(f"/api/conversations/{conversation.id}", headers=auth_headers)).json()
+
+    assert body["transcriptions"][0]["speaker_label"] == "self"
 
 
 @pytest.mark.asyncio

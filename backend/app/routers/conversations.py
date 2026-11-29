@@ -338,7 +338,8 @@ async def get_conversation(
             Segment.recorded_at,
             Segment.transcription_status,
             Transcription.text,
-            Transcription.speaker_label,
+            # A correction by hand, else who the segment's voice was found to be
+            func.coalesce(Transcription.speaker_label, Segment.speaker).label("speaker_label"),
             Transcription.language,
             Segment.voice_match,
             Segment.voice_group,
