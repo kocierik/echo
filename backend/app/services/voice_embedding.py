@@ -1,7 +1,10 @@
-"""Voice fingerprint of a segment: a 256-number vector from a speaker-embedding model.
+"""Voice fingerprint of a segment: a 512-number vector from a speaker-embedding model.
 
-sherpa-onnx runs a WeSpeaker ResNet34 model (trained on VoxCeleb, which is multilingual)
-on the CPU: ~2 s for a 5 s segment, run beside the transcription so it adds no delay.
+sherpa-onnx runs 3D-Speaker's CAM++ (trained on VoxCeleb, which is multilingual) on the
+CPU, ~0.2 s per second of speech, beside the transcription so it adds no delay. Chosen on
+28/11 over eight models: on AMI meetings it told two people apart 4 times better than the
+WeSpeaker ResNet34 used before (equal error rate 9.7% against 39%), through the pendant
+14% against 36%.
 Two segments of the same voice score a high cosine similarity, different voices a lower
 one. Without the model file (e.g. outside Docker) fingerprints are simply skipped.
 """
@@ -20,7 +23,7 @@ from app.services.usage import record_usage, wav_seconds
 
 logger = logging.getLogger(__name__)
 
-DIMENSIONS = 256
+DIMENSIONS = 512
 
 
 def normalize(vector: list[float]) -> list[float]:

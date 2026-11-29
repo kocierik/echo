@@ -194,7 +194,7 @@ async def test_deepgram_asked_who_said_each_word():
 
 
 def _axis(i: int) -> list[float]:
-    v = [0.0] * 256
+    v = [0.0] * 512
     v[i] = 1.0
     return v
 

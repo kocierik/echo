@@ -16,7 +16,6 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from pgvector.sqlalchemy import Vector
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
@@ -73,26 +72,11 @@ async def list_profiles(db: AsyncSession, user_id: uuid.UUID) -> list[VoiceProfi
 class VoiceContext:
     """What a segment's fingerprint is read against, besides the profiles."""
 
-    # The mean of the user's recent fingerprints: the pendant's own sound, the same in
-    # every voice through it (None: too few fingerprints yet, compared raw)
-    center: list[float] | None = None
     # From this audio energy a segment is loud: most likely the user, near the microphone
     loud_from: int | None = None
 
 
 async def voice_context(db: AsyncSession, user_id: uuid.UUID) -> VoiceContext:
-    recent = (
-        select(Segment.voice_embedding)
-        .where(Segment.user_id == user_id, Segment.voice_embedding.isnot(None))
-        .order_by(Segment.received_at.desc())
-        .limit(300)
-        .subquery()
-    )
-    count, center = (
-        await db.execute(
-            select(func.count(), func.avg(recent.c.voice_embedding, type_=Vector(256)))
-        )
-    ).one()
     energies = (await db.scalars(
         select(Segment.audio_energy)
         .where(Segment.user_id == user_id, Segment.audio_energy.isnot(None))
@@ -100,11 +84,6 @@ async def voice_context(db: AsyncSession, user_id: uuid.UUID) -> VoiceContext:
         .limit(100)
     )).all()
     return VoiceContext(
-        center=(
-            [float(x) for x in center]
-            if center is not None and count >= settings.voice_center_min_segments
-            else None
-        ),
         loud_from=(
             compute_threshold(list(energies), settings.voice_loud_percentile)
             if len(energies) >= CALIBRATION_SEGMENTS
@@ -113,36 +92,16 @@ async def voice_context(db: AsyncSession, user_id: uuid.UUID) -> VoiceContext:
     )
 
 
-def voice_similarity(profile_embedding, embedding, center) -> float:
-    if center is None:
-        return cosine(profile_embedding, embedding)
-    return cosine(
-        normalize([float(p) - c for p, c in zip(profile_embedding, center)]),
-        normalize([float(e) - c for e, c in zip(embedding, center)]),
-    )
+def has_voice(profile: VoiceProfile) -> bool:
+    """A profile with a fingerprint: one named before the voice model changed has none
+    until the user names that voice again."""
+    return profile.embedding is not None
 
 
-def voice_thresholds(centered: bool) -> tuple[float, float, float]:
-    """(match, suggest, margin) for raw or centered fingerprints."""
-    if centered:
-        return (
-            settings.voice_centered_match_threshold,
-            settings.voice_centered_suggest_threshold,
-            settings.voice_centered_margin,
-        )
-    return (
-        settings.voice_match_threshold,
-        settings.voice_suggest_threshold,
-        settings.voice_match_margin,
-    )
-
-
-def best_match(
-    profiles: list[VoiceProfile], embedding, center: list[float] | None = None
-) -> Match | None:
-    """The closest profile; with `center`, compared with the pendant's sound taken away."""
+def best_match(profiles: list[VoiceProfile], embedding) -> Match | None:
+    """The closest profile that has a fingerprint."""
     scored = sorted(
-        (Match(p, voice_similarity(p.embedding, embedding, center)) for p in profiles),
+        (Match(p, cosine(p.embedding, embedding)) for p in profiles if has_voice(p)),
         key=lambda m: -m.similarity,
     )
     if not scored:
@@ -154,6 +113,9 @@ def best_match(
 
 def add_sample(profile: VoiceProfile, embedding) -> None:
     """Fold one more segment into the profile (running mean, normalized)."""
+    if not has_voice(profile):
+        profile.sample_count = 0
+        profile.embedding = [0.0] * len(embedding)
     n = profile.sample_count
     mean = [(float(m) * n + float(e)) / (n + 1) for m, e in zip(profile.embedding, embedding)]
     profile.embedding = normalize(mean)
@@ -186,9 +148,11 @@ def recognize(
     """Set the segment's voice fields; the speaker ("self"/"other"), or None to leave it to
     the energy rule (no own profile and no sure match)."""
     context = context or VoiceContext()
-    has_self = any(p.is_self for p in profiles)
-    match = best_match(profiles, embedding, context.center)
-    match_from, suggest_from, margin = voice_thresholds(context.center is not None)
+    has_self = any(p.is_self and has_voice(p) for p in profiles)
+    match = best_match(profiles, embedding)
+    match_from = settings.voice_match_threshold
+    suggest_from = settings.voice_suggest_threshold
+    margin = settings.voice_match_margin
     loud = (
         context.loud_from is not None
         and segment.audio_energy is not None
@@ -470,8 +434,7 @@ async def _relabel_turns(
     known voice, by the margin (through the pendant every voice is near every other);
     never a turn the user named."""
     profiles = await list_profiles(db, profile.user_id)
-    center = (await voice_context(db, profile.user_id)).center
-    match_from, _, margin = voice_thresholds(center is not None)
+    match_from, margin = settings.voice_match_threshold, settings.voice_match_margin
     transcriptions = (
         await db.execute(
             select(Transcription)
@@ -487,7 +450,7 @@ async def _relabel_turns(
         turns = []
         for turn in transcription.turns:
             match = (
-                best_match(profiles, turn["embedding"], center)
+                best_match(profiles, turn["embedding"])
                 if turn.get("embedding") and not turn.get("confirmed")
                 else None
             )
@@ -527,11 +490,10 @@ async def _relabel_conversation(
     # Nearest to this voice, and clearly nearer than to any other: near this voice alone
     # took a whole conversation, every voice through the pendant being near every other
     profiles = await list_profiles(db, profile.user_id)
-    center = (await voice_context(db, profile.user_id)).center
-    match_from, _, margin = voice_thresholds(center is not None)
+    match_from, margin = settings.voice_match_threshold, settings.voice_match_margin
     count = 0
     for segment in others:
-        match = best_match(profiles, segment.voice_embedding, center)
+        match = best_match(profiles, segment.voice_embedding)
         if (
             match is not None
             and match.profile.id == profile.id

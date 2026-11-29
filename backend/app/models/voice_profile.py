@@ -25,7 +25,8 @@ class VoiceProfile(UUIDPrimaryKey, Base):
     person_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("entities.id", ondelete="SET NULL"), nullable=True
     )
-    embedding = mapped_column(Vector(256), nullable=False)
+    # None: named before the voice model changed (28/11), until the voice is named again
+    embedding = mapped_column(Vector(512), nullable=True)
     sample_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)

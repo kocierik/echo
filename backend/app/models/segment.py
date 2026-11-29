@@ -59,7 +59,7 @@ class Segment(UUIDPrimaryKey, Base):
     # Voice fingerprint of the segment (computed while the audio exists) and the voice
     # profile it was matched to: "auto" (sure), "suggested" (asked in the transcript)
     # or "confirmed" (by the user)
-    voice_embedding = deferred(mapped_column(Vector(256), nullable=True))
+    voice_embedding = deferred(mapped_column(Vector(512), nullable=True))
     voice_profile_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("voice_profiles.id", ondelete="SET NULL"), nullable=True
     )

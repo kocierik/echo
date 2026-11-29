@@ -137,21 +137,13 @@ class Settings(BaseSettings):
     # image. Without it the energy rule above decides "You" / "Others".
     voice_model_path: str = "/opt/models/voice_embedding.onnx"
     # Cosine similarity to a voice profile: from this, the voice is that person's...
-    voice_match_threshold: float = 0.6
+    # (3D-Speaker CAM++ through the pendant, 28/11: segments of one voice scored a median
+    # 0.45, of two voices 0.16, 95% of them under 0.32)
+    voice_match_threshold: float = 0.40
     # ...from this (below the match), the transcript asks "Marco?"
-    voice_suggest_threshold: float = 0.45
+    voice_suggest_threshold: float = 0.28
     # ...and only this far ahead of the next closest voice: one between two is no one's
-    # (Omi's margin, the same WeSpeaker model)
-    voice_match_margin: float = 0.10
-    # The same three on fingerprints with the pendant's own sound taken away (the mean of
-    # the user's recent fingerprints, services/voice_profiles.channel_center). Raw, every
-    # voice through the pendant scored ~0.75 to every other; taken away, the user and
-    # another voice scored -0.2, confirmed segments 0.23-1.0 to their own (2026-11-22)
-    voice_centered_match_threshold: float = 0.35
-    voice_centered_suggest_threshold: float = 0.15
-    voice_centered_margin: float = 0.30
-    # Fingerprints the pendant's sound is taken from; fewer and fingerprints stay raw
-    voice_center_min_segments: int = 30
+    voice_match_margin: float = 0.08
     # A segment this loud among the user's recent ones (percentile) is most likely the
     # user's own voice, near the microphone: never given to someone else automatically
     voice_loud_percentile: float = 0.85

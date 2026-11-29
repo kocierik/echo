@@ -11,10 +11,13 @@ Analisi della codebase: cosa c'è, cosa funziona, cosa è rotto e cosa manca.
   registrazioni di solo rumore); colori della camera; dal 0.10.6 il ciondolo torna visibile da solo se il
   Bluetooth si blocca (`link_watch.h`). 0.10.6 pubblicata via OTA il 23/11. Nell'app "Dimentica" funziona anche
   con il ciondolo irraggiungibile, e non si riavviano più a vicenda i segmenti (fix dell'assemblatore BLE).
-- **Voci** (22/11): impronte confrontate togliendo la media degli ultimi 300 segmenti (il suono del ciondolo),
-  soglie ricalibrate; un segmento forte non va mai da solo a un'altra persona; niente più rinomina in massa di
+- **Voci** (22/11): un segmento forte non va mai da solo a un'altra persona; niente più rinomina in massa di
   una conversazione. Dal 28/11 chi parla quando lo dice pyannoteAI a conversazione chiusa (sotto); la
-  divisione con le impronte di finestre di 4 s (22/11) è stata tolta: su riunioni vere peggiorava.
+  divisione con le impronte di finestre di 4 s (22/11) è stata tolta: su riunioni vere peggiorava. Dal 28/11
+  le impronte sono di CAM++ (3D-Speaker, 512 numeri, migrazione 049): EER 9,7% contro 39% della ResNet34
+  sulle riunioni AMI, 14% contro 36% sull'audio del ciondolo; tolta la media sottratta del 22/11, che toglieva
+  l'identità della voce più frequente. Dopo il deploy `make reembed-voices` rifà le impronte dall'audio
+  tenuto; le voci senza audio (Valentina, Coco) vanno rinominate una volta in un transcript.
 - **Routine e catalogo** (22/11): routine dopo ogni conversazione (migrazioni 045 e 046); catalogo di routine e
   assistenti pronti, in Ask → Routines, nel selettore degli assistenti e in Account → Routines.
 - **Foto** (21–23/11): niente oggetti indovinati in una foto scura; il ciondolo girato viene detto; le foto entrano
@@ -423,8 +426,8 @@ Aperti dal lavoro del 17–23/11:
   con `alembic current` prima del prossimo deploy. Da sistemare prima di accenderlo: il test sul p95 di `record_step` fallisce
   sotto misura della copertura, la chiusura delle esecuzioni interrotte all'avvio non ha un timeout, e le
   esecuzioni `interrupted` hanno token e costo a zero.
-- **Speaker (#11):** con il profilo vocale registrato decidono le impronte (con il suono del ciondolo tolto e la
-  regola del volume); senza, la soglia di energia.
+- **Speaker (#11):** con il profilo vocale registrato decidono le impronte (CAM++) e la regola del volume;
+  senza, la soglia di energia.
 - **Entità nella lingua parlata:** nomi e contenuti di task/eventi restano nella lingua della trascrizione
   (di solito italiano), quindi in Today possono comparire task in italiano dentro un'app in inglese. Scelta voluta
   (tradurre perderebbe fedeltà e confonderebbe la deduplicazione).

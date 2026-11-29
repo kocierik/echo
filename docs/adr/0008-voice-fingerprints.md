@@ -75,3 +75,18 @@ each speaker is then recognised from all it said against the user's own fingerpr
 stay on Echo's server. Without `PYANNOTE_API_KEY`, or when pyannoteAI fails, Deepgram's
 speakers are used as before. The conversation's audio is uploaded to pyannoteAI (France)
 and kept there 24-48 hours.
+
+## Update (2026-11-28, later): a better model, and no centering
+
+Eight sherpa-onnx models compared on AMI turns of one speaker (2-8 s, the loudest frames
+as Echo uses them) and on the pendant's audio of 28/11 (labels from pyannoteAI): equal error
+rate, WeSpeaker ResNet34 (used until now) 39% on AMI and 36% through the pendant;
+3D-Speaker CAM++ 9.7% and 14%, at half the CPU. CAM++ (512 numbers) replaces it; migration
+049 drops the old fingerprints, which cannot be compared with the new ones, keeps the
+profiles' names, and `make reembed-voices` rebuilds what the kept audio allows.
+
+Removing the mean of the recent fingerprints (22/11) made every model worse (36% to 46%
+for ResNet34, 14% to 39% for CAM++): the mean is mostly the most frequent voice, so taking
+it away took that voice's identity away. Fingerprints are compared raw again, with
+thresholds measured through the pendant: one voice scored a median 0.45, two voices 0.16
+(95% under 0.32); match 0.40, suggest 0.28, margin 0.08.

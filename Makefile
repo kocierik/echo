@@ -62,6 +62,9 @@ coverage-new: ## Line coverage of the new code (NEW_CODE), at least 80%; runs th
 		-p no:cacheprovider --cov=app --cov-report=; tests=$$?; \
 		python -m coverage report -m --include="$(NEW_CODE)" --fail-under=80 && exit $$tests'
 
+reembed-voices: ## After a voice model change (migration 049): new fingerprints from the kept audio
+	docker compose exec -T worker python -m app.cli.reembed_voices
+
 usage: ## What a day of Echo costs, per user and kind of work: make usage [DAYS=7]
 	docker compose exec -T api python -m app.cli.usage --days "$(or $(DAYS),7)"
 

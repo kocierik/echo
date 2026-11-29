@@ -722,7 +722,7 @@ async def test_worker_memory_fallback_without_results(worker):
 async def test_worker_ignores_a_request_said_by_someone_else(worker):
     # Security audit 29/10: a bystander's "Echo, ..." never acts as the wearer
     wake = _seg("[Others] Echo, metti in calendario DUMMY domani alle 9", speaker="other")
-    wake.voice_embedding = [0.1] * 256  # the fingerprint says: not the wearer
+    wake.voice_embedding = [0.1] * 512  # the fingerprint says: not the wearer
     _ready(worker, wake)
 
     assert await vr.handle_voice_item(_Redis(), str(wake.id)) is True

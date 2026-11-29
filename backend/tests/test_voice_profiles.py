@@ -14,7 +14,7 @@ from app.services.voice_embedding import cosine, normalize
 from tests.conftest import TEST_USER_ID
 from tests.factories import make_conversation, make_entity
 
-DIM = 256
+DIM = 512
 
 
 def axis(i: int) -> list[float]:
@@ -50,7 +50,7 @@ def test_running_mean_and_normalization():
     profile.sample_count = 1
     voices.add_sample(profile, axis(MARCO))
     assert profile.sample_count == 2
-    assert math.isclose(cosine(profile.embedding, normalize([1, 1] + [0] * 254)), 1.0)
+    assert math.isclose(cosine(profile.embedding, normalize([1, 1] + [0] * (DIM - 2))), 1.0)
 
 
 def test_recognition_by_similarity():
@@ -65,7 +65,7 @@ def test_recognition_by_similarity():
     assert (segment.voice_profile_id, segment.voice_match) == (marco.id, "auto")
 
     segment = Segment()  # nearly Marco: the transcript asks
-    assert voices.recognize(segment, near(MARCO, STRANGER, 0.5), [me, marco]) == "other"
+    assert voices.recognize(segment, near(MARCO, STRANGER, 0.33), [me, marco]) == "other"
     assert (segment.voice_profile_id, segment.voice_match) == (marco.id, "suggested")
 
     segment = Segment()  # nobody known, but the user's voice is: someone else
@@ -77,38 +77,19 @@ def test_recognition_by_similarity():
     assert voices.recognize(Segment(), near(MARCO, STRANGER, 0.9), [marco]) == "other"
 
 
-def _through_pendant(voice: list[float], pendant=3, share=0.85) -> list[float]:
-    """A voice as the pendant records it: mostly the pendant's own sound (axis 3)."""
-    return normalize([share * p + (1 - share) * v for p, v in zip(axis(pendant), voice)])
+def test_a_profile_named_before_the_model_changed_waits_for_its_voice():
+    """Migration 049 left the old profiles without a fingerprint: never matched, and
+    filled by the first segment named as that voice."""
+    marco = _profile(MARCO)
+    marco.embedding, marco.sample_count = None, 0
 
+    assert voices.best_match([marco], axis(MARCO)) is None
+    assert voices.recognize(Segment(), axis(MARCO), [marco]) is None
 
-def test_the_pendants_sound_taken_away_tells_two_voices_apart():
-    # Through the pendant the user and Valentina scored 0.75 to each other, raw; with the
-    # mean of the recent fingerprints taken away, -0.2 (measured on 2026-11-22)
-    me, valentina = _through_pendant(axis(ME)), _through_pendant(axis(MARCO))
-    center = [(a + b) / 2 for a, b in zip(me, valentina)]
-    profiles = [_profile(ME, is_self=True), _profile(MARCO)]
-    profiles[0].embedding, profiles[1].embedding = me, valentina
-    mine = _through_pendant(near(ME, STRANGER, 0.9))
-
-    assert cosine(me, valentina) > 0.9
-    assert voices.voice_similarity(me, valentina, center) < 0
-    match = voices.best_match(profiles, mine, center)
-    assert match.profile.is_self and match.lead >= 0.3
-
-
-@pytest.mark.asyncio
-async def test_the_pendants_sound_is_the_mean_of_the_recent_fingerprints(
-    db_session: AsyncSession, monkeypatch
-):
-    monkeypatch.setattr(voices.settings, "voice_center_min_segments", 2)
-    start = datetime.now(timezone.utc) - timedelta(hours=1)
-    await _segments(db_session, start, ("[You] Uno.", "[You] Due."), [axis(ME), axis(MARCO)])
-
-    context = await voices.voice_context(db_session, TEST_USER_ID)
-
-    assert context.center[ME] == pytest.approx(0.5)
-    assert context.center[MARCO] == pytest.approx(0.5)
+    voices.add_sample(marco, axis(MARCO))
+    assert (marco.sample_count, voices.best_match([marco], axis(MARCO)).similarity) == (
+        1, pytest.approx(1.0)
+    )
 
 
 def test_a_loud_segment_is_never_given_to_someone_else_automatically():

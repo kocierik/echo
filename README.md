@@ -74,8 +74,8 @@ Reminders and Calendar through the app ([ADR 0010](docs/adr/0010-iphone-reminder
   At most three notifications a day, none at night, each kind switchable.
 - **Knows who is speaking.** Record your voice once in Account → Voices; name the others by tapping
   them in a transcript. Echo then labels lines with names, and asks "Marco?" when unsure
-  ([ADR 0008](docs/adr/0008-voice-fingerprints.md)). Fingerprints are compared with the
-  pendant's own sound taken away (through one microphone everyone sounds alike), and a loud
+  ([ADR 0008](docs/adr/0008-voice-fingerprints.md)). Fingerprints come from 3D-Speaker's CAM++,
+  chosen over eight models on meetings with known speakers and on the pendant's audio; a loud
   segment, near the microphone, is never given to someone else on its own. When a conversation
   closes, [pyannoteAI](https://www.pyannote.ai) (Paris) says who spoke when on its whole audio
   (`PYANNOTE_API_KEY`; without it, Deepgram's speakers), and each voice is then recognised from

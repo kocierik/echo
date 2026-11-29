@@ -72,8 +72,8 @@
 - People: ultima volta viste, ruolo e note, task ed eventi che le nominano, conversazioni, "Ask about".
 - La tua voce registrata (Account → Voices) e i nomi degli altri dati toccando una riga del trascritto; Echo
   poi scrive i nomi e chiede "Marco?" quando è incerto.
-- Le impronte si confrontano togliendo il suono del ciondolo (con un solo microfono tutti si somigliano); un
-  segmento forte, vicino al microfono, non viene mai dato da solo a un'altra persona.
+- Impronte vocali con CAM++ di 3D-Speaker, scelto fra otto modelli il 28/11 (sbaglia 2-4 volte meno del
+  precedente); un segmento forte, vicino al microfono, non viene mai dato da solo a un'altra persona.
 - Più voci nello stesso segmento: a conversazione chiusa pyannoteAI (Parigi) dice chi parla quando sull'audio
   intero; nelle prove su riunioni vere sbaglia una parola su 50-100, contro una su 6-10 di Deepgram. Ogni
   blocco si può nominare. Senza la chiave di pyannoteAI restano le voci separate da Deepgram.
