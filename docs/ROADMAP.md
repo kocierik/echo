@@ -276,8 +276,8 @@ senza adottarli come runtime (sono TypeScript; eve gira su Vercel):
 - **Memoria:** riassunti per conversazione, giornalieri e **settimanali**; persone note nell'estrazione;
   deduplicazione; date relative; **ricerca per persona** ("cosa ha detto Marco?"); People con conversazioni e
   task; correzione dei transcript con rianalisi.
-- **Voci:** impronte vocali sul server, la tua voce registrata, nomi assegnati dal transcript, "Marco?" quando
-  incerto (ADR 0008).
+- **Voci:** impronte vocali sul server (CAM++), la tua voce registrata, nomi assegnati dal transcript o da "Who
+  was there?" (un tocco per tutte le righe di una voce), "Marco?" quando incerto (ADR 0008).
 - **Fotocamera:** foto a comando ("Echo, cos'è questo?" o pulsante 📷), risposta in chat e descrizione in
   memoria, nessuna foto conservata sul dispositivo (ADR 0007).
 - **Azioni:** Gmail, Calendar, Slack, Telegram, Todoist, Notion via Composio, conferma per ciò che tocca altri,
@@ -287,7 +287,8 @@ senza adottarli come runtime (sono TypeScript; eve gira su Vercel):
   WhatsApp in lettura, risposte a voce, traduzione delle trascrizioni.
 - **App:** Today / Ask / Memories (Tasks da Today), chat in streaming con fonti, batteria del dispositivo,
   aggiornamento del firmware via Bluetooth, account con accesso e registrazione, tema chiaro/scuro.
-- **Modelli:** `gpt-6-luna` per ogni ruolo (analisi, chat, agente, instradamento, visione), Deepgram Nova-3,
+- **Modelli:** `gpt-6-luna` per ogni ruolo (analisi, chat, agente, instradamento, visione), ElevenLabs Scribe v2
+  (trascrizione, dal 30/11), pyannoteAI (chi parla quando),
   banco di prova per sceglierli ([MODEL-EVALUATION.md](MODEL-EVALUATION.md)).
 
 ## Più avanti
@@ -300,8 +301,8 @@ senza adottarli come runtime (sono TypeScript; eve gira su Vercel):
   prima su una scheda audio a parte (es. ReSpeaker Lite con XIAO ESP32-S3) come prototipo separato.
 - Memoria: filtro per tipo di entità ("i miei task aperti con Marco"), raggruppamento per argomento.
 - Provider alternativi e locali: Whisper/LLM/embedding self-hosted, Claude, Gemini.
-- Elaborazione AI dentro l'UE (promessa del pitch deck del 25/11): residenza dei dati in Europa per Deepgram e
-  OpenAI, o modelli europei (Mistral); poi la modalità consenso qui sotto e la documentazione per GDPR e AI Act.
+- Elaborazione AI dentro l'UE (promessa del pitch deck del 25/11): residenza dei dati in Europa per ElevenLabs e
+  OpenAI, o modelli europei (Mistral; Gladia, di Parigi, sbaglia poco ma traduce l'inglese in italiano); poi la modalità consenso qui sotto e la documentazione per GDPR e AI Act.
 - Deploy: il server su un VPS in Europa con backup notturni cifrati (oggi gira su una sola macchina: se è spenta,
   Echo non funziona); più avanti un Postgres gestito (backup puntuali, repliche) quando ci saranno clienti.
 - Account per la vendita: verifica dell'email e recupero della password via email (serve un servizio di invio),

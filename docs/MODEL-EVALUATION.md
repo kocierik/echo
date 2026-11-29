@@ -7,7 +7,9 @@ changing a model in `.env`: they call the real APIs (a few cents per run).
 make eval-llm MODEL=gpt-6-luna EFFORT=low SUITE=all              # every suite, chat completions
 make eval-llm MODEL=gpt-6-luna EFFORT=low API=responses SUITE=tools
 make eval-stt-collect                                          # save recent clips (audio lives 24 h)
-make eval-stt PROVIDERS=deepgram:nova-3,openai:gpt-transcribe
+make eval-stt PROVIDERS=elevenlabs:scribe_v2,deepgram:nova-3,gladia:solaria-1
+# a public set instead of your clips (wav + .ref.txt + .json per clip), without your names as hints:
+docker compose run --rm -v /path/to/clips:/clips:ro dev python -m evals.stt run --data /clips --no-hints --providers ...
 ```
 
 - **compat**: the four calls Echo makes (completion with a temperature, JSON mode, tools,
@@ -25,14 +27,16 @@ make eval-stt PROVIDERS=deepgram:nova-3,openai:gpt-transcribe
 - **stt**: word error rate of each service on clips saved from your own use, against
   references you correct by hand in `backend/evals/data/stt/*.ref.txt` (git-ignored). A
   correction made in the app becomes a verified reference. Completed audio is deleted after
-  `COMPLETED_AUDIO_RETENTION_HOURS` (24): collect within a day of recording.
+  `COMPLETED_AUDIO_RETENTION_HOURS` (24): collect within a day of recording. Every run keeps what each
+  service heard, clip by clip, in `backend/evals/data/stt-runs/<time>.jsonl`: wrong references show up
+  there (every service far off) without paying for the run again.
 
 ## Deadlines (OpenAI deprecations page, 2026-10-14)
 
 | Model | Used for | Shut down | Replacement |
 |---|---|---|---|
 | `gpt-4o`, `gpt-4o-mini` | every LLM call | 2027-01-14 | `gpt-6-luna` |
-| `gpt-4o-transcribe` | STT when `STT_PROVIDER=openai` (this server uses Deepgram) | 2027-02-26 | `gpt-transcribe` |
+| `gpt-4o-transcribe` | STT when `STT_PROVIDER=openai` (this server uses ElevenLabs) | 2027-02-26 | `gpt-transcribe` |
 
 ## Results, 2026-10-14
 
@@ -76,4 +80,42 @@ Findings:
   answers in the language of the question with every setting tried; chat completions take ~2.5 s
   per photo (the Responses API took longer on the first call). Default: low reasoning, chat
   completions. Real photos from the wearable still have to be judged.
-- No STT comparison yet: the recordings on this server are older than the audio retention.
+- STT: see "Speech to text, 2026-11-28/30" below.
+
+## Speech to text, 2026-11-28/30
+
+Italian only, no names as hints, word error rate (lower is better); the average of the clips.
+
+| Service | YODAS, 34 clips | Podcasts, 32 clips | VoxPopuli, 40 clips | s/clip | $/hour |
+|---|---|---|---|---|---|
+| `elevenlabs:scribe_v2` | **11.0%** | **9.6%** | 22.3% | **1.2** | **0.20** |
+| `gladia:solaria-1` | 16.1% | 10.3% | **21.4%** | 3.0–3.7 | 0.27 |
+| `deepgram:nova-3` | 17.5% | 11.5% | 23.7% | 1.4–1.7 | 0.26 |
+| `openai:gpt-4o-transcribe` | | 21.1% | 19.5% | 1.3–2.5 | 0.36 |
+
+- **YODAS** (`espnet/yodas`, `it000`: YouTube videos under a CC licence with captions uploaded by
+  their authors, CC BY 3.0): ~18 s from each of 39 videos whose captions look written by a person.
+  5 clips were dropped after the run, every service far off: a song, a letter shown without speech,
+  and two English videos with Italian captions (39 clips: Gladia 24.7%, Deepgram 28.1%, ElevenLabs 29.9%).
+- **Podcasts**: 4 Italian YouTube videos with hand-made captions, 30 s clips on caption
+  boundaries, captions showing on-screen text left out. Downloaded for this test and deleted after.
+- **VoxPopuli** (CC0, European Parliament, 20 speakers): the references are the edited minutes and
+  the clips run past them, so every service looks worse than it is.
+- Prices are list prices read from third-party comparisons on 2026-11-29, not the providers' pages.
+
+Decision (2026-11-30): **ElevenLabs Scribe v2** transcribes (`STT_PROVIDER=elevenlabs`). It made
+the fewest errors on the two sets with references said word for word, is the fastest and the
+cheapest. Not yet measured on the pendant's audio: the comparison on corrected pendant lines decides
+whether it stays.
+
+Findings:
+- **Gladia translates.** Asked for Italian, it wrote English speech as Italian sentences; Scribe
+  wrote the English, Deepgram nothing. In Echo that would invent Italian lines from a conversation in
+  English nearby. It is also the slowest (upload, job, polling).
+- **OpenAI** was the best on VoxPopuli and the worst on the podcasts, probably leaving parts of the
+  longer clips out (not checked); it gives no word times, which the speakers and the conversation
+  re-reading need, so it cannot replace the others.
+- A keyterm Scribe refuses fails the request: Echo then sends it again without keyterms.
+- Diarization (who speaks when) is measured apart, on AMI meetings: pyannoteAI precision-2 gives
+  1-2% of words to the wrong person, Deepgram 9-17% ([ADR 0008](adr/0008-voice-fingerprints.md)).
+  No open Italian set says who speaks when: KIParla's audio is for non-profit research on request.

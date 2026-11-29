@@ -11,7 +11,8 @@ each person has their own memory; the Android app builds from the same code but 
 ## What Echo does
 
 - **Remembers.** The wearable records speech (voice activity detection, no wake word), the phone relays
-  it over BLE, the backend transcribes it, groups it into conversations, extracts people, your
+  it over BLE, the backend transcribes it ([ElevenLabs Scribe](docs/adr/0012-elevenlabs-scribe-transcription.md); silence is
+  dropped first by Silero VAD), groups it into conversations, extracts people, your
   promises, ideas, events and notes, and writes a daily digest. Other to-dos are the ones you ask
   Echo for ("Ehi Echo, segnami di comprare il latte"): they go to Echo's list, or to the app you name.
 - **Answers.** Ask in the app's chat — typed or dictated — "What did Marco say about the offer?"; Echo
@@ -30,7 +31,7 @@ each person has their own memory; the Android app builds from the same code but 
   "Echo, …" request aloud, also with the screen locked: in headphones only, or also on the speaker.
   Echo stops listening while the phone speaks, so it never records its own answer.
 - **Other languages, translated.** The language you speak is chosen in the setup, before Echo
-  records your voice; add the other languages spoken around you in Account → Language (Deepgram
+  records your voice; add the other languages spoken around you in Account → Language (transcription
   then picks among yours only, segment by segment).
   Echo recognises which one each segment is in, and a conversation's lines in another language
   are tagged and can be translated into yours, under the originals.
@@ -79,7 +80,7 @@ Reminders and Calendar through the app ([ADR 0010](docs/adr/0010-iphone-reminder
   segment, near the microphone, is never given to someone else on its own, and counts as yours
   only when your fingerprint does not rule it out (a loud TV is not you). When a conversation
   closes, [pyannoteAI](https://www.pyannote.ai) (Paris) says who spoke when on its whole audio
-  (`PYANNOTE_API_KEY`; without it, Deepgram's speakers), and each voice is then recognised from
+  (`PYANNOTE_API_KEY`; without it, the transcription service's speakers), and each voice is then recognised from
   all it said; each block of a segment can be named.
 - **Sees, when asked.** "Echo, che pianta è questa?" or a short press of the wearable's button
   (released after a long press it mutes; held 5 s it turns Echo off, after syncing; held 2 s it
@@ -342,8 +343,8 @@ All `/api` endpoints require the `X-API-Key` header, except signing in and creat
   `{language: "en" | "it"}` — the language the account speaks: the wearable's transcription and
   the app's dictation use it (registration takes the phone's; one Echo does not transcribe yet
   becomes English). `{other_languages: ["en", "es"]}` — up to 4 of en, it, es, fr, de, pt heard
-  around the user: transcription then recognises which one each segment is in (Deepgram
-  `detect_language` among them; without any, the request is as before).
+  around the user: transcription then recognises which one each segment is in (among them
+  only; without any, the request is as before).
 - `POST /api/auth/connected-apps` (`{name}`) → `{id, name, api_key}`: a **read-only** key for an
   assistant (Claude, Cursor…), shown once, at most 10 per account. It works only on the MCP
   server; the REST API answers it 403 "This key is for connected apps only." Listed by
@@ -567,6 +568,7 @@ See [docs/adr/](docs/adr/) for architectural decision records:
 - [0009 — Firmware updates over BLE](docs/adr/0009-firmware-updates-over-ble.md)
 - [0010 — iPhone Reminders and Calendar](docs/adr/0010-iphone-reminders-and-calendar.md)
 - [0011 — Opus audio encoding](docs/adr/0011-opus-audio-encoding.md)
+- [0012 — ElevenLabs Scribe for transcription](docs/adr/0012-elevenlabs-scribe-transcription.md)
 
 Feature designs: [Composio actions](docs/superpowers/specs/2026-10-13-composio-actions-design.md),
 [first run and sign-in](docs/superpowers/specs/2026-10-16-first-run-and-sign-in-design.md),

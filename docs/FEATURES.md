@@ -1,6 +1,6 @@
 # Echo — Cosa fa oggi
 
-> Resoconto al 28/11/2026 di tutto ciò che è implementato e su `main`. Quello che manca è in
+> Resoconto al 30/11/2026 di tutto ciò che è implementato e su `main`. Quello che manca è in
 > [ROADMAP.md](ROADMAP.md); i dettagli tecnici e i problemi aperti in [PROJECT-STATUS.md](PROJECT-STATUS.md).
 >
 > L'app ha tre schede: **Today**, **Ask** e **Library** (tutto quello che Echo tiene: giorni, conversazioni,
@@ -56,15 +56,14 @@
 
 ## Today
 
-- In cima solo le azioni da confermare; poi le sezioni nell'ordine che scegli ("Edit Today" nasconde e sposta):
-  - From your routines;
-  - To do today;
-  - Coming up today, con "Last time: …";
-  - Your day (conversazioni e foto, quella in corso dal vivo);
-  - People;
-  - Saved;
-  - Where you've been;
-  - Earlier days.
+- In cima solo le azioni da confermare; poi la giornata su **una linea del tempo** (29/11): conversazioni e foto
+  (quella in corso dal vivo) e i prossimi impegni del calendario con "Last time: …", in uno spazio fisso che
+  scorre da sé senza spingere giù il resto.
+- Sotto, due riquadri nello stile di Library: **To do** ("2 due today") e **Routines** (apre l'ultimo risultato,
+  o il catalogo). "Edit Today" sposta e nasconde linea del tempo e riquadri; nascosta la linea del tempo, i
+  prossimi impegni tornano un pannello a sé. Saved, posti e giorni passati sono in Library.
+- Il primo giorno, quando non c'è ancora niente: "Getting started" con la barra di avanzamento (registra la tua
+  voce → collega Echo → prima conversazione), qualche routine da provare e un pannello per chiedere.
 - Funziona anche offline dalla copia sul telefono ("Offline · updated 14:32").
 - Tasks: da fare per scadenza, completa con Annulla, "Not a task".
 

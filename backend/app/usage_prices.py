@@ -19,6 +19,9 @@ PRICES: dict[str, dict] = {
     "gpt-4o-transcribe": {"unit": "second", "per_minute": 0.006},
     # Pre-recorded audio, pay as you go; sources give $0.0043 to $0.0077
     "nova-3": {"unit": "second", "per_minute": 0.0043},
+    # Read on 2026-11-29 from third-party comparisons (ElevenLabs bills in plan credits)
+    "scribe_v2": {"unit": "second", "per_minute": 0.0033},
+    "solaria-1": {"unit": "second", "per_minute": 0.0045},
     # Read on 2026-10-21; Brave and Perplexity Search are listed at ~$0.005
     "openai-web-search": {"unit": "search", "per_search": 0.010},
     # Spoken answers' natural voices, by seconds of audio estimated from the text (about

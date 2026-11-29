@@ -1,6 +1,28 @@
-# Echo — Stato del progetto (28/11/2026)
+# Echo — Stato del progetto (30/11/2026)
 
 Analisi della codebase: cosa c'è, cosa funziona, cosa è rotto e cosa manca.
+
+**Aggiornamento 30/11** (lavoro del 28–30/11, tutto su `main`):
+- **Trascrizione con ElevenLabs Scribe v2** (`STT_PROVIDER=elevenlabs`, 30/11) al posto di Deepgram Nova-3: su
+  34 spezzoni italiani di YODAS con sottotitoli affidabili sbaglia l'11,0% delle parole, contro il 16,1% di
+  Gladia e il 17,5% di Deepgram; costa 0,20 $/ora contro 0,26. Gladia traduce in italiano chi parla inglese:
+  scartato. Risultati e metodo in [MODEL-EVALUATION.md](MODEL-EVALUATION.md). Un keyterm rifiutato non fa più
+  perdere il segmento. Mai provato sull'audio del ciondolo: da guardare i primi giorni.
+- **Niente trascrizione del silenzio** (29/11): Silero VAD sul server (soglia 0,3) scarta i segmenti senza
+  parlato prima di pagarli; sui dati del 21–28/11 toglie 319 dei 888 segmenti vuoti e perde 4 dei 420 con parole.
+- **"Who was there?"** (29/11) in cima al trascritto: ogni voce con le sue righe; nominare una riga di
+  "Person 2" nomina tutte le sue righe e i suoi turni nella conversazione (pyannoteAI l'ha già separata per
+  intero). Le voci sconosciute sono numerate anche da sole (`voice_group`), il trascritto dice "Other" finché
+  ce n'è una.
+- **Today** (29/11): una linea del tempo in uno spazio fisso, riquadri To do e Routines sotto, una lista
+  "Getting started" per chi comincia (prima era vuota).
+- **Foto e voci** (29/11): il luogo di scatto va con la foto (migrazione 050) e nella risposta; un segmento forte
+  è "tuo" solo se la voce somiglia almeno un po' alla tua (un video ad alto volume non è più te); "You" sempre
+  dello stesso colore.
+- **Prove**: il confronto STT salva cosa ha sentito ogni servizio (`evals/data/stt-runs/`), legge altre
+  cartelle (`--data`) e i dataset pubblici VoxPopuli e YODAS; i prezzi di Scribe e Gladia sono in `make usage`.
+
+Test al 30/11: backend 1562 (ruff pulito), app 1086. Migrazioni fino alla 050.
 
 **Aggiornamento 28/11** (lavoro del 17–23/11, tutto su `main`; resoconto per l'utente in [FEATURES.md](FEATURES.md)):
 - **App ridisegnata** (17–21/11): tre schede Today · Ask · Library con barra in basso; impostazioni e ciondolo
@@ -410,9 +432,9 @@ Aperti dal lavoro del 17–23/11:
   chiamata al modello.
 
 - **Trascrizione:** dal 30/11 questo server usa ElevenLabs Scribe v2 (`STT_PROVIDER=elevenlabs`): sull'italiano
-  sbaglia meno di Deepgram Nova-3 (9,6% contro 11,5% di parole su 32 spezzoni di podcast, 22,3% contro 23,7% su
-  VoxPopuli) e costa meno (0,20 contro 0,26 $/ora). Gladia Solaria-1 è a metà; OpenAI non dà l'orario delle
-  parole. Mai provato sull'audio del ciondolo: da riguardare i primi giorni. Non toccato dalle deprecazioni OpenAI. Solo con `STT_PROVIDER=openai` conta lo spegnimento di `gpt-4o-transcribe` (26/2/2027,
+  sbaglia meno di Deepgram Nova-3 (11,0% contro 17,5% su YODAS, 9,6% contro 11,5% su podcast, 22,3% contro 23,7%
+  su VoxPopuli) e costa meno (0,20 contro 0,26 $/ora). Gladia Solaria-1 traduce l'inglese; OpenAI non dà
+  l'orario delle parole. Mai provato sull'audio del ciondolo: da riguardare i primi giorni. Non toccato dalle deprecazioni OpenAI. Solo con `STT_PROVIDER=openai` conta lo spegnimento di `gpt-4o-transcribe` (26/2/2027,
   sostituto `gpt-transcribe`); il confronto (`make eval-stt`) resta utile per scegliere il migliore, non urgente.
   Analisi, chat, agente e instradamento sono già passati a `gpt-6-luna` ([MODEL-EVALUATION.md](MODEL-EVALUATION.md)).
 
@@ -507,7 +529,18 @@ Aperti dal lavoro del 17–23/11:
 
 ## 6. Prossimi passi consigliati
 
-**Per te** (al 28/11):
+**Per te** (al 30/11):
+
+1. **`make deploy`** per ElevenLabs Scribe (già nel `.env`), "Who was there?" e i prezzi in `make usage`; poi
+   guardare le trascrizioni del ciondolo per un giorno (si torna indietro con `STT_PROVIDER=deepgram`).
+2. **ElevenLabs:** spegnere l'uso dei dati per l'addestramento nel profilo, ora che riceve l'audio vero.
+3. **Una build iOS** per il nuovo Today, "Who was there?", l'ordine del trascritto e il luogo delle foto.
+4. **Correggere 20–30 righe sbagliate nell'app**: il confronto STT sull'audio del ciondolo è l'unico che manca.
+5. **Riportare `COMPLETED_AUDIO_RETENTION_HOURS` a 24** finita la prova di pyannoteAI (oggi 720 nel `.env`).
+6. KIParla (conversazioni italiane con chi parla quando): l'audio solo su richiesta e solo per ricerca senza fini
+   di lucro; chiederlo ai coordinatori spiegando l'uso, o farne a meno.
+
+**Per te** (al 28/11, in parte fatti):
 
 1. **`make deploy`** per le migrazioni fino alla 047 e il lavoro del 22–23/11 (voci, foto, lingue, "Echo, …").
 2. **Una build iOS** per l'app ridisegnata, il catalogo, la scelta della lingua e il "Dimentica" corretto.

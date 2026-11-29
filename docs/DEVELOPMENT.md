@@ -7,7 +7,7 @@ what is left.
 ## Prerequisites
 
 - Docker & Docker Compose
-- An OpenAI API key (optional: Composio for actions, Deepgram for STT)
+- An OpenAI API key (optional: Composio for actions; ElevenLabs, Deepgram or Gladia for STT)
 - Flutter 3.x (+ Xcode for iOS) for the app, PlatformIO for the firmware
 
 ## First run
@@ -94,7 +94,7 @@ make usage            # the last 7 days; make usage DAYS=30
 prints, per user, each day's cost, the average day, the cost per kind of work, the cost per
 hour of speech and the Composio actions run. Prices are in `backend/app/usage_prices.py`, read
 from public aggregators on 16/10 and **not verified** against OpenAI's and Deepgram's pricing
-pages: check them before setting customer prices. A model without a price shows `?`.
+pages (nor ElevenLabs' and Gladia's, added 29/11): check them before setting customer prices. A model without a price shows `?`.
 
 ## Connecting an assistant over MCP
 
@@ -239,6 +239,8 @@ STT options:
 |---|---|---|
 | `openai` (default) | `gpt-4o-transcribe` (until 2027-02-26), `gpt-transcribe` (its replacement), `gpt-4o-mini-transcribe`, `whisper-1` | Prompt conditioning with known names |
 | `deepgram` | `DEEPGRAM_MODEL=nova-3`, needs `DEEPGRAM_API_KEY` | Fast; known names sent as keyterms (Nova-3) |
+| `elevenlabs` | `ELEVENLABS_STT_MODEL=scribe_v2`, needs `ELEVENLABS_API_KEY` | Fewest errors on Italian (MODEL-EVALUATION.md), word times and speakers, keyterms; this server's choice |
+| `gladia` | `GLADIA_STT_MODEL=solaria-1`, needs `GLADIA_API_KEY` | Upload, job, poll (~3 s a clip); translates English heard as Italian |
 
 ## Simulator
 
