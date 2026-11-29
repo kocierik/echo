@@ -511,7 +511,7 @@ All `/api` endpoints require the `X-API-Key` header, except signing in and creat
 | `AUDIO_STORAGE_PATH` | `/data/audio` | Audio file storage |
 | `COMPLETED_AUDIO_RETENTION_HOURS` | `24` | Hours to keep audio after transcription completes |
 | `INCOMPLETE_AUDIO_RETENTION_DAYS` | `7` | Days to keep pending, processing, failed, or unknown-status audio (deferred speech, past the plan's budget, is kept until transcribed) |
-| `STT_PROVIDER` / `STT_MODEL` | `openai` / `gpt-4o-transcribe` | STT provider (`openai` or `deepgram`) and model |
+| `STT_PROVIDER` / `STT_MODEL` | `openai` / `gpt-4o-transcribe` | STT provider (`openai`, `deepgram`, `elevenlabs` or `gladia`) and OpenAI's model |
 | `STT_LANGUAGE` | `it` | Primary language for STT |
 | `WHATSAPP_BRIDGE_URL` / `WHATSAPP_BRIDGE_TOKEN` | `http://whatsapp:3100` / a default token (compose) | The WhatsApp bridge (`whatsapp/`) and the token shared with it; set your own token, or an empty URL to turn WhatsApp off |
 | `LLM_ANALYSIS_MODEL` | `gpt-6-luna` | Entity extraction, summaries, digest, voice-request check |
@@ -533,6 +533,8 @@ All `/api` endpoints require the `X-API-Key` header, except signing in and creat
 | `SPEAKER_THRESHOLD_PERCENTILE` | `0.7` | Energy percentile above which a segment is "self" |
 | `SPEAKER_ENERGY_THRESHOLD` | `0` | Fixed energy threshold instead of the percentile (`0` = automatic) |
 | `DEEPGRAM_API_KEY` / `DEEPGRAM_MODEL` | — / `nova-3` | With `STT_PROVIDER=deepgram` |
+| `ELEVENLABS_API_KEY` / `ELEVENLABS_STT_MODEL` | — / `scribe_v2` | With `STT_PROVIDER=elevenlabs` (fewest errors on Italian in `make eval-stt`) |
+| `GLADIA_API_KEY` / `GLADIA_STT_MODEL` | — / `solaria-1` | With `STT_PROVIDER=gladia` |
 | `CORS_ORIGINS` | (empty) | Comma-separated browser origins allowed to call the API; no browser origins are allowed by default |
 | `CLOUDFLARE_TUNNEL_TOKEN` | — | Starts the tunnel service ([guide](docs/CLOUDFLARE-TUNNEL.md)) |
 | `METRICS_TOKEN` | — | Bearer token for Prometheus on `/metrics` (otherwise an API key is required) |

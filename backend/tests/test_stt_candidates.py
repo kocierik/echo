@@ -39,6 +39,37 @@ async def test_scribe_sends_the_language_and_keyterms_and_keeps_only_words(monke
     assert [(w.text, w.speaker) for w in result.words] == [("Ciao", 0), ("Marco.", 1)]
 
 
+async def test_scribe_tries_again_without_keyterms_it_refuses(monkeypatch):
+    monkeypatch.setattr(settings, "elevenlabs_api_key", "k")
+    bodies = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        bodies.append(request.content.decode("latin-1"))
+        if 'name="keyterms"' in bodies[-1]:
+            return httpx.Response(400, json={"detail": "invalid keyterm"})
+        return httpx.Response(200, json={"text": "Ciao.", "words": []})
+
+    result = await ElevenLabsSTTService(transport=httpx.MockTransport(answer)).transcribe(
+        b"wav", language="it", keyterms=["Marco"]
+    )
+
+    assert len(bodies) == 2 and result.text == "Ciao."
+
+
+async def test_scribe_detects_among_the_account_languages_in_two_letters(monkeypatch):
+    monkeypatch.setattr(settings, "elevenlabs_api_key", "k")
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        assert 'name="language_code"' not in request.content.decode("latin-1")
+        return httpx.Response(200, json={"text": "Hi.", "language_code": "eng", "words": []})
+
+    result = await ElevenLabsSTTService(transport=httpx.MockTransport(answer)).transcribe(
+        b"wav", language="it", also=["en"]
+    )
+
+    assert result.language == "en"
+
+
 async def test_gladia_uploads_runs_and_reads_words_with_their_utterance_speaker(monkeypatch):
     monkeypatch.setattr(settings, "gladia_api_key", "k")
     monkeypatch.setattr(stt_gladia, "POLL_SECONDS", 0)

@@ -28,7 +28,7 @@
 
 ## Ricordare
 
-- Trascrizione (Deepgram o OpenAI), divisione in conversazioni, titolo, riassunto ed emoji per ognuna. Le
+- Trascrizione (ElevenLabs Scribe; anche Deepgram, Gladia o OpenAI), divisione in conversazioni, titolo, riassunto ed emoji per ognuna. Le
   registrazioni senza parlato (rumore, TV) non vengono mandate alla trascrizione: Silero VAD sul server.
 - Dalle conversazioni: persone, promesse fatte da te (con la frase d'origine), eventi, idee, note.
 - Date e orari relativi risolti ("giovedì alle 3" → la data giusta).

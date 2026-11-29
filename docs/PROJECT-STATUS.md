@@ -409,8 +409,10 @@ Aperti dal lavoro del 17–23/11:
 - **Ricerca web sulle foto:** conosce solo il fuso orario, non la posizione; ogni foto storta costa una seconda
   chiamata al modello.
 
-- **Trascrizione:** questo server usa Deepgram Nova-3 (`STT_PROVIDER=deepgram`), non toccato dalle
-  deprecazioni OpenAI. Solo con `STT_PROVIDER=openai` conta lo spegnimento di `gpt-4o-transcribe` (26/2/2027,
+- **Trascrizione:** dal 30/11 questo server usa ElevenLabs Scribe v2 (`STT_PROVIDER=elevenlabs`): sull'italiano
+  sbaglia meno di Deepgram Nova-3 (9,6% contro 11,5% di parole su 32 spezzoni di podcast, 22,3% contro 23,7% su
+  VoxPopuli) e costa meno (0,20 contro 0,26 $/ora). Gladia Solaria-1 è a metà; OpenAI non dà l'orario delle
+  parole. Mai provato sull'audio del ciondolo: da riguardare i primi giorni. Non toccato dalle deprecazioni OpenAI. Solo con `STT_PROVIDER=openai` conta lo spegnimento di `gpt-4o-transcribe` (26/2/2027,
   sostituto `gpt-transcribe`); il confronto (`make eval-stt`) resta utile per scegliere il migliore, non urgente.
   Analisi, chat, agente e instradamento sono già passati a `gpt-6-luna` ([MODEL-EVALUATION.md](MODEL-EVALUATION.md)).
 
