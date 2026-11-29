@@ -85,6 +85,8 @@ class TurnOut(BaseModel):
 
     speaker_label: str
     speaker_name: str | None = None
+    # An unknown voice: the same number is the same voice in the whole conversation
+    voice_group: int | None = None
     text: str
 
 
@@ -98,6 +100,8 @@ class TranscriptionOut(BaseModel):
     # The recognised voice: its name, and "auto", "suggested" (ask) or "confirmed"
     speaker_name: str | None = None
     voice_match: str | None = None
+    # An unknown voice: the same number is the same voice in the whole conversation
+    voice_group: int | None = None
     # The language it was heard in ("en"); None while pending
     language: str | None = None
     # Several voices in the segment: each one's turn, in order; None with one voice
@@ -360,6 +364,15 @@ async def get_conversation(
                 select(VoiceProfile.id, VoiceProfile.name).where(VoiceProfile.user_id == user_id)
             )
         }
+    groups = {row.voice_group for row in rows} | {
+        turn.get("group") for row in rows for turn in row.turns or []
+    }
+    groups.discard(None)
+    # One unknown voice is "Other"; two or more are told apart as "Person 2", "Person 3"
+
+    def unknown(group: int | None) -> str | None:
+        return f"Person {group}" if group and len(groups) >= 2 else None
+
     transcriptions = [
         TranscriptionOut(
             segment_id=row.id,
@@ -368,15 +381,15 @@ async def get_conversation(
             status=row.transcription_status,
             recorded_at=row.recorded_at,
             # A named voice, else an unknown one told apart from the others ("Person 2")
-            speaker_name=row.speaker_name
-            or (f"Person {row.voice_group}" if row.voice_group else None),
+            speaker_name=row.speaker_name or unknown(row.voice_group),
             voice_match=row.voice_match if row.speaker_name else None,
+            voice_group=None if row.speaker_name else row.voice_group,
             language=row.language,
             turns=[
                 TurnOut(
                     speaker_label=turn["speaker"],
-                    speaker_name=names.get(turn["profile_id"])
-                    or (f"Person {turn['group']}" if turn["group"] else None),
+                    speaker_name=names.get(turn["profile_id"]) or unknown(turn.get("group")),
+                    voice_group=None if names.get(turn["profile_id"]) else turn.get("group"),
                     text=turn["text"],
                 )
                 for turn in row.turns

@@ -22,6 +22,7 @@ import '../widgets/task_tile.dart';
 import '../widgets/photo_thumbnail.dart';
 import '../widgets/tip_card.dart';
 import '../widgets/who_is_speaking_sheet.dart';
+import '../widgets/who_was_there.dart';
 import '../utils/calendar_request.dart';
 import 'navigation.dart';
 import 'task_editing.dart';
@@ -234,6 +235,29 @@ final class _ConversationDetailScreenState extends State<ConversationDetailScree
           personId: choice.personId,
           name: choice.name,
           turn: turn,
+        ));
+  }
+
+  /// From "Who was there?": a name for all the lines of one voice.
+  Future<void> _nameHeard(HeardVoice voice, VoiceChoice? choice) async {
+    final voices = _voices;
+    if (voices == null) return;
+    if (choice == null) {
+      List<PersonSummary> people = const [];
+      try {
+        people = await widget.api.listPeople();
+      } catch (_) {}
+      if (!mounted) return;
+      choice = await showWhoIsSpeaking(context, people: people);
+      if (choice == null || !mounted) return;
+    }
+    final chosen = choice;
+    await _voiceAction(() => voices.nameVoice(
+          voice.segmentId,
+          isSelf: chosen.isSelf,
+          personId: chosen.personId,
+          name: chosen.name,
+          turn: voice.turn,
         ));
   }
 
@@ -523,6 +547,7 @@ final class _ConversationDetailScreenState extends State<ConversationDetailScree
     var next = 0;
     final foreign = detail.lines.where(_isForeign).toList();
     final user = _userLanguage;
+    final heard = voices == null ? const <HeardVoice>[] : heardVoices(detail.lines);
     return [
       if (foreign.isNotEmpty && _translator != null && user != null)
         Padding(
@@ -549,7 +574,16 @@ final class _ConversationDetailScreenState extends State<ConversationDetailScree
             ),
           ),
         ),
-      if (voices != null)
+      if (heard.any((voice) => voice.isUnknown))
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: WhoWasTherePanel(
+            voices: heard,
+            names: _people(detail),
+            onName: (voice, choice) => unawaited(_nameHeard(voice, choice)),
+          ),
+        )
+      else if (voices != null)
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 4, 20, 0),
           child: TipCard(

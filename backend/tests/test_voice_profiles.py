@@ -563,3 +563,64 @@ async def test_three_people_are_three_voices_not_one(
     ]
     single = (await client.get(f"/api/conversations/{alone.id}", headers=auth_headers)).json()
     assert single["transcriptions"][0]["speaker_name"] is None
+
+
+@pytest.mark.asyncio
+async def test_naming_one_line_of_person_2_names_all_of_that_voice(
+    client, auth_headers, db_session: AsyncSession
+):
+    """The whole conversation was told apart at once: "Person 2" named on one line is that
+    person on every line and turn of theirs, even where the fingerprint is far."""
+    start = datetime.now(timezone.utc) - timedelta(hours=1)
+    conversation, segments = await _segments(
+        db_session,
+        start,
+        ("[Others] Ciao.", "[Others] Io sono Anna.", "[Others] Sì.", "[Others] Doppio."),
+        [axis(MARCO), axis(STRANGER), axis(3), axis(4)],
+    )
+    for segment, group in zip(segments, (2, 3, 2, None)):
+        segment.voice_group = group
+    transcription = (
+        await db_session.execute(
+            select(Transcription).where(Transcription.segment_id == segments[3].id)
+        )
+    ).scalar_one()
+    transcription.turns = [
+        {"speaker": "other", "profile_id": None, "group": 2, "text": "Va bene."},
+        {"speaker": "other", "profile_id": None, "group": 3, "text": "Ok."},
+    ]
+    await db_session.commit()
+
+    response = await client.post(
+        f"/api/segments/{segments[0].id}/voice", headers=auth_headers, json={"name": "Marco"}
+    )
+
+    assert response.status_code == 200 and response.json()["relabelled"] == 2
+    detail = (
+        await client.get(f"/api/conversations/{conversation.id}", headers=auth_headers)
+    ).json()
+    lines = detail["transcriptions"]
+    assert [(t["speaker_name"], t["voice_group"]) for t in lines[:3]] == [
+        ("Marco", None), (None, 3), ("Marco", None),
+    ]  # the one unknown voice left is "Other"
+    assert [(t["speaker_name"], t["voice_group"]) for t in lines[3]["turns"]] == [
+        ("Marco", None), (None, 3),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_one_unknown_voice_is_other_but_still_numbered(
+    client, auth_headers, db_session: AsyncSession
+):
+    start = datetime.now(timezone.utc) - timedelta(hours=1)
+    conversation, _ = await _segments(
+        db_session, start, ("[Others] Pronto?", "[Others] Sì?"), [axis(3), axis(3)]
+    )
+
+    assert await voices.number_unknown_voices(db_session, conversation.id) == 1
+    await db_session.commit()
+
+    lines = (
+        await client.get(f"/api/conversations/{conversation.id}", headers=auth_headers)
+    ).json()["transcriptions"]
+    assert [(t["speaker_name"], t["voice_group"]) for t in lines] == [(None, 2), (None, 2)]

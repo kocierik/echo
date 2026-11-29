@@ -80,15 +80,19 @@ final class ConversationCard {
 /// Who said what, in a segment where several voices spoke.
 @immutable
 final class Turn {
-  const Turn({required this.text, this.speaker, this.speakerName});
+  const Turn({required this.text, this.speaker, this.speakerName, this.voiceGroup});
 
   factory Turn.fromJson(Map<String, dynamic> json) => Turn(
         speaker: json['speaker_label'] as String?,
         speakerName: json['speaker_name'] as String?,
+        voiceGroup: json['voice_group'] as int?,
         text: json['text'] as String? ?? '',
       );
 
   final String? speaker;
+
+  /// An unknown voice: the same number is the same voice in the whole conversation.
+  final int? voiceGroup;
 
   /// "Marco", or "Person 2" for an unknown voice told apart from the others.
   final String? speakerName;
@@ -110,6 +114,7 @@ final class TranscriptLine {
     this.speakerName,
     this.voiceMatch,
     this.language,
+    this.voiceGroup,
     this.turns = const [],
   });
 
@@ -123,6 +128,7 @@ final class TranscriptLine {
       speakerName: json['speaker_name'] as String?,
       voiceMatch: json['voice_match'] as String?,
       language: json['language'] as String?,
+      voiceGroup: json['voice_group'] as int?,
       turns: [
         for (final turn in json['turns'] as List<dynamic>? ?? const [])
           Turn.fromJson(turn as Map<String, dynamic>),
@@ -143,6 +149,9 @@ final class TranscriptLine {
   final String? voiceMatch;
 
   final String? language;
+
+  /// An unknown voice: the same number is the same voice in the whole conversation.
+  final int? voiceGroup;
 
   /// Several voices in the segment: each one's turn, in order; empty with one voice.
   final List<Turn> turns;

@@ -186,6 +186,71 @@ void main() {
       expect(api.namedTurns.last, 0);
     });
 
+    testWidgets('who was there: one tap names every line of an unknown voice',
+        (tester) async {
+      TranscriptLine said(String id, String text, int? group, {String speaker = 'other'}) =>
+          TranscriptLine(
+            segmentId: id,
+            recordedAt: DateTime(2026, 10, 14, 12, 31),
+            status: 'completed',
+            text: text,
+            speaker: speaker,
+            speakerName: group == null ? null : 'Person $group',
+            voiceGroup: group,
+          );
+      api.details['c1'] = ConversationDetail(
+        card: card('c1', startedAt: DateTime(2026, 10, 14, 12, 30)),
+        lines: [
+          said('s1', '[You] Allora, la demo?', null, speaker: 'self'),
+          said('s2', 'Ciao.', 2),
+          TranscriptLine(
+            segmentId: 's3',
+            recordedAt: DateTime(2026, 10, 14, 12, 32),
+            status: 'completed',
+            text: 'Va bene. Sì.',
+            speaker: 'self',
+            turns: const [
+              Turn(speaker: 'self', text: 'Va bene.'),
+              Turn(speaker: 'other', speakerName: 'Person 3', voiceGroup: 3, text: 'Sì.'),
+            ],
+          ),
+          said('s4', 'La demo resta martedì, lo dico io al cliente.', 2),
+        ],
+        entities: const [MemoryEntity(id: 'e1', type: 'person', name: 'Sara')],
+      );
+      await openTranscript(tester);
+
+      expect(find.text('Who was there?'), findsOneWidget);
+      expect(find.text('You · 2 lines'), findsOneWidget);
+      expect(find.text('Person 2 · 2 lines'), findsOneWidget);
+      expect(find.text('“La demo resta martedì, lo dico io al cliente.”'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('heard-voice-Person 2-Sara')));
+      await tester.pumpAndSettle();
+      expect(api.named.last, ('s2', false, null, 'Sara'));
+      expect(api.namedTurns.last, isNull);
+      await tester.pump(const Duration(seconds: 5)); // the snack bar goes
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('heard-voice-Person 3-me')));
+      await tester.pumpAndSettle();
+      expect(api.named.last, ('s3', true, null, null));
+      expect(api.namedTurns.last, 1);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('heard-voice-Person 3-other')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ada Lovelace'));
+      await tester.pumpAndSettle();
+      expect(api.named.last, ('s3', false, 'p1', null));
+    });
+
+    testWidgets('no "who was there" when every voice is known', (tester) async {
+      await openTranscript(tester);
+      expect(find.byKey(const Key('who-was-there')), findsNothing);
+    });
+
     testWidgets('no speaker actions without the voice api', (tester) async {
       final plain = FakeMemoryApi(details: api.details);
       await tester.pumpWidget(MaterialApp(

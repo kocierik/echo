@@ -73,7 +73,7 @@ Reminders and Calendar through the app ([ADR 0010](docs/adr/0010-iphone-reminder
   them, what they promised you and when you last talked (at most once per person every 4 hours).
   At most three notifications a day, none at night, each kind switchable.
 - **Knows who is speaking.** Record your voice once in Account → Voices; name the others by tapping
-  them in a transcript. Echo then labels lines with names, and asks "Marco?" when unsure
+  them in a transcript, or under "Who was there?" at its top, where one tap names every line of a voice. Echo then labels lines with names, and asks "Marco?" when unsure
   ([ADR 0008](docs/adr/0008-voice-fingerprints.md)). Fingerprints come from 3D-Speaker's CAM++,
   chosen over eight models on meetings with known speakers and on the pendant's audio; a loud
   segment, near the microphone, is never given to someone else on its own, and counts as yours

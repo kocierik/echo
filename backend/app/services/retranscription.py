@@ -150,9 +150,10 @@ async def _voices(db, conversation, segments, parts, pcm) -> dict:
         else:
             unknown.append(speaker)
         voices[speaker] = voice
-    if len(unknown) >= 2:  # one unknown voice is "Other", several "Person 2", "Person 3"
-        for number, speaker in enumerate(unknown, start=2):
-            voices[speaker]["group"] = number
+    # Numbered even alone: naming one of its lines names them all (the transcript says
+    # "Person 2" only when there are two or more)
+    for number, speaker in enumerate(unknown, start=2):
+        voices[speaker]["group"] = number
     return voices
 
 

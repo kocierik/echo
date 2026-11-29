@@ -205,8 +205,8 @@ def group_voices(embeddings: list, threshold: float) -> list[int]:
 
 
 async def number_unknown_voices(db: AsyncSession, conversation_id: uuid.UUID) -> int:
-    """A closed conversation's unknown voices told apart: with two or more, each gets its
-    number ("Person 2", "Person 3"; the user is the first). How many there were."""
+    """A closed conversation's unknown voices told apart, each with its number ("Person 2",
+    "Person 3"; the user is the first), even alone. How many there were."""
     unknown = list(await db.scalars(
         select(Segment)
         .options(undefer(Segment.voice_embedding))
@@ -216,11 +216,9 @@ async def number_unknown_voices(db: AsyncSession, conversation_id: uuid.UUID) ->
         .order_by(Segment.recorded_at)
     ))
     groups = group_voices([s.voice_embedding for s in unknown], settings.voice_match_threshold)
-    count = len(set(groups))
-    if count >= 2:
-        for segment, group in zip(unknown, groups):
-            segment.voice_group = group + 2
-    return count
+    for segment, group in zip(unknown, groups):
+        segment.voice_group = group + 2
+    return len(set(groups))
 
 
 @dataclass
@@ -346,11 +344,13 @@ async def assign_voice(
         embedding = (
             await db.execute(select(Segment.voice_embedding).where(Segment.id == segment.id))
         ).scalar_one_or_none()
+        group = segment.voice_group
     else:
         turns = list((segment.transcription.turns if segment.transcription else None) or [])
         if not 0 <= turn < len(turns):
             raise LookupError("turn not found")
         embedding = turns[turn].get("embedding")
+        group = turns[turn].get("group")
 
     person = None
     if not is_self:
@@ -411,6 +411,7 @@ async def assign_voice(
         segment.voice_profile_id = profile.id
         segment.voice_match = "confirmed"
         segment.voice_similarity = None
+        segment.voice_group = None
         label_speaker(segment, "self" if is_self else "other")
     else:
         turns[turn] = {
@@ -424,10 +425,55 @@ async def assign_voice(
 
     relabelled = 0
     if segment.conversation_id is not None:
-        relabelled = await _relabel_conversation(db, segment, profile)
+        if group is not None:
+            relabelled += await _name_group(db, segment.conversation_id, group, profile)
+        relabelled += await _relabel_conversation(db, segment, profile)
         relabelled += await _relabel_turns(db, segment.conversation_id, profile)
     await db.commit()
     return Assignment(profile, relabelled, embedding is not None)
+
+
+async def _name_group(
+    db: AsyncSession, conversation_id: uuid.UUID, group: int, profile: VoiceProfile
+) -> int:
+    """The conversation's lines and turns of that unknown voice ("Person 2"): the whole
+    conversation was told apart at once, so all of them are the voice just named."""
+    speaker = "self" if profile.is_self else "other"
+    segments = (
+        await db.execute(
+            select(Segment).where(
+                Segment.conversation_id == conversation_id, Segment.voice_group == group,
+                func.coalesce(Segment.voice_match, "") != "confirmed",
+            )
+        )
+    ).scalars().all()
+    for segment in segments:
+        segment.voice_profile_id = profile.id
+        segment.voice_match = "auto"
+        segment.voice_similarity = None
+        segment.voice_group = None
+        label_speaker(segment, speaker)
+    count = len(segments)
+    transcriptions = (
+        await db.execute(
+            select(Transcription)
+            .join(Segment, Segment.id == Transcription.segment_id)
+            .where(Segment.conversation_id == conversation_id)
+            .where(Transcription.turns.isnot(None))
+        )
+    ).scalars().all()
+    for transcription in transcriptions:
+        if not transcription.turns:
+            continue
+        turns = [
+            {**t, "speaker": speaker, "profile_id": str(profile.id), "group": None}
+            if t.get("group") == group and not t.get("confirmed") else t
+            for t in transcription.turns
+        ]
+        if turns != transcription.turns:
+            count += sum(a != b for a, b in zip(turns, transcription.turns))
+            transcription.turns = turns
+    return count
 
 
 async def _relabel_turns(
@@ -502,6 +548,7 @@ async def _relabel_conversation(
             and match.profile.id == profile.id
             and match.similarity >= match_from
             and match.lead >= margin
+            and segment.voice_profile_id != profile.id
         ):
             segment.voice_profile_id = profile.id
             segment.voice_match = "auto"

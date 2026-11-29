@@ -78,6 +78,9 @@
 - Più voci nello stesso segmento: a conversazione chiusa pyannoteAI (Parigi) dice chi parla quando sull'audio
   intero; nelle prove su riunioni vere sbaglia una parola su 50-100, contro una su 6-10 di Deepgram. Ogni
   blocco si può nominare. Senza la chiave di pyannoteAI restano le voci separate da Deepgram.
+- "Who was there?" in cima al trascritto: ogni voce della conversazione con quante righe ha detto; per una
+  voce sconosciuta la frase più lunga e un tocco su un nome (le persone nominate, Me, Someone else…) la
+  nomina in tutte le sue righe.
 - Chi hai davanti: quando parla una voce che hai nominato, subito una notifica con le promesse nei due sensi e
   l'ultima conversazione.
 
