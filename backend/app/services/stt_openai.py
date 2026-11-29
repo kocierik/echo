@@ -84,4 +84,12 @@ def get_stt_service() -> STTService:
         from app.services.stt_deepgram import DeepgramSTTService
 
         return DeepgramSTTService()
+    if settings.stt_provider == "elevenlabs":
+        from app.services.stt_elevenlabs import ElevenLabsSTTService
+
+        return ElevenLabsSTTService()
+    if settings.stt_provider == "gladia":
+        from app.services.stt_gladia import GladiaSTTService
+
+        return GladiaSTTService()
     raise ValueError(f"Unknown STT provider: {settings.stt_provider}")

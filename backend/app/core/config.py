@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     # Deepgram (alternative STT provider)
     deepgram_api_key: str = ""
     deepgram_model: str = "nova-3"
+    # Candidates to Deepgram (STT_PROVIDER=elevenlabs or gladia), compared with make eval-stt
+    elevenlabs_api_key: str = ""
+    elevenlabs_stt_model: str = "scribe_v2"
+    gladia_api_key: str = ""
+    gladia_stt_model: str = "solaria-1"
 
     # pyannoteAI: who spoke when in a closed conversation (services/diarization.py); unset:
     # Deepgram's speakers. PYNOTES_API_KEY is accepted too, the name first used in .env

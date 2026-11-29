@@ -25,6 +25,8 @@ from app.core.database import async_session
 from app.models import Segment, Transcription, TranscriptionEdit
 from app.services.segment_audio import segment_to_wav
 from app.services.stt_deepgram import DeepgramSTTService
+from app.services.stt_elevenlabs import ElevenLabsSTTService
+from app.services.stt_gladia import GladiaSTTService
 from app.services.stt_openai import OpenAISTTService
 from app.services.transcription_enhancer import build_stt_context, clean_transcription
 from evals.scoring import normalize_words, word_error_rate
@@ -37,6 +39,11 @@ PRICE_PER_MINUTE = {
     "openai:gpt-4o-transcribe": 0.006,
     "openai:gpt-4o-mini-transcribe": 0.003,
     "openai:gpt-transcribe": 0.0045,
+    # Read on 2026-11-29 from third-party comparisons: check the providers' pages
+    "elevenlabs:scribe_v2": 0.0033,
+    "elevenlabs:scribe_v3": 0.0033,
+    "gladia:solaria-1": 0.0045,
+    "gladia:solaria-3": 0.0027,
 }
 
 
@@ -101,16 +108,20 @@ def _service(spec: str):
         service = DeepgramSTTService()
     elif provider == "openai":
         service = OpenAISTTService()
+    elif provider == "elevenlabs":
+        service = ElevenLabsSTTService()
+    elif provider == "gladia":
+        service = GladiaSTTService()
     else:
-        raise SystemExit(f"Unknown provider {provider!r} (deepgram or openai)")
+        raise SystemExit(f"Unknown provider {provider!r} (deepgram, openai, elevenlabs, gladia)")
     service.model = model or service.model
     return service
 
 
-async def run(specs: list[str], hints: bool) -> None:
-    clips = sorted(DATA.glob("*.wav"))
+async def run(specs: list[str], hints: bool, data: Path = DATA) -> None:
+    clips = sorted(data.glob("*.wav"))
     if not clips:
-        raise SystemExit(f"No clips in {DATA}: run `python -m evals.stt collect` first")
+        raise SystemExit(f"No clips in {data}: run `python -m evals.stt collect` first")
     contexts: dict[str, object] = {}
     print(f"{len(clips)} clips, hints {'on' if hints else 'off'}\n")
     print(f"{'service':32} {'WER':>6} {'verified WER':>13} {'s/clip':>7} {'$/hour':>7}")
@@ -121,20 +132,26 @@ async def run(specs: list[str], hints: bool) -> None:
             meta = json.loads(clip.with_suffix(".json").read_text(encoding="utf-8"))
             reference = clip.with_suffix(".ref.txt").read_text(encoding="utf-8")
             user_id = meta["user_id"]
-            if hints and user_id not in contexts:
+            # Public test sets (VoxPopuli) have no user: no names to hint
+            if hints and user_id and user_id not in contexts:
                 async with async_session() as db:
                     contexts[user_id] = await build_stt_context(db, uuid.UUID(user_id))
             context = contexts.get(user_id)
             start = time.perf_counter()
-            result = await service.transcribe(
-                clip.read_bytes(),
-                language=settings.stt_language,
-                prompt=(context.prompt or None) if context else None,
-                keyterms=context.keyterms if context else None,
-            )
+            try:
+                result = await service.transcribe(
+                    clip.read_bytes(),
+                    language=settings.stt_language,
+                    prompt=(context.prompt or None) if context else None,
+                    keyterms=context.keyterms if context else None,
+                )
+                hypothesis = result.text
+            except Exception as error:  # one clip failing counts as all words wrong
+                print(f"  {spec} failed on {clip.name}: {error}")
+                hypothesis = ""
             seconds += time.perf_counter() - start
             minutes += meta["duration_ms"] / 60000
-            error = word_error_rate(reference, clean_transcription(result.text))
+            error = word_error_rate(reference, clean_transcription(hypothesis))
             errors.append(error)
             if meta["verified"]:
                 verified_errors.append(error)
@@ -164,11 +181,14 @@ async def main() -> None:
         "--providers", required=True, help="e.g. deepgram:nova-3,openai:gpt-transcribe"
     )
     run_parser.add_argument("--no-hints", action="store_true", help="without known names")
+    run_parser.add_argument(
+        "--data", type=Path, default=DATA, help="another folder of clips (e.g. VoxPopuli)"
+    )
     args = parser.parse_args()
     if args.command == "collect":
         await collect(args.limit)
     else:
-        await run(args.providers.split(","), hints=not args.no_hints)
+        await run(args.providers.split(","), hints=not args.no_hints, data=args.data)
 
 
 if __name__ == "__main__":
