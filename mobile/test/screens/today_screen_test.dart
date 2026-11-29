@@ -411,6 +411,26 @@ void main() {
       expect(find.text('Standup'), findsOneWidget);
     });
 
+    testWidgets('a Today with nothing yet says what will come and what to do now',
+        (tester) async {
+      await pumpToday(tester, status: unpaired);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('today-start')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('today-start-pair')));
+      expect(calls, ['pair']);
+
+      // A paired Echo: nothing to pair; a day with conversations: no start panel at all
+      await tester.pumpWidget(const SizedBox());
+      await pumpToday(tester);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('today-start-pair')), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await pumpToday(tester, api: withConversations());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('today-start')), findsNothing);
+    });
+
     testWidgets('new speech refreshes conversations and tasks', (tester) async {
       final uploads = StreamController<Object?>();
       addTearDown(uploads.close);
@@ -1061,7 +1081,7 @@ final class _PhotoTodayApi extends FakeTodayApi implements PhotoApi {
   Future<PhotoInfo> getPhoto(String id) => throw UnimplementedError();
 
   @override
-  Future<void> uploadPhoto(String id, List<int> jpeg, DateTime capturedAt) =>
+  Future<void> uploadPhoto(String id, List<int> jpeg, DateTime capturedAt, {String? place}) =>
       throw UnimplementedError();
 
   @override

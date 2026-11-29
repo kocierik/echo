@@ -21,6 +21,14 @@ data = urllib.request.urlopen(sys.argv[1], timeout=120).read(); \
 assert hashlib.sha256(data).hexdigest() == sys.argv[2], 'voice model hash mismatch'; \
 open('/opt/models/voice_embedding.onnx', 'wb').write(data)" "$VOICE_MODEL_URL" "$VOICE_MODEL_SHA256"
 
+# Speech check before transcription (Silero VAD; ~0.6 MB), checked against its hash
+ARG VAD_MODEL_URL=https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+ARG VAD_MODEL_SHA256=9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6
+RUN python -c "import hashlib, sys, urllib.request; \
+data = urllib.request.urlopen(sys.argv[1], timeout=120).read(); \
+assert hashlib.sha256(data).hexdigest() == sys.argv[2], 'VAD model hash mismatch'; \
+open('/opt/models/silero_vad.onnx', 'wb').write(data)" "$VAD_MODEL_URL" "$VAD_MODEL_SHA256"
+
 # Copy application code
 COPY . .
 

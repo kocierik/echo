@@ -38,6 +38,7 @@ settings.pyannote_api_key = ""
 settings.metrics_token = ""
 # No real voice model: fingerprints are tested with fakes (the model takes ~2 s a segment)
 settings.voice_model_path = "/nonexistent/voice_embedding.onnx"
+settings.vad_model_path = "/nonexistent/silero_vad.onnx"
 
 TEST_USER_ID = uuid.UUID("a0000000-0000-0000-0000-000000000001")
 TEST_API_KEY = "test-secret-key"

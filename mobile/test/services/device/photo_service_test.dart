@@ -56,6 +56,17 @@ void main() {
 
   tearDown(() => service.dispose());
 
+  test('a photo goes up with where it was taken, when the phone may say', () async {
+    final placed = PhotoService(
+      api: api, device: device, sleep: (_) async {}, place: () async => 'Place Masséna, Nice');
+    addTearDown(placed.dispose);
+
+    await placed.uploadFromDevice(Uint8List.fromList([1, 2]), DateTime.utc(2026));
+    await service.uploadFromDevice(Uint8List.fromList([1, 2]), DateTime.utc(2026));
+
+    expect(api.places, ['Place Masséna, Nice', null]);
+  });
+
   group('the phone camera, when the wearable cannot take it', () {
     late _FakeCamera camera;
 
@@ -297,6 +308,7 @@ final class _FakePhotoApi implements PhotoApi {
   final sources = <String>[];
   final buttonRequests = <bool>[];
   final uploads = <(String, int, DateTime)>[];
+  final places = <String?>[];
   final failures = <(String, String)>[];
   List<String> statuses = ['done'];
   int gets = 0;
@@ -327,9 +339,10 @@ final class _FakePhotoApi implements PhotoApi {
 
   @override
   Future<void> uploadPhoto(
-      String id, List<int> jpeg, DateTime capturedAt) async {
+      String id, List<int> jpeg, DateTime capturedAt, {String? place}) async {
     if (uploadError != null) throw uploadError!;
     uploads.add((id, jpeg.length, capturedAt));
+    places.add(place);
   }
 
   @override

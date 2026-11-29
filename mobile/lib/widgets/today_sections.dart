@@ -983,3 +983,73 @@ final class PlanLine extends StatelessWidget {
     );
   }
 }
+
+/// Today with nothing on it yet (a new account, a quiet morning): what will appear here,
+/// and the few things worth doing now, the most useful one first.
+final class TodayStartPanel extends StatelessWidget {
+  const TodayStartPanel({this.onPair, this.onBrowse, this.onAsk, super.key});
+
+  /// No Echo paired yet: pairing comes first.
+  final VoidCallback? onPair;
+
+  /// The catalog of ready-made routines and assistants.
+  final VoidCallback? onBrowse;
+
+  /// Asks Echo what it can do.
+  final VoidCallback? onAsk;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = EchoPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final actions = <(Key, IconData, String, VoidCallback)>[
+      if (onPair != null)
+        (const Key('today-start-pair'), Icons.bluetooth_rounded, 'Pair your Echo', onPair!),
+      if (onBrowse != null)
+        (const Key('today-start-browse'), Icons.auto_awesome_rounded,
+            'Add a ready-made routine', onBrowse!),
+      if (onAsk != null)
+        (const Key('today-start-ask'), Icons.chat_bubble_outline_rounded,
+            'Ask Echo what it can do', onAsk!),
+    ];
+    return Panel(
+      key: const Key('today-start'),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text('Your day will fill in here', style: textTheme.titleMedium),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Wear Echo and talk as usual: your conversations, promises and plans '
+            'show up here as the day goes on.',
+            style: textTheme.bodyMedium?.copyWith(color: palette.text2, height: 1.4),
+          ),
+          const SizedBox(height: 16),
+          for (final (index, (key, icon, label, onTap)) in actions.indexed) ...[
+            SizedBox(
+              width: double.infinity,
+              child: index == 0
+                  ? FilledButton.icon(
+                      key: key, onPressed: onTap, icon: Icon(icon, size: 20), label: Text(label))
+                  : TextButton.icon(
+                      key: key,
+                      onPressed: onTap,
+                      icon: Icon(icon, size: 20),
+                      label: Text(label),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size.fromHeight(44),
+                        alignment: Alignment.centerLeft,
+                      ),
+                    ),
+            ),
+            const SizedBox(height: 4),
+          ],
+        ],
+      ),
+    );
+  }
+}

@@ -98,6 +98,7 @@ final class PhotoService implements PhotoTaker {
     required PhotoApi api,
     required PhotoDevice device,
     PhoneCamera? phoneCamera,
+    Future<String?> Function()? place,
     this.captureTimeout = const Duration(seconds: 60),
     this.answerTimeout = const Duration(seconds: 90),
     this.pollInterval = const Duration(seconds: 2),
@@ -105,6 +106,7 @@ final class PhotoService implements PhotoTaker {
   })  : _api = api,
         _device = device,
         _phoneCamera = phoneCamera,
+        _place = place,
         _sleep = sleep ?? Future<void>.delayed;
 
   final PhotoApi _api;
@@ -112,6 +114,9 @@ final class PhotoService implements PhotoTaker {
 
   /// Takes the photo when the wearable cannot (not connected, muted, no camera).
   final PhoneCamera? _phoneCamera;
+
+  /// Where the photo is taken (services/phone/phone_location.dart photoPlace), or null.
+  final Future<String?> Function()? _place;
   final Future<void> Function(Duration) _sleep;
   final Duration captureTimeout;
   final Duration answerTimeout;
@@ -169,7 +174,7 @@ final class PhotoService implements PhotoTaker {
       chatSessionId: chatSessionId,
       source: 'phone',
     );
-    await _api.uploadPhoto(photo.id, jpeg, DateTime.now().toUtc());
+    await _api.uploadPhoto(photo.id, jpeg, DateTime.now().toUtc(), place: await _place?.call());
     return photo;
   }
 
@@ -193,7 +198,7 @@ final class PhotoService implements PhotoTaker {
       photoId = (await _api.requestPhoto(fromWearableButton: true)).id;
       _pendingId = photoId;
     }
-    await _api.uploadPhoto(photoId, jpeg, capturedAt);
+    await _api.uploadPhoto(photoId, jpeg, capturedAt, place: await _place?.call());
     if (_pendingId == photoId) _clearPending();
     return true;
   }

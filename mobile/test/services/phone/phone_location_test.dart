@@ -6,6 +6,15 @@ import 'package:echo_app/services/phone/phone_location.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test("a photo's place: only when already allowed, never asking", () async {
+    final reader = _FakeReader();
+    expect(await photoPlace(reader), 'Via Roma 12, Milano');
+
+    reader.access_ = LocationAccess.notAsked;
+    expect(await photoPlace(reader), isNull);
+    expect(reader.requests, 0);
+  });
+
   late _FakeReader reader;
   late _FakeServer server;
   late bool foreground;

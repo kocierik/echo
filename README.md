@@ -76,7 +76,8 @@ Reminders and Calendar through the app ([ADR 0010](docs/adr/0010-iphone-reminder
   them in a transcript. Echo then labels lines with names, and asks "Marco?" when unsure
   ([ADR 0008](docs/adr/0008-voice-fingerprints.md)). Fingerprints come from 3D-Speaker's CAM++,
   chosen over eight models on meetings with known speakers and on the pendant's audio; a loud
-  segment, near the microphone, is never given to someone else on its own. When a conversation
+  segment, near the microphone, is never given to someone else on its own, and counts as yours
+  only when your fingerprint does not rule it out (a loud TV is not you). When a conversation
   closes, [pyannoteAI](https://www.pyannote.ai) (Paris) says who spoke when on its whole audio
   (`PYANNOTE_API_KEY`; without it, Deepgram's speakers), and each voice is then recognised from
   all it said; each block of a segment can be named.
@@ -85,7 +86,9 @@ Reminders and Calendar through the app ([ADR 0010](docs/adr/0010-iphone-reminder
   turns it on again): the wearable's camera takes one photo, Echo answers about it in the chat
   and remembers what it showed. A photo taken upside down or sideways is turned upright first; a
   question about something the web knows ("spiegami che statua ho davanti") is answered with a
-  web search, its pages cited (memory keeps only what the photo showed). "Ricordati dove ho
+  web search, its pages cited (memory keeps only what the photo showed). When Echo may already
+  read the phone's position (it never asks for a photo), the place's name goes with the photo:
+  the search looks in the right city, and memory says where it was taken. "Ricordati dove ho
   parcheggiato" keeps a photo of the spot and the phone's place. Nothing is kept on the wearable
   ([ADR 0007](docs/adr/0007-camera-photos-on-request.md)). Ask's "+" sends a photo from the
   phone's own camera or gallery, or a file.

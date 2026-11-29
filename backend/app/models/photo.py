@@ -36,6 +36,8 @@ class Photo(UUIDPrimaryKey, TimestampMixin, Base):
         index=True,
     )
     captured_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Where it was taken, as the phone names it ("Place Masséna, Nice"), when it may say
+    place: Mapped[str | None] = mapped_column(String(200), nullable=True)
     # Loaded only when asked for: listing photos never reads the bytes
     image: Mapped[bytes | None] = deferred(mapped_column(LargeBinary, nullable=True))
     image_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)

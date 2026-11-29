@@ -391,6 +391,8 @@ def _vision_messages(photo: Photo, image: bytes, personal: str = "") -> list[LLM
         ask = f"The user asked: {photo.question}"
     else:
         ask = "The user took this photo without a question."
+    if photo.place:
+        ask += f" Taken near: {photo.place}."
     system = _with_personal(VISION_PROMPT.format(language=language), personal)
     return [
         LLMMessage(role="system", content=system),
@@ -400,7 +402,8 @@ def _vision_messages(photo: Photo, image: bytes, personal: str = "") -> list[LLM
 
 def memory_text(photo: Photo) -> str:
     taken_at = (photo.captured_at or photo.created_at).astimezone(user_zone())
-    text = f"Photo taken on {taken_at:%Y-%m-%d at %H:%M}: {photo.description}"
+    near = f" near {photo.place}" if photo.place else ""
+    text = f"Photo taken on {taken_at:%Y-%m-%d at %H:%M}{near}: {photo.description}"
     if photo.question and photo.answer:
         text += f" The user asked: {photo.question} Answer: {photo.answer}"
     return text
@@ -503,6 +506,7 @@ async def look_up(
                     content=(
                         f"The user asked: {photo.question}\n"
                         f"What the photo shows: {photo.description}\n"
+                        f"Taken near: {photo.place or 'unknown'}\n"
                         f"The answer from the photo alone: {photo.answer}\n"
                         f"Search for: {query}"
                     ),

@@ -189,6 +189,8 @@ final class AppLifecycleCoordinator {
       device: bleService,
       // The camera button still works without the wearable (not connected, muted)
       phoneCamera: ImagePickerPhoneCamera(),
+      // Where it is taken, if Echo may already read the position: "what statue is this?"
+      place: () => photoPlace(const GeolocatorReader()),
     );
     bleService.photoUploader = photoService.uploadFromDevice;
     bleService.onPhotoFailed = photoService.onDeviceFailure;

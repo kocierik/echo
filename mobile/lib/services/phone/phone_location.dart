@@ -169,6 +169,24 @@ String distanceLabel(double metres) {
 }
 
 /// The phone's location through geolocator, and its address through geocoding.
+/// Where a photo is being taken, for "what statue is this?": the place's name when Echo
+/// may already read the position (it never asks for a photo), else null. Never throws.
+Future<String?> photoPlace(LocationReader reader) async {
+  try {
+    if (await reader.access() != LocationAccess.granted) return null;
+    ReadPlace? at;
+    try {
+      at = await reader.current().timeout(const Duration(seconds: 5));
+    } catch (_) {
+      at = await reader.lastKnown(); // in the background iOS may give no fresh position
+    }
+    if (at == null) return null;
+    return await reader.address(at.latitude, at.longitude).timeout(const Duration(seconds: 5));
+  } catch (_) {
+    return null;
+  }
+}
+
 final class GeolocatorReader implements LocationReader {
   const GeolocatorReader();
 

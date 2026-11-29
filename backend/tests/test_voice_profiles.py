@@ -105,6 +105,15 @@ def test_a_loud_segment_is_never_given_to_someone_else_automatically():
     assert (loud.voice_match, quiet.voice_match) == ("suggested", "auto")
 
 
+def test_a_loud_voice_unlike_the_users_is_someone_else():
+    """A loud video next to the pendant is not the user, however loud."""
+    profiles = [_profile(ME, is_self=True), _profile(MARCO)]
+    context = voices.VoiceContext(loud_from=800)
+    loud = Segment(id=uuid.uuid4(), user_id=TEST_USER_ID, audio_energy=900)
+
+    assert voices.recognize(loud, axis(STRANGER), profiles, context) == "other"
+
+
 def test_a_loud_segment_no_voice_is_sure_of_is_the_users():
     profiles = [_profile(ME, is_self=True), _profile(MARCO)]
     unsure = near(STRANGER, ME, 0.95)  # nobody's

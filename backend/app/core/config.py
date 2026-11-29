@@ -147,6 +147,10 @@ class Settings(BaseSettings):
     # A segment this loud among the user's recent ones (percentile) is most likely the
     # user's own voice, near the microphone: never given to someone else automatically
     voice_loud_percentile: float = 0.85
+    # Silero VAD: a segment with no speech at all is not sent to the speech-to-text
+    # (services/speech_check.py); low for the pendant's muffled voices
+    vad_model_path: str = "/opt/models/silero_vad.onnx"
+    vad_threshold: float = 0.3
     # Less speech than this gives an unreliable fingerprint (a short command still has one)
     voice_min_seconds: float = 1.5
 

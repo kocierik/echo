@@ -935,3 +935,27 @@ async def test_a_photo_without_a_question_is_not_searched(client, auth_headers, 
     )
 
     assert search.calls == []
+
+
+@pytest.mark.asyncio
+async def test_where_a_photo_was_taken_reaches_the_model_and_memory(
+    client, auth_headers, db_session
+):
+    photo = await _request(client, auth_headers, question="Che statua è?")
+    response = await client.put(
+        f"/api/photos/{photo['id']}/image",
+        headers={**auth_headers, "X-Captured-At": datetime.now(timezone.utc).isoformat(),
+                 "X-Place": "Place%20Mass%C3%A9na%2C%20Nice"},
+        files={"image": ("photo.jpg", JPEG, "image/jpeg")},
+    )
+    assert response.status_code == 201
+    llm = VisionLLM()
+
+    await photo_service.analyse_photo(db_session, uuid.UUID(photo["id"]), llm, Embeddings())
+
+    assert "Taken near: Place Masséna, Nice." in llm.messages[-1].content
+    stored = await _photo(db_session, photo["id"])
+    chunk = (
+        await db_session.execute(select(Chunk).where(Chunk.photo_id == stored.id))
+    ).scalar_one()
+    assert "near Place Masséna, Nice:" in chunk.text

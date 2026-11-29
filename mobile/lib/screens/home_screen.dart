@@ -14,6 +14,7 @@ import '../models/today_insights.dart';
 import '../models/today_layout.dart';
 import '../services/api/api_exception.dart';
 import '../services/api/api_service.dart';
+import 'catalog_screen.dart';
 import '../services/app/app_runtime.dart';
 import '../services/app/today_layout_store.dart';
 import '../services/device/firmware_update.dart';
@@ -683,6 +684,35 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
     };
   }
 
+  /// Nothing on Today at all, and nothing still loading or failed: what will come, and
+  /// what to do now.
+  bool _nothingYet(DateTime now, List<ConversationCard> today, bool loading, String? error) =>
+      _layoutReady &&
+      !loading &&
+      error == null &&
+      today.isEmpty &&
+      _runs.isEmpty &&
+      _pending.isEmpty &&
+      !_tasksLoading &&
+      _tasksError == null &&
+      _openTasks.isEmpty &&
+      !_events.any((event) => event.isLeftOn(now));
+
+  /// The catalog of ready-made routines and assistants, from Today's empty state.
+  VoidCallback? get _browseCatalog {
+    final api = _api;
+    if (api is! RoutineCatalogApi || api is! AssistantsApi) return null;
+    return () async {
+      await Navigator.of(context).push<void>(MaterialPageRoute(
+        builder: (_) => CatalogScreen(
+          routines: api as RoutineCatalogApi,
+          assistants: api as AssistantsApi,
+        ),
+      ));
+      if (mounted) await _loadRuns();
+    };
+  }
+
   /// Edit Today: every change is shown at once and kept on this phone.
   Future<void> _editToday() async {
     await Navigator.of(context).push<void>(MaterialPageRoute(
@@ -786,6 +816,14 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
               todayLoading: todayLoading,
               todayError: todayError,
             ),
+          if (_nothingYet(now, today, todayLoading, todayError))
+            inset(TodayStartPanel(
+              onPair: device.connectionState == DeviceConnectionState.unpaired
+                  ? widget.onPair
+                  : null,
+              onBrowse: _browseCatalog,
+              onAsk: widget.onAsk == null ? null : () => widget.onAsk!('What can you do?'),
+            ), vertical: 8),
           Center(
             child: TextButton.icon(
               key: const Key('today-edit'),

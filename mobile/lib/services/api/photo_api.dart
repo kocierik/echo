@@ -18,7 +18,8 @@ abstract interface class PhotoApi {
 
   Future<PhotoInfo> getPhoto(String id);
 
-  Future<void> uploadPhoto(String id, List<int> jpeg, DateTime capturedAt);
+  /// [place]: where it was taken ("Place Masséna, Nice"), when the phone may say.
+  Future<void> uploadPhoto(String id, List<int> jpeg, DateTime capturedAt, {String? place});
 
   /// [reason]: "muted", "not_connected", "no_camera", "capture_failed" or "busy".
   Future<void> reportPhotoFailure(String id, String reason);
@@ -81,9 +82,11 @@ mixin PhotoEndpoints on ApiClient implements PhotoApi, PhotoFollowUpApi {
   }
 
   @override
-  Future<void> uploadPhoto(String id, List<int> jpeg, DateTime capturedAt) async {
+  Future<void> uploadPhoto(String id, List<int> jpeg, DateTime capturedAt, {String? place}) async {
     final request = (await multipart('PUT', '/api/photos/$id/image'))
       ..headers['X-Captured-At'] = capturedAt.toUtc().toIso8601String()
+      // Percent-encoded: a header carries ASCII only ("Masséna")
+      ..headers.addAll({if (place != null) 'X-Place': Uri.encodeComponent(place)})
       ..files.add(http.MultipartFile.fromBytes('image', jpeg, filename: 'photo.jpg'));
     final response = await upload(request);
     if (response.statusCode != 200 && response.statusCode != 201) {

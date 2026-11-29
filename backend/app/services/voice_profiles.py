@@ -174,8 +174,11 @@ def recognize(
             segment.voice_match = "suggested"
     if not has_self:
         return None
-    # No voice is sure: loud is the user's own, near the microphone
-    return "self" if loud else "other"
+    # No voice is sure: loud is the user's own, near the microphone, unless their own
+    # fingerprint rules it out (a loud TV or video scored 0.10-0.25 to the user's
+    # voice through the pendant, the user 0.66-0.86, on 28/11)
+    own = max(cosine(p.embedding, embedding) for p in profiles if p.is_self and has_voice(p))
+    return "self" if loud and own >= suggest_from else "other"
 
 
 def group_voices(embeddings: list, threshold: float) -> list[int]:

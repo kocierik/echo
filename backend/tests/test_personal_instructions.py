@@ -121,7 +121,7 @@ def test_photo_answers_follow_them_but_not_the_memory_description():
 
     from app.services.photos import _vision_messages
 
-    photo = SimpleNamespace(question="cosa c'è scritto?", user_id=TEST_USER_ID)
+    photo = SimpleNamespace(question="cosa c'è scritto?", user_id=TEST_USER_ID, place=None)
     with patch("app.services.photos.message_language", lambda photo: "it"):
         system = _vision_messages(photo, b"jpeg", personal=INSTRUCTIONS)[0].content
 

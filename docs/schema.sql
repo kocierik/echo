@@ -1,5 +1,5 @@
 -- Reference only: the database is created by Alembic (`alembic upgrade head`).
--- Do not apply this file: it shows the schema at the head revision (049) for reading.
+-- Do not apply this file: it shows the schema at the head revision (050) for reading.
 --
 -- Second Brain AI Wearable — Full Database Schema
 -- PostgreSQL 16+ with pgvector extension
@@ -196,6 +196,7 @@ CREATE TABLE photos (
     chat_session_id UUID REFERENCES chat_sessions(id) ON DELETE CASCADE,
     conversation_id UUID REFERENCES conversations(id) ON DELETE CASCADE,
     captured_at TIMESTAMPTZ,
+    place VARCHAR(200),                 -- where it was taken, as the phone names it (050)
     image BYTEA,                                      -- JPEG
     image_sha256 VARCHAR(64),
     size_bytes INTEGER,

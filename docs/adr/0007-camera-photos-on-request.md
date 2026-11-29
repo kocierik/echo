@@ -76,3 +76,11 @@ the phone is in a pocket.
   shows the pages it cites. Memory keeps only what the photo showed, never the web's answer.
 - A dark or blurred photo names only what is clearly visible, and a pendant facing the user's
   chin or the ceiling is said so; what was photographed in a conversation reaches its summary.
+
+## Update (2026-11-29): where the photo was taken
+
+When Echo may already read the phone's position (granted for a saved place; a photo never
+asks), the app sends the place's name with the image (`X-Place`, percent-encoded; the
+phone's own geocoder, MapKit on iPhone). It is kept on the photo (migration 050) and told to
+the vision model and the web search ("Taken near: Place Masséna, Nice"), and memory says
+where the photo was taken. The coordinates are not sent.

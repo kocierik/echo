@@ -36,6 +36,8 @@ from app.services.plans import may_transcribe
 from app.services.retranscription import segment_turns
 from app.services.segment_audio import decode_segment, pcm_to_wav, segment_to_wav
 from app.services.speaker_detector import classify_segment
+from app.services.speech_check import has_speech
+from app.services.stt_base import STTResult
 from app.services.stt_openai import get_stt_service
 from app.services.transcription_enhancer import (
     build_stt_context,
@@ -124,6 +126,11 @@ async def run_stt_recovery_loop(
 
         if await sleep_or_shutdown(STT_RECOVERY_INTERVAL_S, shutdown_event):
             return
+
+
+async def _nothing_heard(language: str) -> STTResult:
+    """What a transcription of a segment without speech gives: no words."""
+    return STTResult(text="", language=language)
 
 
 async def _enqueue_voice_request(redis_client: redis.Redis, segment_id: uuid.UUID, text: str):
@@ -258,7 +265,12 @@ async def process_stt(redis_client: redis.Redis, shutdown_event: asyncio.Event):
                         "Segment %s holds %.0f%% of its %d ms: the wearable lost audio",
                         segment.id, kept * 100, segment.duration_ms,
                     )
-                fingerprint = asyncio.create_task(embed_voice(pcm_to_wav(loudest_frames(pcm))))
+                # No speech at all (noise, a TV): not paid to transcribe, nor fingerprinted
+                speech = await has_speech(pcm)
+                fingerprint = (
+                    asyncio.create_task(embed_voice(pcm_to_wav(loudest_frames(pcm))))
+                    if speech else None
+                )
 
                 # Known names and topics, as a prompt or keyterms depending on the provider
                 stt_context = await build_stt_context(db, segment.user_id)
@@ -266,7 +278,7 @@ async def process_stt(redis_client: redis.Redis, shutdown_event: asyncio.Event):
                 # The language the user speaks, and the others they hear around them
                 language, others = await account_languages(db, segment.user_id)
                 try:
-                    stt_result = await retry_with_backoff(
+                    stt_result = await (retry_with_backoff(
                         stt_service.transcribe,
                         wav_data,
                         language=language,
@@ -276,9 +288,10 @@ async def process_stt(redis_client: redis.Redis, shutdown_event: asyncio.Event):
                         # Who says each word: several voices in a segment are its turns
                         diarize=True,
                         operation_name=f"STT segment {segment_id}",
-                    )
+                    ) if speech else _nothing_heard(language))
                 except BaseException:
-                    fingerprint.cancel()
+                    if fingerprint is not None:
+                        fingerprint.cancel()
                     raise
 
                 # Post-process: clean artifacts and normalize
@@ -287,7 +300,7 @@ async def process_stt(redis_client: redis.Redis, shutdown_event: asyncio.Event):
                 # Who spoke: the known voices, else the audio energy
                 speaker = None
                 known = None
-                embedding = await fingerprint
+                embedding = await fingerprint if fingerprint is not None else None
                 # Nothing said: noise, whose fingerprint would match anyone
                 if embedding is not None and cleaned_text:
                     segment.voice_embedding = embedding

@@ -28,7 +28,8 @@
 
 ## Ricordare
 
-- Trascrizione (Deepgram o OpenAI), divisione in conversazioni, titolo, riassunto ed emoji per ognuna.
+- Trascrizione (Deepgram o OpenAI), divisione in conversazioni, titolo, riassunto ed emoji per ognuna. Le
+  registrazioni senza parlato (rumore, TV) non vengono mandate alla trascrizione: Silero VAD sul server.
 - Dalle conversazioni: persone, promesse fatte da te (con la frase d'origine), eventi, idee, note.
 - Date e orari relativi risolti ("giovedì alle 3" → la data giusta).
 - Riassunto di ogni giorno e di ogni settimana.
@@ -88,6 +89,8 @@
   a indovinare, e dice quando il ciondolo era girato.
 - "Spiegami che statua ho davanti": una domanda su qualcosa che il web conosce (monumenti, opere, piante,
   prodotti) usa la ricerca web, con le fonti; nella memoria resta solo quello che mostrava la foto.
+- Con il permesso di posizione già dato (per una foto non viene mai chiesto), la foto porta il nome del posto:
+  la ricerca cerca nella città giusta e la memoria dice dove è stata scattata.
 - Risposta in chat con la miniatura e le azioni rapide: Translate, Ask more, Remind me (se la foto mostra una
   data).
 - Descrizione nella memoria; foto agganciata alla conversazione in corso (lavagne, slide).

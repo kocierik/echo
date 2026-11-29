@@ -397,7 +397,10 @@ Aperti dal lavoro del 17–23/11:
   precision-2 0,9-2,2%, il nostro raggruppamento per impronte 37-52%. Da qui pyannoteAI a conversazione chiusa
   (`services/diarization.py`); da rimisurare su conversazioni vere col ciondolo e nomi confermati. L'audio va
   a pyannoteAI (Francia), che lo tiene 24-48 ore.
-- **Segmenti con testo vuoto:** molti segmenti tornano da Deepgram senza testo; non ancora indagato.
+- **Segmenti con testo vuoto:** dal 21/11 il 64-74% delle registrazioni torna da Deepgram senza testo (59% dei
+  minuti). Dal 29/11 Silero VAD sul server (soglia 0,3) scarta prima della trascrizione le registrazioni senza
+  parlato: sul 28/11 319 delle 888 vuote, perdendo 4 delle 420 con testo (1-5 parole). La causa nel firmware
+  (perché la VAD del ciondolo scatta sul rumore) non è indagata.
 - **Più lingue:** con un'altra lingua scelta, Deepgram rileva la lingua di ogni segmento fra quelle
   dell'account; il 28/11 su 8 segmenti un'italiana è uscita vuota (presa per inglese). Una frase che cambia
   lingua a metà resta nella lingua rilevata.

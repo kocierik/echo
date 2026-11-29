@@ -9,6 +9,7 @@ import hashlib
 import uuid
 from datetime import datetime
 from typing import Literal
+from urllib.parse import unquote
 
 from fastapi import (
     APIRouter,
@@ -154,6 +155,7 @@ async def upload_photo_image(
     photo_id: uuid.UUID,
     image: UploadFile = File(..., description="JPEG from the wearable"),
     captured_at: datetime = Header(..., alias="X-Captured-At"),
+    place: str | None = Header(None, alias="X-Place", max_length=600),
     user_id: uuid.UUID = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db),
 ):
@@ -178,6 +180,7 @@ async def upload_photo_image(
         raise HTTPException(status_code=409, detail=f"Photo is {photo.status}")
 
     store_image(photo, data, captured_at)
+    photo.place = (unquote(place).strip()[:200] or None) if place else None
     await db.commit()
     # The photo worker logs under this request's correlation ID (core/logging.py)
     await remember_correlation(request.app.state.redis, "photo", photo.id)
