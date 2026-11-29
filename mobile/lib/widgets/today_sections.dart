@@ -11,13 +11,14 @@ import '../models/today_insights.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatting.dart';
 import 'action_card.dart';
+import 'coming_up_today.dart';
+import 'echo_tile.dart';
 import 'conversation_card.dart';
 import 'device_readings.dart';
 import 'echo_grouped.dart';
 import 'panel.dart';
 import 'photo_thumbnail.dart';
 import 'sections.dart';
-import 'task_tile.dart';
 
 /// Tasks for Today: overdue and due today first, then the ones created today
 /// (so a misheard one can be dropped while it is fresh).
@@ -352,79 +353,6 @@ final class _DoneChip extends StatelessWidget {
   }
 }
 
-/// "To do today": a few tasks with their checkboxes, the rest on the Tasks page.
-final class TodoPanel extends StatelessWidget {
-  const TodoPanel({
-    required this.loading,
-    required this.tasks,
-    required this.error,
-    required this.busy,
-    required this.onRetry,
-    required this.onToggle,
-    required this.onDismiss,
-    required this.onSeeAll,
-    required this.now,
-    this.maxVisible = 3,
-    super.key,
-  });
-
-  final bool loading;
-  final List<TaskItem> tasks;
-  final String? error;
-  final bool Function(TaskItem task) busy;
-  final VoidCallback onRetry;
-  final void Function(TaskItem task) onToggle;
-  final void Function(TaskItem task) onDismiss;
-  final VoidCallback onSeeAll;
-  final DateTime now;
-  final int maxVisible;
-
-  @override
-  Widget build(BuildContext context) {
-    final hidden = tasks.length - maxVisible;
-    final textTheme = Theme.of(context).textTheme;
-    return EchoGroup(
-      key: const Key('todo-panel'),
-      header: 'To do today',
-      children: [
-        if (loading)
-          const _Inset(child: SectionLoading(key: Key('tasks-loading'), label: 'Loading tasks'))
-        else if (error != null)
-          _Inset(
-            child: SectionError(
-              message: error!,
-              retryKey: const Key('tasks-retry'),
-              onRetry: onRetry,
-            ),
-          )
-        else if (tasks.isEmpty)
-          const _Inset(child: SectionEmpty(message: 'Nothing due today.'))
-        else ...[
-          for (final task in tasks.take(maxVisible))
-            TaskTile(
-              task: task,
-              now: now,
-              busy: busy(task),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              showSource: false,
-              onToggle: () => onToggle(task),
-              onDismiss: task.done ? null : () => onDismiss(task),
-            ),
-          if (hidden > 0)
-            _Inset(
-              child: Text(
-                hidden == 1 ? '1 more in Tasks' : '$hidden more in Tasks',
-                key: const Key('tasks-more'),
-                style: textTheme.bodySmall,
-              ),
-            ),
-        ],
-        _SeeAllRow(actionKey: const Key('tasks-see-all'), label: 'See all', onTap: onSeeAll),
-      ],
-    );
-  }
-}
-
 /// The last row of a group: an accent link, a 44 pt target.
 final class _SeeAllRow extends StatelessWidget {
   const _SeeAllRow({required this.label, required this.onTap, this.actionKey});
@@ -463,8 +391,10 @@ final class _Inset extends StatelessWidget {
       Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), child: child);
 }
 
-/// "Your day": the totals, who was there, and today's conversations on a
-/// timeline, ending with the one still being recorded.
+/// "Your day": the totals, who was there, and the day on one timeline: today's
+/// conversations, the one being recorded ("Now"), then what the calendar still holds.
+/// It scrolls within [maxHeight], opened at its end, so Today keeps its length on a
+/// day of twenty conversations.
 final class YourDayPanel extends StatelessWidget {
   const YourDayPanel({
     required this.loading,
@@ -474,7 +404,9 @@ final class YourDayPanel extends StatelessWidget {
     required this.onRetry,
     required this.onOpen,
     required this.onSeeAll,
-    this.maxVisible = 4,
+    this.upcoming = const [],
+    this.recap,
+    this.maxHeight = 320,
     this.loadPhoto,
     this.now,
     this.liveLines = const [],
@@ -502,8 +434,14 @@ final class YourDayPanel extends StatelessWidget {
   final void Function(ConversationCard conversation) onOpen;
   final VoidCallback onSeeAll;
 
-  /// Finished conversations shown: the latest ones.
-  final int maxVisible;
+  /// The calendar's events still to come today, after "Now".
+  final List<TodayEvent> upcoming;
+
+  /// What was said last time with the event starting soon.
+  final ComingUp? recap;
+
+  /// The timeline scrolls within this height.
+  final double maxHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -511,9 +449,8 @@ final class YourDayPanel extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final finished = conversations.where((c) => !c.isOpen).toList().reversed.toList();
     final open = conversations.where((c) => c.isOpen).toList();
-    final earlier = finished.length - maxVisible;
-    final visible = earlier > 0 ? finished.sublist(earlier) : finished;
     final people = peopleLine(conversations);
+    final at = now ?? DateTime.now();
     final ready = !loading && error == null && conversations.isNotEmpty;
     return EchoGroup(
       key: const Key('your-day'),
@@ -544,18 +481,44 @@ final class YourDayPanel extends StatelessWidget {
           _Inset(
               child: SectionError(
                   message: error!, retryKey: const Key('recap-retry'), onRetry: onRetry))
-        else if (conversations.isEmpty)
+        else if (conversations.isEmpty && upcoming.isEmpty)
           const _Inset(child: SectionEmpty(message: 'No conversations yet today.'))
-        else ...[
-          if (earlier > 0)
-            _Inset(
-              child: Text(
-                earlier == 1 ? '1 earlier today' : '$earlier earlier today',
-                style: textTheme.bodySmall,
-              ),
-            ),
-          for (final conversation in visible)
-            _Inset(
+        else
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxHeight),
+            // Reversed: it opens at its end (now and what is next), older above
+            child: ListView(
+              key: const Key('today-timeline'),
+              reverse: true,
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              children: [
+                for (final event in upcoming.reversed)
+                  _Inset(
+                    child: _TimelineRow(
+                      label: event.allDay
+                          ? 'Today'
+                          : event.isUnderWay(at)
+                              ? 'Now'
+                              : formatTime(event.start),
+                      child: _UpcomingBlock(
+                        event: event,
+                        recap: recap != null && recap!.title == event.title ? recap!.recap : null,
+                      ),
+                    ),
+                  ),
+                for (final conversation in open.reversed)
+                  _Inset(
+                    child: _NowRow(
+                      conversation: conversation,
+                      recording: recording,
+                      now: now,
+                      liveLines: liveLines,
+                      onTap: () => onOpen(conversation),
+                    ),
+                  ),
+                for (final conversation in finished.reversed)
+                  _Inset(
               child: _TimelineRow(
                 label: formatTime(conversation.startedAt),
                 child: conversation.isPhoto && loadPhoto != null
@@ -570,20 +533,40 @@ final class YourDayPanel extends StatelessWidget {
                       ),
               ),
             ),
-          for (final conversation in open)
-            _Inset(
-              child: _NowRow(
-                conversation: conversation,
-                recording: recording,
-                now: now,
-                liveLines: liveLines,
-                onTap: () => onOpen(conversation),
-              ),
+              ],
             ),
-        ],
+          ),
         _SeeAllRow(
             actionKey: const Key('recap-see-all'), label: 'See the whole day', onTap: onSeeAll),
       ],
+    );
+  }
+}
+
+/// An event still to come: azure, with what was said last time under the one soon.
+final class _UpcomingBlock extends StatelessWidget {
+  const _UpcomingBlock({required this.event, this.recap});
+
+  final TodayEvent event;
+  final String? recap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = EchoPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(event.title,
+              style: textTheme.bodyLarge?.copyWith(
+                  color: palette.accent, fontWeight: FontWeight.w600)),
+          if (recap != null)
+            Text(recap!,
+                style: textTheme.bodySmall?.copyWith(color: palette.text2)),
+        ],
+      ),
     );
   }
 }
@@ -844,16 +827,18 @@ final class _NowRow extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text(
-                    going != null && going.inMinutes > 0
-                        ? 'Now · ${formatDuration(going)}'
-                        : 'Now',
-                    style: style,
+                  Flexible(
+                    child: Text(
+                      going != null && going.inMinutes > 0
+                          ? 'Now · ${formatDuration(going)}'
+                          : 'Now',
+                      style: style,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(child: Container(height: 2, color: palette.accent)),
                   const SizedBox(width: 8),
-                  Text(label, style: style),
+                  Flexible(child: Text(label, style: style, textAlign: TextAlign.end)),
                 ],
               ),
               if (title != null) ...[
@@ -984,12 +969,23 @@ final class PlanLine extends StatelessWidget {
   }
 }
 
-/// Today with nothing on it yet (a new account, a quiet morning): what will appear here,
-/// and the few things worth doing now, the most useful one first.
+/// Today with nothing on it yet (a new account, a quiet morning): the steps left before
+/// the day fills in, then ready-made routines and a question to start from.
 final class TodayStartPanel extends StatelessWidget {
-  const TodayStartPanel({this.onPair, this.onBrowse, this.onAsk, super.key});
+  const TodayStartPanel({
+    this.voiceDone = true,
+    this.onRecordVoice,
+    this.onPair,
+    this.onBrowse,
+    this.onAsk,
+    super.key,
+  });
 
-  /// No Echo paired yet: pairing comes first.
+  /// The user's own voice is recorded.
+  final bool voiceDone;
+  final VoidCallback? onRecordVoice;
+
+  /// No Echo paired yet: pairing is the step to take.
   final VoidCallback? onPair;
 
   /// The catalog of ready-made routines and assistants.
@@ -1002,54 +998,121 @@ final class TodayStartPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = EchoPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final actions = <(Key, IconData, String, VoidCallback)>[
-      if (onPair != null)
-        (const Key('today-start-pair'), Icons.bluetooth_rounded, 'Pair your Echo', onPair!),
-      if (onBrowse != null)
-        (const Key('today-start-browse'), Icons.auto_awesome_rounded,
-            'Add a ready-made routine', onBrowse!),
-      if (onAsk != null)
-        (const Key('today-start-ask'), Icons.chat_bubble_outline_rounded,
-            'Ask Echo what it can do', onAsk!),
+    // (key, label, done, the action of the step to take)
+    final steps = <(String, String, bool, VoidCallback?)>[
+      ('voice', 'Your voice', voiceDone, voiceDone ? null : onRecordVoice),
+      ('pair', 'Pair your Echo', onPair == null, onPair),
+      ('talk', 'Your first conversation', false, null),
     ];
-    return Panel(
+    final done = steps.where((step) => step.$3).length;
+    return Column(
       key: const Key('today-start'),
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            header: true,
-            child: Text('Your day will fill in here', style: textTheme.titleMedium),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Wear Echo and talk as usual: your conversations, promises and plans '
-            'show up here as the day goes on.',
-            style: textTheme.bodyMedium?.copyWith(color: palette.text2, height: 1.4),
-          ),
-          const SizedBox(height: 16),
-          for (final (index, (key, icon, label, onTap)) in actions.indexed) ...[
-            SizedBox(
-              width: double.infinity,
-              child: index == 0
-                  ? FilledButton.icon(
-                      key: key, onPressed: onTap, icon: Icon(icon, size: 20), label: Text(label))
-                  : TextButton.icon(
-                      key: key,
-                      onPressed: onTap,
-                      icon: Icon(icon, size: 20),
-                      label: Text(label),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size.fromHeight(44),
-                        alignment: Alignment.centerLeft,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Panel(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text('Your day will fill in here', style: textTheme.titleMedium),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Conversations, promises and plans appear as you talk.',
+                style: textTheme.bodyMedium?.copyWith(color: palette.text2, height: 1.4),
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  value: done / steps.length,
+                  minHeight: 6,
+                  backgroundColor: palette.surface2,
+                  color: palette.accent,
+                  semanticsLabel: 'Getting started',
+                ),
+              ),
+              const SizedBox(height: 4),
+              for (final (key, label, isDone, action) in steps)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(
+                    children: [
+                      Icon(
+                        isDone ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+                        size: 22,
+                        color: isDone ? palette.green : palette.text2,
                       ),
-                    ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          label,
+                          style: textTheme.bodyLarge?.copyWith(
+                            color: isDone ? palette.text2 : palette.text,
+                            decoration: isDone ? TextDecoration.lineThrough : null,
+                          ),
+                        ),
+                      ),
+                      if (action != null)
+                        FilledButton(
+                          key: Key('today-start-$key'),
+                          onPressed: action,
+                          child: Text(key == 'pair' ? 'Pair' : 'Record'),
+                        )
+                      else if (!isDone && key == 'talk')
+                        Flexible(
+                          child: Text('Wear it and talk',
+                              textAlign: TextAlign.end,
+                              style: textTheme.bodySmall?.copyWith(color: palette.text2)),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (onBrowse != null) ...[
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text('Try a routine', style: textTheme.titleMedium),
+          ),
+          const SizedBox(height: 8),
+          EchoTileGrid(tiles: [
+            EchoTile(
+              key: const Key('today-start-browse'),
+              icon: Icons.wb_sunny_outlined,
+              title: 'Morning briefing',
+              subtitle: 'Plans, promises due and who you will see',
+              onTap: onBrowse,
             ),
-            const SizedBox(height: 4),
-          ],
+            EchoTile(
+              icon: Icons.groups_outlined,
+              title: 'After each meeting',
+              subtitle: 'Decisions and who does what',
+              onTap: onBrowse,
+            ),
+          ]),
         ],
-      ),
+        if (onAsk != null) ...[
+          const SizedBox(height: 12),
+          Panel(
+            key: const Key('today-start-ask'),
+            onTap: onAsk,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Icon(Icons.chat_bubble_outline_rounded, size: 22, color: palette.accent),
+                const SizedBox(width: 12),
+                Expanded(child: Text('Ask Echo what it can do', style: textTheme.bodyLarge)),
+                Icon(Icons.chevron_right_rounded, color: palette.text2),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

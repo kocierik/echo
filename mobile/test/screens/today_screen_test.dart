@@ -376,7 +376,8 @@ void main() {
       expect(find.text('In progress'), findsOneWidget);
     });
 
-    testWidgets('the latest four, and how many came earlier', (tester) async {
+    testWidgets('every conversation of the day, scrolling in a space of its own',
+        (tester) async {
       await pumpToday(
         tester,
         api: FakeTodayApi(conversations: [
@@ -386,10 +387,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('3 earlier today'), findsOneWidget);
-      expect(find.text('At 8'), findsNothing);
-      expect(find.text('At 11'), findsOneWidget);
+      final timeline = find.byKey(const Key('today-timeline'));
+      expect(tester.getSize(timeline).height, lessThanOrEqualTo(320));
+      // Opened at its end, the latest in view; the earliest further up
       expect(find.text('At 14'), findsOneWidget);
+      await tester.drag(timeline, const Offset(0, 800));
+      await tester.pumpAndSettle();
+      expect(find.text('At 8'), findsOneWidget);
     });
 
     testWidgets('empty and error states', (tester) async {
@@ -417,6 +421,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('today-start')), findsOneWidget);
+      // One step of three done (the voice, here): the bar says so
+      expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value,
+          closeTo(1 / 3, 0.01));
       await tester.tap(find.byKey(const Key('today-start-pair')));
       expect(calls, ['pair']);
 
@@ -458,7 +465,8 @@ void main() {
           text: status == 'reported' ? 'Domani piove dalle 15' : null,
         );
 
-    testWidgets('the default order: coming up, to do, routines, your day', (tester) async {
+    testWidgets('the timeline first, the events still to come in it; then the tiles',
+        (tester) async {
       final api = _RoutinesTodayApi([run('r1')], openTasks: [
         task('today', 'Call Ada', due: DateTime(2026, 10, 14)),
       ]);
@@ -467,12 +475,15 @@ void main() {
       ]);
       await tester.pumpAndSettle();
 
+      expect(find.descendant(of: find.byKey(const Key('today-timeline')),
+          matching: find.text('Standup')), findsOneWidget);
       double top(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
-      expect(top('coming-up-today'), lessThan(top('todo-panel')));
-      expect(top('todo-panel'), lessThan(top('routines-today')));
+      double left(String key) => tester.getTopLeft(find.byKey(Key(key))).dx;
+      expect(top('your-day'), lessThan(top('tile-todo')));
+      expect(left('tile-todo'), lessThan(left('tile-routines')));
     });
 
-    testWidgets("today's runs, below To do today", (tester) async {
+    testWidgets("today's runs on the Routines tile", (tester) async {
       final api = _RoutinesTodayApi([run('r1')], openTasks: [
         task('today', 'Call Ada', due: DateTime(2026, 10, 14)),
       ]);
@@ -480,34 +491,25 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(api.since, [DateTime(2026, 10, 14)]);
-      final panel = find.byKey(const Key('routines-today'));
-      expect(panel, findsOneWidget);
-      expect(
-        tester.getTopLeft(panel).dy,
-        greaterThan(tester.getTopLeft(find.byKey(const Key('todo-panel'))).dy),
-      );
+      expect(find.descendant(of: find.byKey(const Key('tile-routines')),
+          matching: find.text('1 new today')), findsOneWidget);
     });
 
-    testWidgets('no runs today, no panel', (tester) async {
-      await pumpToday(tester, api: _RoutinesTodayApi(const []));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('routines-today')), findsNothing);
-    });
-
-    testWidgets('new runs reload the panel', (tester) async {
-      final api = _RoutinesTodayApi(const []);
+    testWidgets('no runs today: nothing new, and new runs reload the tile', (tester) async {
+      final api = _RoutinesTodayApi(const [], openTasks: [
+        task('today', 'Call Ada', due: DateTime(2026, 10, 14)),
+      ]);
       final changes = ValueNotifier(0);
       addTearDown(changes.dispose);
       await pumpToday(tester, api: api, routineRunsChanged: changes);
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('routines-today')), findsNothing);
+      expect(find.text('Nothing new today'), findsOneWidget);
 
       api.runs = [run('r1')];
       changes.value++;
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('routines-today')), findsOneWidget);
+      expect(find.text('1 new today'), findsOneWidget);
     });
 
     testWidgets('a row opens the whole result; Ask about this opens the thread',
@@ -516,8 +518,8 @@ void main() {
       await pumpToday(tester, api: api);
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.byKey(const Key('routine-run-r1')));
-      await tester.tap(find.byKey(const Key('routine-run-r1')));
+      await tester.ensureVisible(find.byKey(const Key('tile-routines')));
+      await tester.tap(find.byKey(const Key('tile-routines')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('run-ask-about')));
       await tester.pumpAndSettle();
@@ -531,8 +533,8 @@ void main() {
       await pumpToday(tester, api: api);
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.byKey(const Key('routine-run-r1')));
-      await tester.tap(find.byKey(const Key('routine-run-r1')));
+      await tester.ensureVisible(find.byKey(const Key('tile-routines')));
+      await tester.tap(find.byKey(const Key('tile-routines')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('run-ask-about')));
       await tester.pumpAndSettle();
@@ -553,78 +555,30 @@ void main() {
           task('old', 'Old idea', createdAt: DateTime(2026, 10, 1)),
         ]);
 
-    testWidgets('shows what is due and what was created today, without quotes',
-        (tester) async {
+    testWidgets('the To do tile counts what is due today and opens Tasks', (tester) async {
       await pumpToday(tester, api: withTasks());
       await tester.pumpAndSettle();
 
-      expect(find.text('Pay the bill'), findsOneWidget);
-      expect(find.text('Overdue · Oct 12'), findsOneWidget);
-      expect(find.text('Call Ada'), findsOneWidget);
-      expect(find.text('Buy a gift'), findsOneWidget);
-      expect(find.text('“Devo comprare un regalo.”'), findsNothing);
-      expect(find.text('Book the trip'), findsNothing);
-      expect(find.text('Old idea'), findsNothing);
-      expect(
-        tester.getTopLeft(find.text('Pay the bill')).dy,
-        lessThan(tester.getTopLeft(find.text('Buy a gift')).dy),
-      );
+      final tile = find.byKey(const Key('tile-todo'));
+      expect(find.descendant(of: tile, matching: find.text('3 due today')), findsOneWidget);
+      await tester.ensureVisible(tile);
+      await tester.tap(tile);
+      expect(calls, ['tasks']);
     });
 
-    testWidgets('a promise due today comes first; three at most', (tester) async {
-      final api = withTasks()
-        ..openTasks.addAll([
-          promise('budget', 'Send both budget options', to: 'Marco',
-              due: DateTime(2026, 10, 14)),
-          promise('later', 'Lend Ada the book', due: DateTime(2026, 10, 20)),
-        ]);
-      await pumpToday(tester, api: api);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Promised to Marco'), findsOneWidget);
-      expect(find.text('Lend Ada the book'), findsNothing);
-      expect(find.text('Buy a gift'), findsNothing);
-      expect(find.text('1 more in Tasks'), findsOneWidget);
-      expect(
-        tester.getTopLeft(find.text('Send both budget options')).dy,
-        lessThan(tester.getTopLeft(find.text('Pay the bill')).dy),
-      );
-    });
-
-    testWidgets('a task is completed or dropped in place', (tester) async {
-      final api = withTasks();
-      await pumpToday(tester, api: api);
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(find.byKey(const Key('task-toggle-today')));
-      await tester.tap(find.byKey(const Key('task-toggle-today')));
-      await tester.pumpAndSettle();
-      expect(api.calls, contains('done today true'));
-
-      await tester.ensureVisible(find.byKey(const Key('task-menu-fresh')));
-      await tester.tap(find.byKey(const Key('task-menu-fresh')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('task-dismiss-fresh')));
-      await tester.pumpAndSettle();
-      expect(api.calls, contains('delete entity fresh'));
-      expect(find.text('Buy a gift'), findsNothing);
-    });
-
-    testWidgets('nothing due, and See all; no panel without anything open', (tester) async {
-      await pumpToday(tester);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('todo-panel')), findsNothing);
-
-      await tester.pumpWidget(const SizedBox());
+    testWidgets('nothing due today, or nothing open at all', (tester) async {
       await pumpToday(tester, api: FakeTodayApi(openTasks: [
         task('later', 'Renew the passport', due: DateTime(2026, 11, 30)),
       ]));
       await tester.pumpAndSettle();
-      expect(find.text('Nothing due today.'), findsOneWidget);
+      expect(find.text('Nothing due today'), findsOneWidget);
 
-      await tester.ensureVisible(find.byKey(const Key('tasks-see-all')));
-      await tester.tap(find.byKey(const Key('tasks-see-all')));
-      expect(calls, ['tasks']);
+      await tester.pumpWidget(const SizedBox());
+      await pumpToday(tester, api: FakeTodayApi(conversations: [
+        card('lunch', startedAt: DateTime(2026, 10, 14, 12, 30)),
+      ]));
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing open'), findsOneWidget);
     });
   });
 
@@ -794,29 +748,29 @@ void main() {
 
     double top(WidgetTester tester, String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
 
-    testWidgets('sections follow the saved order', (tester) async {
-      tester.view.physicalSize = const Size(375, 2400);
+    testWidgets('the tiles follow the saved order', (tester) async {
       await pumpToday(
         tester,
         api: full(),
-        size: const Size(375, 2400),
         layout: const TodayLayout(order: [
           TodaySection.yourDay,
-          TodaySection.todo,
           TodaySection.routines,
+          TodaySection.todo,
           TodaySection.comingUp,
         ]),
       );
       await tester.pumpAndSettle();
 
-      expect(top(tester, 'your-day'), lessThan(top(tester, 'todo-panel')));
+      double left(String key) => tester.getTopLeft(find.byKey(Key(key))).dx;
+      expect(left('tile-routines'), lessThan(left('tile-todo')));
+      expect(top(tester, 'your-day'), lessThan(top(tester, 'tile-todo')));
     });
 
     testWidgets('a hidden section is not shown', (tester) async {
       await pumpToday(tester, api: full(), layout: TodayLayout.defaults.toggled(TodaySection.todo));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('todo-panel')), findsNothing);
+      expect(find.byKey(const Key('tile-todo')), findsNothing);
       expect(find.byKey(const Key('your-day')), findsOneWidget);
     });
 
@@ -864,7 +818,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(phoneReads, 1);
-      expect(find.byKey(const Key('coming-up-today')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('today-timeline')),
+          matching: find.text('Review with Ada')), findsOneWidget);
     });
 
     testWidgets('a hidden section never shows, not even before the layout is read',
@@ -878,12 +833,12 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byKey(const Key('todo-panel')), findsNothing);
+      expect(find.byKey(const Key('tile-todo')), findsNothing);
 
       prefs.complete(await SharedPreferences.getInstance());
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('todo-panel')), findsNothing);
+      expect(find.byKey(const Key('tile-todo')), findsNothing);
       expect(find.byKey(const Key('your-day')), findsOneWidget);
     });
 
@@ -901,7 +856,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('todo-panel')), findsNothing);
+      expect(find.byKey(const Key('tile-todo')), findsNothing);
       final saved = (await SharedPreferences.getInstance()).getString(TodayLayoutStore.key);
       expect(TodayLayout.fromJson(saved).isHidden(TodaySection.todo), isTrue);
     });
@@ -925,7 +880,7 @@ void main() {
       expect(api.comingUpEvents, [
         [events[1]],
       ]);
-      final agenda = find.byKey(const Key('coming-up-today'));
+      final agenda = find.byKey(const Key('today-timeline'));
       expect(agenda, findsOneWidget);
       expect(find.descendant(of: agenda, matching: find.text('Review with Ada')), findsOneWidget);
       expect(find.descendant(of: agenda, matching: find.text('Dinner')), findsOneWidget);

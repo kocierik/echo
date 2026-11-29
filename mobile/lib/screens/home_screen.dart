@@ -20,9 +20,9 @@ import '../services/app/today_layout_store.dart';
 import '../services/device/firmware_update.dart';
 import '../services/phone/phone_actions.dart';
 import '../widgets/coming_up_today.dart';
+import '../widgets/echo_tile.dart';
 import '../widgets/echo_large_title.dart';
 import '../widgets/routine_run_sheet.dart';
-import '../widgets/routine_sections.dart';
 import '../widgets/tip_card.dart';
 import '../widgets/today_sections.dart';
 import '../widgets/today_top_card.dart';
@@ -638,35 +638,22 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
   }) {
     final device = widget.deviceStatus;
     final api = _api;
+    final upcoming = _layout.isHidden(TodaySection.comingUp)
+        ? const <TodayEvent>[]
+        : [for (final event in _events) if (event.isLeftOn(now)) event];
     return switch (section) {
-      TodaySection.routines => [
-          RoutinesTodayPanel(runs: _runs, onOpen: (run) => unawaited(_openRun(run))),
-        ],
-      // Promises are among the to-dos; nothing open at all: no panel
-      TodaySection.todo => [
-          if (_tasksLoading || _tasksError != null || _openTasks.isNotEmpty) ...[
-            TodoPanel(
-              loading: _tasksLoading,
-              tasks: todo,
-              error: _tasksError,
-              busy: isTaskBusy,
-              now: now,
-              onRetry: () => unawaited(_loadTasks(showLoading: true)),
-              onToggle: (t) => unawaited(toggleTask(t)),
-              onDismiss: (t) => unawaited(dismissTask(t)),
-              onSeeAll: widget.onOpenTasks,
-            ),
-          ],
-        ],
+      // The timeline and the tiles below show these; alone only without the timeline
+      TodaySection.routines || TodaySection.todo => const [],
       TodaySection.comingUp => [
-          ComingUpTodayPanel(
-            events: [for (final event in _events) if (event.isLeftOn(now)) event],
-            recap: _comingUp,
-            now: now,
-          ),
+          if (_layout.isHidden(TodaySection.yourDay))
+            ComingUpTodayPanel(
+              events: [for (final event in _events) if (event.isLeftOn(now)) event],
+              recap: _comingUp,
+              now: now,
+            ),
         ],
       TodaySection.yourDay => [
-          if (todayLoading || todayError != null || today.isNotEmpty) ...[
+          if (todayLoading || todayError != null || today.isNotEmpty || upcoming.isNotEmpty) ...[
             YourDayPanel(
               loading: todayLoading,
               conversations: today,
@@ -678,6 +665,8 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
               loadPhoto: api is PhotoApi ? (api as PhotoApi).photoImage : null,
               now: now,
               liveLines: _liveLines,
+              upcoming: upcoming,
+              recap: _comingUp,
             ),
           ],
         ],
@@ -697,6 +686,40 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
       _tasksError == null &&
       _openTasks.isEmpty &&
       !_events.any((event) => event.isLeftOn(now));
+
+  /// Under the timeline, in the style of Library: to do and routines, in the user's order
+  /// (who was there and the day's totals are on the timeline already).
+  List<Widget> _tiles(List<TaskItem> todo) {
+    Widget? tileFor(TodaySection section) => switch (section) {
+          TodaySection.todo => EchoTile(
+              key: const Key('tile-todo'),
+              icon: CupertinoIcons.checkmark_circle,
+              title: 'To do',
+              subtitle: todo.isNotEmpty
+                  ? '${todo.length} due today'
+                  : _openTasks.isEmpty
+                      ? 'Nothing open'
+                      : 'Nothing due today',
+              onTap: widget.onOpenTasks,
+            ),
+          TodaySection.routines => EchoTile(
+              key: const Key('tile-routines'),
+              icon: CupertinoIcons.sparkles,
+              title: 'Routines',
+              subtitle: _runs.isEmpty
+                  ? 'Nothing new today'
+                  : _runs.length == 1
+                      ? '1 new today'
+                      : '${_runs.length} new today',
+              onTap: _runs.isNotEmpty ? () => unawaited(_openRun(_runs.first)) : _browseCatalog,
+            ),
+          _ => null,
+        };
+    return [
+      for (final section in _layout.visible)
+        if (tileFor(section) case final tile?) tile,
+    ];
+  }
 
   /// The catalog of ready-made routines and assistants, from Today's empty state.
   VoidCallback? get _browseCatalog {
@@ -743,6 +766,7 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
     // A failure shows only when there is nothing to show instead
     final todayError = memory.conversations.isEmpty && _cachedToday.isEmpty ? memory.error : null;
     final moment = pickMoment(pending: _pending);
+    final nothingYet = _nothingYet(now, today, todayLoading, todayError);
 
     Widget inset(Widget child, {double vertical = 4}) => Padding(
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: vertical),
@@ -772,7 +796,8 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
               busy: _deviceBusy,
               error: _deviceError,
             )),
-          if (_ownVoiceMissing)
+          // The getting-started list has this step of its own
+          if (_ownVoiceMissing && !nothingYet)
             inset(TipCard(
               tipKey: 'record_voice',
               text: 'Record your voice once, so Echo knows when you are the one speaking.',
@@ -816,8 +841,13 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
               todayLoading: todayLoading,
               todayError: todayError,
             ),
-          if (_nothingYet(now, today, todayLoading, todayError))
+          if (_layoutReady && !nothingYet)
+            if (_tiles(todo) case final tiles when tiles.isNotEmpty)
+              inset(EchoTileGrid(tiles: tiles), vertical: 8),
+          if (nothingYet)
             inset(TodayStartPanel(
+              voiceDone: !_ownVoiceMissing,
+              onRecordVoice: () => unawaited(_recordVoice()),
               onPair: device.connectionState == DeviceConnectionState.unpaired
                   ? widget.onPair
                   : null,

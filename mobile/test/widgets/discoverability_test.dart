@@ -101,7 +101,9 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('tip-record_voice')), findsOneWidget);
+    // A Today with nothing yet: a step of its getting-started list, not a tip
+    expect(find.byKey(const Key('today-start-voice')), findsOneWidget);
+    expect(find.byKey(const Key('tip-record_voice')), findsNothing);
   });
 
   testWidgets('the firmware tip opens the Echo screen', (tester) async {

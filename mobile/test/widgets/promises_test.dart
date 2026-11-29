@@ -1,7 +1,5 @@
 import 'package:echo_app/models/task_item.dart';
-import 'package:echo_app/theme/app_theme.dart';
 import 'package:echo_app/widgets/today_sections.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 TaskItem _task(String id,
@@ -56,50 +54,5 @@ void main() {
     ];
 
     expect(todayTodo(open, now).map((t) => t.id), ['stale', 'due', 'new', 'plain']);
-  });
-
-  testWidgets('a promise says to whom', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      theme: AppTheme.light,
-      home: Scaffold(
-        body: TodoPanel(
-          loading: false,
-          tasks: [_task('p', promise: true, to: 'Marco')],
-          error: null,
-          busy: (_) => false,
-          onRetry: () {},
-          onToggle: (_) {},
-          onDismiss: (_) {},
-          onSeeAll: () {},
-          now: now,
-        ),
-      ),
-    ));
-    expect(find.text('To do today'), findsOneWidget);
-    expect(find.text('Promised to Marco'), findsOneWidget);
-  });
-
-  testWidgets('something promised to the user says from whom', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      theme: AppTheme.light,
-      home: Scaffold(
-        body: TodoPanel(
-          loading: false,
-          tasks: [
-            _task('w', expected: true, from: 'Ada', due: DateTime(2026, 10, 15)),
-            _task('v', expected: true, due: DateTime(2026, 10, 15)),
-          ],
-          error: null,
-          busy: (_) => false,
-          onRetry: () {},
-          onToggle: (_) {},
-          onDismiss: (_) {},
-          onSeeAll: () {},
-          now: now,
-        ),
-      ),
-    ));
-    expect(find.text('Waiting for Ada'), findsOneWidget);
-    expect(find.text('Waiting'), findsOneWidget);
   });
 }

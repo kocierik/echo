@@ -14,6 +14,7 @@ import '../services/phone/places_visited.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatting.dart';
 import '../widgets/echo_large_title.dart';
+import '../widgets/echo_tile.dart';
 import '../widgets/memory_sections.dart';
 import '../widgets/summary_sections.dart' show weekLabel;
 import 'conversation_detail_screen.dart';
@@ -203,7 +204,7 @@ final class _LibraryScreenState extends State<LibraryScreen> {
         n == null ? '—' : say(n);
 
     final tiles = <Widget>[
-      _Tile(
+      EchoTile(
         icon: CupertinoIcons.person_2,
         title: 'People',
         subtitle: count(c.people, (n) => '$n saved'),
@@ -215,7 +216,7 @@ final class _LibraryScreenState extends State<LibraryScreen> {
           now: now,
         )),
       ),
-      _Tile(
+      EchoTile(
         icon: CupertinoIcons.bookmark,
         title: 'Saved',
         subtitle: count(c.saved, (n) => '$n items'),
@@ -231,7 +232,7 @@ final class _LibraryScreenState extends State<LibraryScreen> {
                 ))
             : null,
       ),
-      _Tile(
+      EchoTile(
         icon: CupertinoIcons.checkmark_circle,
         title: 'To do',
         subtitle: count(c.openTasks, (n) => '$n open'),
@@ -242,7 +243,7 @@ final class _LibraryScreenState extends State<LibraryScreen> {
       ),
       ListenableBuilder(
         listenable: widget.placesOn ?? const AlwaysStoppedAnimation(true),
-        builder: (context, _) => _Tile(
+        builder: (context, _) => EchoTile(
           icon: CupertinoIcons.location,
           title: 'Places',
           // Without the setting, on only when a count could be read
@@ -255,13 +256,13 @@ final class _LibraryScreenState extends State<LibraryScreen> {
                   places: widget.places!, api: api as PlacesApi)),
         ),
       ),
-      _Tile(
+      EchoTile(
         icon: CupertinoIcons.graph_circle,
         title: 'Map',
         subtitle: 'People and topics',
         onTap: _openMap,
       ),
-      _Tile(
+      EchoTile(
         icon: CupertinoIcons.doc_text,
         title: 'Documents',
         subtitle: count(c.documents, (n) => '$n'),
@@ -320,18 +321,7 @@ final class _LibraryScreenState extends State<LibraryScreen> {
                 ),
                 const SizedBox(height: 20),
               ],
-              for (var i = 0; i < tiles.length; i += 2) ...[
-                if (i > 0) const SizedBox(height: 12),
-                IntrinsicHeight(
-                  child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: tiles[i]),
-                        const SizedBox(width: 12),
-                        Expanded(child: tiles[i + 1]),
-                      ]),
-                ),
-              ],
+              EchoTileGrid(tiles: tiles),
             ]),
           ),
         ],
@@ -465,78 +455,6 @@ final class _Row extends StatelessWidget {
               Icon(CupertinoIcons.chevron_right,
                   size: 14, color: palette.text2),
             ]),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-final class _Tile extends StatelessWidget {
-  const _Tile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.faces = const [],
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final List<String> faces;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = EchoPalette.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return Semantics(
-      label: '$title, $subtitle',
-      button: onTap != null,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: Material(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(14),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(icon, size: 22, color: palette.accent),
-                    const SizedBox(height: 10),
-                    Text(title,
-                        style: textTheme.titleMedium?.copyWith(
-                            color: palette.text, fontWeight: FontWeight.w600)),
-                    Text(subtitle,
-                        style: textTheme.bodySmall
-                            ?.copyWith(color: palette.text2)),
-                    if (faces.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Wrap(spacing: 4, runSpacing: 4, children: [
-                        for (final face in faces)
-                          Container(
-                            width: 24,
-                            height: 24,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                                color: palette.accentSoft,
-                                shape: BoxShape.circle),
-                            child: Text(face,
-                                style: textTheme.labelSmall?.copyWith(
-                                    color: palette.onAccentSoft,
-                                    fontWeight: FontWeight.w600)),
-                          ),
-                      ]),
-                    ],
-                  ]),
-            ),
           ),
         ),
       ),
