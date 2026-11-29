@@ -7,7 +7,9 @@
 deleted after COMPLETED_AUDIO_RETENTION_HOURS) to evals/data/stt: the WAV, the text as
 a reference (a correction made in the app wins and marks it verified) and its origin.
 Correct the *.ref.txt files by hand before trusting the numbers. `run` transcribes
-every saved clip with each service and reports word error rate, time and cost.
+every saved clip with each service and reports word error rate, time and cost; what each
+service heard is kept in evals/data/stt-runs/<time>.jsonl, to see which clips (or which
+references) are wrong without paying for the run again.
 The folder is git-ignored: it holds your voice and the people around you.
 """
 
@@ -16,6 +18,7 @@ import asyncio
 import json
 import time
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 from sqlalchemy import select
@@ -32,6 +35,7 @@ from app.services.transcription_enhancer import build_stt_context, clean_transcr
 from evals.scoring import normalize_words, word_error_rate
 
 DATA = Path(__file__).parent / "data" / "stt"
+RUNS = Path(__file__).parent / "data" / "stt-runs"
 
 # List prices per minute (October 2026): check the providers' pages before deciding
 PRICE_PER_MINUTE = {
@@ -123,6 +127,8 @@ async def run(specs: list[str], hints: bool, data: Path = DATA) -> None:
     if not clips:
         raise SystemExit(f"No clips in {data}: run `python -m evals.stt collect` first")
     contexts: dict[str, object] = {}
+    RUNS.mkdir(parents=True, exist_ok=True)
+    saved = RUNS / f"{datetime.now():%Y%m%d-%H%M%S}.jsonl"
     print(f"{len(clips)} clips, hints {'on' if hints else 'off'}\n")
     print(f"{'service':32} {'WER':>6} {'verified WER':>13} {'s/clip':>7} {'$/hour':>7}")
     for spec in specs:
@@ -151,8 +157,14 @@ async def run(specs: list[str], hints: bool, data: Path = DATA) -> None:
                 hypothesis = ""
             seconds += time.perf_counter() - start
             minutes += meta["duration_ms"] / 60000
-            error = word_error_rate(reference, clean_transcription(hypothesis))
+            heard = clean_transcription(hypothesis)
+            error = word_error_rate(reference, heard)
             errors.append(error)
+            with saved.open("a", encoding="utf-8") as out:  # line by line: a crash keeps them
+                out.write(json.dumps({
+                    "service": spec, "clip": clip.name, "wer": round(error, 4),
+                    "reference": reference, "heard": heard,
+                }, ensure_ascii=False) + "\n")
             if meta["verified"]:
                 verified_errors.append(error)
         verified = (
@@ -167,6 +179,7 @@ async def run(specs: list[str], hints: bool, data: Path = DATA) -> None:
             f"{seconds / len(clips):7.2f} {hourly}"
         )
     print("\nWER: share of reference words missed, wrong or added (lower is better).")
+    print(f"What each service heard: {saved}")
 
 
 async def main() -> None:
