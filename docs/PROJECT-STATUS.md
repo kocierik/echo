@@ -547,7 +547,9 @@ Aperti dal lavoro del 17–23/11:
 2. **ElevenLabs:** spegnere l'uso dei dati per l'addestramento nel profilo, ora che riceve l'audio vero.
 3. **Una build iOS** per il nuovo Today, "Who was there?", l'ordine del trascritto e il luogo delle foto.
 4. **Correggere 20–30 righe sbagliate nell'app**: il confronto STT sull'audio del ciondolo è l'unico che manca.
-5. **Riportare `COMPLETED_AUDIO_RETENTION_HOURS` a 24** finita la prova di pyannoteAI (oggi 720 nel `.env`).
+5. **Audio tenuto un anno** (`COMPLETED_AUDIO_RETENTION_HOURS=8760` nel `.env` dal 30/11, tutti gli account) per
+   provare trascrizione e voci sull'audio vero: circa 2 GB l'anno, non è nei backup (solo il database). Per il
+   prodotto dovrà diventare una scelta di ogni utente, con un default breve.
 6. KIParla (conversazioni italiane con chi parla quando): l'audio solo su richiesta e solo per ricerca senza fini
    di lucro; chiederlo ai coordinatori spiegando l'uso, o farne a meno.
 
