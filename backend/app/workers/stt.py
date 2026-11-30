@@ -60,6 +60,10 @@ STT_QUEUE = "queue:stt"
 LIVE_STT_QUEUE = "queue:stt:live"
 # Deferred speech the budget allows again, oldest first
 DEFERRED_STT_QUEUE = "queue:stt:deferred"
+# Loops reading the queues at once: a backlog the phone uploads clears ~3x faster (it
+# waited ~1 min, half of it), and speech just said never waits behind a whole segment.
+# Each claims its segment under a row lock; Silero and the fingerprint run per call.
+STT_CONCURRENCY = 3
 ANALYSIS_QUEUE = "queue:analysis"
 STT_PROCESSING_TIMEOUT = timedelta(minutes=15)
 STT_RECOVERY_INTERVAL_S = 30

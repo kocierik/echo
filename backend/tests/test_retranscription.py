@@ -116,6 +116,24 @@ async def test_a_closed_conversation_is_transcribed_again_and_analysed_again(tmp
     assert len(stt.calls) == 1
 
 
+async def test_a_segment_where_nothing_was_heard_is_not_read_again(tmp_path):
+    """Noise was 58% of the minutes read again: sent again, it is paid for again."""
+    conversation_id = await _conversation(
+        tmp_path, ["[You] Siems five years.", "[You] ", "[You] Train."]
+    )
+    stt, redis = _Stt(), _Redis()
+
+    await summaries.close_conversations(redis, now=NOW, session_factory=test_session, stt=stt)
+
+    async with test_session() as db:
+        texts = list(await db.scalars(
+            select(Transcription.text).join(Segment)
+            .where(Segment.conversation_id == conversation_id).order_by(Segment.recorded_at)
+        ))
+    # Two segments of audio went: the words of the second are the third segment's
+    assert texts == ["[You] Since five years.", "[You] ", "[You] I train."]
+
+
 async def test_one_short_segment_is_not_transcribed_again_but_is_analysed(tmp_path):
     """Nothing to gain from transcribing it again; its entities, summary and facts still
     come from the analysis of the closed conversation, as for any other."""

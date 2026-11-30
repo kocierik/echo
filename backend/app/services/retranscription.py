@@ -17,6 +17,7 @@ from pyannoteAI when it answers (services/diarization.py), else from Deepgram.
 
 import json
 import logging
+import re
 import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -204,9 +205,16 @@ async def retranscribe(db: AsyncSession, conversation: Conversation, stt: STTSer
     return changed
 
 
+def _said(text: str | None) -> bool:
+    """Words were heard: not "" nor a speaker's mark alone ("[Others] ")."""
+    return bool(re.sub(r"^\[[^\]]*\]\s*", "", text or "").strip())
+
+
 async def _transcribe_again(db, conversation, stt) -> tuple[bool, bool]:
     """(a text changed, the voices were told apart by speaker). A conversation of one
-    short segment, or whose audio is gone, stays as it is."""
+    short segment, or whose audio is gone, stays as it is. Segments where nothing was
+    heard are left out: noise was 58% of the minutes read again (November 2026), paid for
+    a second time, and pyannoteAI too, for nothing."""
     segments = list(await db.scalars(
         select(Segment)
         .options(selectinload(Segment.transcription))
@@ -216,7 +224,8 @@ async def _transcribe_again(db, conversation, stt) -> tuple[bool, bool]:
     ))
     segments = [
         s for s in segments
-        if s.transcription is not None and s.audio_path and Path(s.audio_path).exists()
+        if s.transcription is not None and _said(s.transcription.text)
+        and s.audio_path and Path(s.audio_path).exists()
     ]
     if not segments or (len(segments) == 1 and segments[0].duration_ms < LONE_SEGMENT_MS):
         return False, False

@@ -43,7 +43,7 @@ from app.workers.reanalysis import REANALYSIS_QUEUE, process_reanalysis
 from app.workers.retention import run_retention_loop
 from app.workers.routines import run_routines_loop
 from app.workers.saved import run_saved_expiry_loop
-from app.workers.stt import process_stt, run_stt_recovery_loop
+from app.workers.stt import STT_CONCURRENCY, process_stt, run_stt_recovery_loop
 from app.workers.summaries import run_summary_loop
 from app.workers.voice_requests import VOICE_QUEUE, process_voice_queue
 
@@ -86,7 +86,10 @@ async def main():
 
     # Create worker tasks
     tasks = [
-        asyncio.create_task(process_stt(redis_client, shutdown_event), name="stt_worker"),
+        *(
+            asyncio.create_task(process_stt(redis_client, shutdown_event), name=f"stt_worker_{i}")
+            for i in range(STT_CONCURRENCY)
+        ),
         asyncio.create_task(
             run_stt_recovery_loop(redis_client, shutdown_event), name="stt_recovery_worker"
         ),
