@@ -1,6 +1,7 @@
 """Test fixtures for integration tests."""
 
 import hashlib
+import tempfile
 import uuid
 
 import pytest
@@ -37,6 +38,9 @@ settings.deepgram_api_key = ""
 settings.pyannote_api_key = ""
 settings.elevenlabs_api_key = ""
 settings.gladia_api_key = ""
+# Never the server's audio: the dev container mounts the production volume (for the STT
+# evals), and TEST_USER_ID is a real account there, whose folder a deletion test empties
+settings.audio_storage_path = tempfile.mkdtemp(prefix="echo-test-audio-")
 settings.metrics_token = ""
 # No real voice model: fingerprints are tested with fakes (the model takes ~2 s a segment)
 settings.voice_model_path = "/nonexistent/voice_embedding.onnx"
