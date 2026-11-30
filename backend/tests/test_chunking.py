@@ -1,6 +1,6 @@
 """Tests for sentence-aware chunking."""
 
-from app.services.chunking import chunk_text, split_sentences
+from app.services.memory.chunking import chunk_text, split_sentences
 
 
 class TestSplitSentences:

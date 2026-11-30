@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from app.models.routine import Routine
 from app.models.routine_run import RoutineRun
-from app.services import routine_runs
+from app.services.agents import routine_runs
 from tests.conftest import TEST_USER_ID
 
 NOW = datetime(2026, 10, 28, 6, 0, tzinfo=timezone.utc)

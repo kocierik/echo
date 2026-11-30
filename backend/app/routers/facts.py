@@ -1,5 +1,5 @@
 """Profile → Memory → About you: the facts Echo keeps about the user, and the ones it
-suggests from conversations (services/user_facts.py)."""
+suggests from conversations (services/memory/user_facts.py)."""
 
 import uuid
 from datetime import datetime, timezone
@@ -11,8 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import get_current_user_id
 from app.core.database import get_db
 from app.models.user_fact import UserFact
-from app.services import user_facts
-from app.services.user_facts import FactError
+from app.services.memory import user_facts
+from app.services.memory.user_facts import FactError
 
 router = APIRouter(prefix="/facts", tags=["facts"])
 
@@ -34,7 +34,7 @@ class FactsOut(BaseModel):
 
 
 class FactIn(BaseModel):
-    # Checked again after trimming (services/user_facts.py)
+    # Checked again after trimming (services/memory/user_facts.py)
     text: str = Field(max_length=400)
 
 

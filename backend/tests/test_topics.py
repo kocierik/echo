@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.cli.backfill_topics import backfill_topics, parse_args
-from app.services.topics import normalize_topics
+from app.services.memory.topics import normalize_topics
 
 
 def test_topics_are_normalized():

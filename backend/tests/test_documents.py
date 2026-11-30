@@ -13,7 +13,7 @@ from pypdf import PdfWriter
 from sqlalchemy import select, text
 
 from app.models.document import Document, DocumentChunk
-from app.services import documents
+from app.services.memory import documents
 from app.workers.documents import index_waiting_documents
 from tests.conftest import TEST_USER_ID, test_session
 

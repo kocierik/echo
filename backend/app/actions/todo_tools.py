@@ -2,7 +2,7 @@
 user asks for without naming an app ("Ehi Echo, segnami di comprare il latte").
 
 To-dos no longer come from conversations, except the user's promises
-(services/analysis_pipeline.py): this is how the others are made.
+(services/memory/analysis_pipeline.py): this is how the others are made.
 """
 
 import uuid

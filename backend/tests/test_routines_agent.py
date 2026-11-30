@@ -12,7 +12,7 @@ from app.actions.agent import NO_APPS, run_action_agent
 from app.models.action_log import ActionLog
 from app.models.routine import Routine
 from app.models.user import User
-from app.services.llm_base import LLMResponse, LLMToolCall
+from app.services.ai.llm_base import LLMResponse, LLMToolCall
 from tests.conftest import TEST_USER_ID
 from tests.mocks import MockLLMService
 

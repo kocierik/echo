@@ -5,9 +5,9 @@ import json
 import httpx
 
 from app.core.config import settings
-from app.services import stt_gladia
-from app.services.stt_elevenlabs import ElevenLabsSTTService
-from app.services.stt_gladia import GladiaSTTService
+from app.services.transcription import stt_gladia
+from app.services.transcription.stt_elevenlabs import ElevenLabsSTTService
+from app.services.transcription.stt_gladia import GladiaSTTService
 
 
 async def test_scribe_sends_the_language_and_keyterms_and_keeps_only_words(monkeypatch):

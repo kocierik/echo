@@ -23,7 +23,7 @@ from starlette.responses import JSONResponse
 from app.core.auth import authenticate_connected_app, reserve_attempt
 from app.core.database import async_session
 from app.models.mcp_call import McpCall
-from app.services.usage import usage_owner
+from app.services.ai.usage import usage_owner
 
 logger = logging.getLogger(__name__)
 

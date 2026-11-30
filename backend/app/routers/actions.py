@@ -29,8 +29,8 @@ from app.models.chat_session import ChatSession
 from app.models.pending_action import PendingAction
 from app.models.photo import Photo
 from app.models.routine_run import RoutineRun
-from app.services.chat_history import context_key, save_session_history
-from app.services.language import detect_language
+from app.services.ai.language import detect_language
+from app.services.memory.chat_history import context_key, save_session_history
 
 logger = logging.getLogger(__name__)
 

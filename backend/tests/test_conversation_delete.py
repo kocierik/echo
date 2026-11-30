@@ -16,7 +16,7 @@ from app.models import (
     Transcription,
     TranscriptionEdit,
 )
-from app.services.conversation_deleter import (
+from app.services.memory.conversation_deleter import (
     ConversationStorage,
     delete_conversation,
     get_conversation_storage,

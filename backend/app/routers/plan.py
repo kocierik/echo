@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import get_current_user_id
 from app.core.database import get_db
-from app.services.plans import plan_usage
+from app.services.accounts.plans import plan_usage
 
 router = APIRouter(prefix="/plan", tags=["plan"])
 

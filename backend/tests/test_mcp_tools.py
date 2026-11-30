@@ -102,7 +102,7 @@ async def test_search_memory_counts_its_embedding_for_the_user(client, auth_head
 
     class _Counted(MockEmbeddingService):
         async def embed(self, text):
-            from app.services.usage import record_usage
+            from app.services.ai.usage import record_usage
 
             await record_usage("embedding", "mock", input_units=7)
             return await super().embed(text)

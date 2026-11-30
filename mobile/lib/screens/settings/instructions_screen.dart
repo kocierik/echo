@@ -14,7 +14,7 @@ class InstructionsScreen extends StatefulWidget {
   final InstructionsApi api;
   final String? initial;
 
-  /// The server keeps at most this much (services/personal.py).
+  /// The server keeps at most this much (services/memory/personal.py).
   static const maxLength = 1000;
 
   static const examples = [

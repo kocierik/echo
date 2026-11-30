@@ -4,7 +4,7 @@ import hashlib
 
 import pytest
 
-from app.services.firmware import (
+from app.services.device.firmware import (
     MAX_IMAGE_BYTES,
     InvalidFirmwareError,
     is_esp32_s3_image,

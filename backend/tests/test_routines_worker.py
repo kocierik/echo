@@ -14,10 +14,10 @@ from app.actions.agent import NO_APPS
 from app.models.chat_session import ChatSession
 from app.models.routine import Routine
 from app.models.routine_run import RoutineRun
-from app.services import usage
-from app.services.device_commands import DEVICE_COMMANDS_KEY
-from app.services.llm_base import LLMResponse, LLMToolCall
-from app.services.routine_results import compose_text, item_key
+from app.services.agents.routine_results import compose_text, item_key
+from app.services.ai import usage
+from app.services.ai.llm_base import LLMResponse, LLMToolCall
+from app.services.device.device_commands import DEVICE_COMMANDS_KEY
 from app.workers import routines as worker
 from tests.conftest import TEST_USER_ID, test_session
 from tests.fakes.action_provider import FakeActionProvider
@@ -548,7 +548,7 @@ async def test_a_routine_run_by_conversations_runs_once_on_each_new_one():
     # "Dopo ogni riunione scrivimi le decisioni": each conversation closed after it was
     # made, with that conversation, once; never one from before
     from app.models.conversation import Conversation
-    from app.services.routines import NEVER, validate_schedule
+    from app.services.agents.routines import NEVER, validate_schedule
 
     made = datetime.now(timezone.utc) - timedelta(hours=1)
     routine = Routine(

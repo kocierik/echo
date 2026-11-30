@@ -1,5 +1,5 @@
 """The user's WhatsApp as an app the action agent reads, through the bridge
-(services/whatsapp_bridge.py): recent private chats and a chat's messages, from the
+(services/phone/whatsapp_bridge.py): recent private chats and a chat's messages, from the
 bridge's memory (7 days at most). Read-only: nothing is ever sent.
 
 `with_whatsapp` adds it to any provider (Composio, the phone's apps, none) only while
@@ -15,8 +15,8 @@ from zoneinfo import ZoneInfo
 from app.actions.policy import toolkit_of
 from app.actions.provider import AccountNotConnectedError, ActionProviderError, ToolResult
 from app.core.config import settings
-from app.services import whatsapp_bridge
-from app.services.whatsapp_bridge import BridgeError
+from app.services.phone import whatsapp_bridge
+from app.services.phone.whatsapp_bridge import BridgeError
 
 logger = logging.getLogger(__name__)
 

@@ -21,7 +21,7 @@ from app.schemas.transcription import (
     TranscriptionCorrectionRequest,
     TranscriptionCorrectionResponse,
 )
-from app.services.transcription_editor import (
+from app.services.transcription.transcription_editor import (
     TranscriptionConflictError,
     TranscriptionNotFoundError,
     TranscriptionValidationError,

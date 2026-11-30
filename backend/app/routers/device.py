@@ -1,7 +1,7 @@
 """The phone's side of Echo: commands to run, their results, and the iPhone's apps.
 
 - `GET /device/commands`: long poll for TAKE_PHOTO (relayed to the wearable) and
-  `phone_action` (run on the iPhone), see services/device_commands.py;
+  `phone_action` (run on the iPhone), see services/device/device_commands.py;
 - `POST /device/commands/{id}/result`: what a `phone_action` did, or the place a
   `get_location` read;
 - `PUT /device/phone-apps`: which of the iPhone's Reminders and Calendar Echo may use
@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from app.actions.phone_provider import record_phone_result, set_phone_apps
 from app.core.auth import get_current_user_id
-from app.services.device_commands import take_device_commands
+from app.services.device.device_commands import take_device_commands
 
 router = APIRouter(prefix="/device", tags=["device"])
 

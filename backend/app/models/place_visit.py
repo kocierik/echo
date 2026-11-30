@@ -16,7 +16,7 @@ class PlaceVisit(UUIDPrimaryKey, Base):
     """A stay the phone noticed (Profile → Places visited, off by default): when the user
     arrived and left, where, the address and, when the phone knows it, the place's name.
 
-    Only stays of 10 minutes or more (services/places.py); no path between places and no
+    Only stays of 10 minutes or more (services/memory/places.py); no path between places and no
     positions kept. The phone sends a stay as it starts and again when it ends, with the
     same `key`: one row. Deleted after 90 days, or by the user.
     """

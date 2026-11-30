@@ -32,25 +32,25 @@ from app.core.rate_limit import limiter
 from app.core.runs import run_scope
 from app.models.assistant import Assistant
 from app.models.chat_session import ChatSession
-from app.services import assistants as assistants_service
-from app.services.about_echo import about_echo_for
-from app.services.assistants import AssistantError
-from app.services.chat_history import load_thread_history, record_turn
-from app.services.embedding_openai import get_embedding_service
-from app.services.language import clear_language, detect_language
-from app.services.llm_base import LLMMessage
-from app.services.llm_openai import get_llm_intent_service, get_llm_query_service
-from app.services.memory_answers import (
+from app.services.agents import assistants as assistants_service
+from app.services.agents.assistants import AssistantError
+from app.services.ai.embedding_openai import get_embedding_service
+from app.services.ai.language import clear_language, detect_language
+from app.services.ai.llm_base import LLMMessage
+from app.services.ai.llm_openai import get_llm_intent_service, get_llm_query_service
+from app.services.ai.web_search import search_tool_for
+from app.services.memory.about_echo import about_echo_for
+from app.services.memory.chat_history import load_thread_history, record_turn
+from app.services.memory.memory_answers import (
     answer_without_memory,
     as_utc,
     format_date_filter,
     generate_answer,
     rag_system_prompt,
 )
-from app.services.memory_retrieval import retrieve_memory_context
-from app.services.personal import personal_context
-from app.services.temporal import DateRange, extract_date_range
-from app.services.web_search import search_tool_for
+from app.services.memory.memory_retrieval import retrieve_memory_context
+from app.services.memory.personal import personal_context
+from app.services.memory.temporal import DateRange, extract_date_range
 
 logger = logging.getLogger(__name__)
 

@@ -1,7 +1,7 @@
 """Routines API: the user's routines, to see, pause, resume and remove.
 
 They are created by asking Echo (the action agent's routine tools), or added from the
-catalog of ready-made ones (services/routine_catalog.py).
+catalog of ready-made ones (services/agents/routine_catalog.py).
 """
 
 import uuid
@@ -17,14 +17,14 @@ from app.core.database import get_db
 from app.models.assistant import Assistant
 from app.models.routine import Routine
 from app.models.user import User
-from app.services.language import SUPPORTED_LANGUAGES
-from app.services.routine_catalog import BY_KEY, CATALOG, DEFAULT_LANGUAGE
-from app.services.routines import (
+from app.services.agents.routine_catalog import BY_KEY, CATALOG, DEFAULT_LANGUAGE
+from app.services.agents.routines import (
     add_routine,
     describe_schedule,
     next_run,
     validate_schedule,
 )
+from app.services.ai.language import SUPPORTED_LANGUAGES
 
 router = APIRouter(prefix="/routines", tags=["routines"])
 

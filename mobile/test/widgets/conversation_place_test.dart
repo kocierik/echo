@@ -1,7 +1,7 @@
 import 'package:echo_app/models/place.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:echo_app/widgets/conversation_card.dart';
-import 'package:echo_app/widgets/today_sections.dart';
+import 'package:echo_app/widgets/your_day_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

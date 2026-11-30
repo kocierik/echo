@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import pytest
 
 from app.core.config import settings
-from app.services import analysis_pipeline
-from app.services.analysis_pipeline import assign_to_conversation, starts_new_conversation
+from app.services.memory import analysis_pipeline
+from app.services.memory.analysis_pipeline import assign_to_conversation, starts_new_conversation
 
 START = datetime(2026, 10, 13, 9, 0, tzinfo=timezone.utc)
 TIMEOUT = timedelta(milliseconds=settings.silence_timeout_ms)

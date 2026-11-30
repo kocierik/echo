@@ -8,8 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.actions.provider import ToolResult
 from app.core.timezone import user_zone
 from app.models import Entity
-from app.services import notifications as n
-from app.services.entity_mentions import record_mentions
+from app.services.memory.entity_mentions import record_mentions
+from app.services.phone import notifications as n
 from tests.conftest import TEST_USER_ID
 from tests.factories import make_conversation, make_entity
 
@@ -201,7 +201,7 @@ async def test_the_endpoint_returns_what_to_schedule(client, auth_headers, db_se
 
 async def test_the_endpoint_records_what_it_hands_out(client, auth_headers, db_session):
     from app.main import app
-    from app.services import notice_ledger
+    from app.services.phone import notice_ledger
 
     tomorrow = datetime.now(user_zone()).date() + timedelta(days=1)
     db_session.add(_promise("Mandare il preventivo", tomorrow, "Marco"))

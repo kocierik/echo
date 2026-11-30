@@ -21,7 +21,7 @@ CREATE TABLE segments (
     audio_size_bytes INTEGER,
     silence_before_ms INTEGER,
     -- pending | processing | completed | failed | deferred (past the plan's budget: the
-    -- audio is kept until it is transcribed, services/plans.py)
+    -- audio is kept until it is transcribed, services/accounts/plans.py)
     transcription_status TEXT NOT NULL DEFAULT 'pending',
     -- Migration 039: worker claim time, used to recover interrupted STT jobs
     transcription_started_at TIMESTAMPTZ,

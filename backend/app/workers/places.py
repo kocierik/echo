@@ -5,7 +5,7 @@ import logging
 from datetime import datetime, timezone
 
 from app.core.database import async_session
-from app.services.places import expire_visits
+from app.services.memory.places import expire_visits
 from app.workers.lifecycle import sleep_or_shutdown
 
 logger = logging.getLogger(__name__)

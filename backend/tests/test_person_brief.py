@@ -10,12 +10,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.timezone import user_zone
 from app.models import Entity, Segment, VoiceProfile
-from app.services import notice_ledger as ledger
-from app.services import person_brief as pb
-from app.services.device_commands import DEVICE_COMMANDS_KEY
-from app.services.notifications import Notice
-from app.services.transcription_enhancer import STTContext
-from app.services.voice_profiles import VoiceContext
+from app.services.device.device_commands import DEVICE_COMMANDS_KEY
+from app.services.phone import notice_ledger as ledger
+from app.services.phone.notifications import Notice
+from app.services.transcription.transcription_enhancer import STTContext
+from app.services.voices import person_brief as pb
+from app.services.voices.voice_profiles import VoiceContext
 from app.workers import stt as stt_worker
 from tests.conftest import TEST_USER_ID
 from tests.factories import make_conversation

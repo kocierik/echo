@@ -6,7 +6,8 @@ changing a model in `.env`: they call the real APIs (a few cents per run).
 ```bash
 make eval-llm MODEL=gpt-6-luna EFFORT=low SUITE=all              # every suite, chat completions
 make eval-llm MODEL=gpt-6-luna EFFORT=low API=responses SUITE=tools
-make eval-stt-collect                                          # save recent clips (audio lives 24 h)
+make eval-stt-collect                                          # save recent clips (audio lives COMPLETED_AUDIO_RETENTION_HOURS)
+make eval-stt-collect CORRECTED=1                              # only the lines corrected in the app, however old
 make eval-stt PROVIDERS=elevenlabs:scribe_v2,deepgram:nova-3,gladia:solaria-1
 # a public set instead of your clips (wav + .ref.txt + .json per clip), without your names as hints:
 docker compose run --rm -v /path/to/clips:/clips:ro dev python -m evals.stt run --data /clips --no-hints --providers ...
@@ -26,7 +27,7 @@ docker compose run --rm -v /path/to/clips:/clips:ro dev python -m evals.stt run 
   `backend/evals/cases/tools.json` (nothing is executed).
 - **stt**: word error rate of each service on clips saved from your own use, against
   references you correct by hand in `backend/evals/data/stt/*.ref.txt` (git-ignored). A
-  correction made in the app becomes a verified reference. Completed audio is deleted after
+  correction made in the app becomes a verified reference; `CORRECTED=1` collects only those. Completed audio is deleted after
   `COMPLETED_AUDIO_RETENTION_HOURS` (24): collect within a day of recording. Every run keeps what each
   service heard, clip by clip, in `backend/evals/data/stt-runs/<time>.jsonl`: wrong references show up
   there (every service far off) without paying for the run again.

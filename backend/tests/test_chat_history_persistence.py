@@ -6,7 +6,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.models.chat_session import ChatSession
-from app.services import chat_history as query_module
+from app.services.memory import chat_history as query_module
 
 USER_ID = uuid.UUID("a0000000-0000-0000-0000-000000000001")
 

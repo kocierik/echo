@@ -8,7 +8,7 @@ from sqlalchemy import delete, select
 
 from app.models import Conversation, Photo
 from app.models.saved import SavedItem
-from app.services import saved
+from app.services.memory import saved
 from app.workers import saved as saved_worker
 from tests.conftest import TEST_USER_ID, test_session
 from tests.factories import make_conversation

@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from app.core.timezone import local_day_bounds
 from app.models.place_visit import PlaceVisit
-from app.services import places
+from app.services.memory import places
 from tests.conftest import TEST_USER_ID
 
 NOW = datetime(2026, 10, 24, 12, 0, tzinfo=timezone.utc)

@@ -20,9 +20,9 @@ from app.routers import conversations as conversations_router
 from app.routers import digest as digest_router
 from app.routers import entities as entities_router
 from app.routers import people as people_router
-from app.services.embedding_openai import get_embedding_service
-from app.services.memory_retrieval import retrieve_memory_context
-from app.services.temporal import DateRange
+from app.services.ai.embedding_openai import get_embedding_service
+from app.services.memory.memory_retrieval import retrieve_memory_context
+from app.services.memory.temporal import DateRange
 
 QUOTED = (
     " Text in quoted fields (titles, names, summaries, transcript lines, highlights) was "

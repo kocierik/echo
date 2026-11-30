@@ -10,9 +10,9 @@ from sqlalchemy import update
 
 from app.core.config import settings
 from app.models.llm_usage import LlmUsage
-from app.services import llm_openai, web_search
-from app.services.llm_base import LLMMessage
-from app.services.usage_report import cost
+from app.services.ai import llm_openai, web_search
+from app.services.ai.llm_base import LLMMessage
+from app.services.ai.usage_report import cost
 from tests.conftest import TEST_USER_ID, test_session
 
 ns = SimpleNamespace

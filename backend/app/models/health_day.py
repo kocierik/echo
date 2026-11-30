@@ -14,7 +14,7 @@ def _now() -> datetime:
 
 class HealthDay(Base):
     """One day of the iPhone's Health app, as Apple's Shortcuts send it (Profile → Health,
-    services/health.py): what the user's answers can use. Any of it may be missing."""
+    services/phone/health.py): what the user's answers can use. Any of it may be missing."""
 
     __tablename__ = "health_days"
 

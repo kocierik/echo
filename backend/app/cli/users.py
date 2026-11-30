@@ -18,8 +18,8 @@ import redis.asyncio as redis
 
 from app.core.config import settings
 from app.core.database import async_session
-from app.services.passwords import create_user, set_password
-from app.services.plans import plan_names, set_user_plan
+from app.services.accounts.passwords import create_user, set_password
+from app.services.accounts.plans import plan_names, set_user_plan
 from app.workers.deferred import release_deferred
 
 

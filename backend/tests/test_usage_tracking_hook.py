@@ -15,9 +15,9 @@ from app.core import runs
 from app.core.config import settings
 from app.core.request_budget import current_budget, start_budget
 from app.models import AgentStep, LlmUsage
-from app.services import llm_openai, usage
-from app.services.llm_base import LLMMessage
-from app.services.usage import owned_by, record_usage
+from app.services.ai import llm_openai, usage
+from app.services.ai.llm_base import LLMMessage
+from app.services.ai.usage import owned_by, record_usage
 from tests.conftest import TEST_USER_ID, test_session
 
 ns = SimpleNamespace

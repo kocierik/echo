@@ -11,7 +11,7 @@ transcription accuracy. Opus turned out to run comfortably on the ESP32-S3 at 80
   **32 kbit/s** (~4 KB a second), where transcription stops improving.
 - **A segment is a small container** (`opus_segment.h`): a magic header, then each frame's
   length and bytes. The server tells it from ADPCM by the magic and decodes it with
-  `opuslib` (`services/segment_audio.py`); ADPCM still decodes, for segments recorded by
+  `opuslib` (`services/transcription/segment_audio.py`); ADPCM still decodes, for segments recorded by
   older firmware and kept on a microSD.
 - The BLE protocol did not change: a segment is opaque bytes with its length and CRC.
 

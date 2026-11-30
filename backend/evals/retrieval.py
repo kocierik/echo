@@ -38,10 +38,10 @@ from app.models.conversation import Conversation
 from app.models.entity import Entity
 from app.models.entity_mention import EntityMention
 from app.models.user import User
-from app.services.chunking import chunk_text
-from app.services.embedding_openai import get_embedding_service
-from app.services.memory_retrieval import retrieve_memory_context
-from app.services.temporal import extract_date_range
+from app.services.ai.embedding_openai import get_embedding_service
+from app.services.memory.chunking import chunk_text
+from app.services.memory.memory_retrieval import retrieve_memory_context
+from app.services.memory.temporal import extract_date_range
 
 CASES = Path(__file__).parent / "cases" / "retrieval.json"
 

@@ -15,7 +15,7 @@ def _utcnow() -> datetime:
 
 class SavedList(UUIDPrimaryKey, Base):
     """A list of saved things ("Wines", "Where things are", "Your car"), made by Echo from
-    what the user says (services/saved.py). Kept when it empties: its settings stay for
+    what the user says (services/memory/saved.py). Kept when it empties: its settings stay for
     the next thing (the car's list keeps being latest-only)."""
 
     __tablename__ = "saved_lists"

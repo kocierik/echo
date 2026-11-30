@@ -14,8 +14,13 @@ from sqlalchemy import select
 from app.core.database import async_session
 from app.models.segment import Segment
 from app.models.voice_profile import VoiceProfile
-from app.services.segment_audio import decode_segment, pcm_to_wav
-from app.services.voice_embedding import embed_voice, get_voice_embedder, loudest_frames, normalize
+from app.services.transcription.segment_audio import decode_segment, pcm_to_wav
+from app.services.voices.voice_embedding import (
+    embed_voice,
+    get_voice_embedder,
+    loudest_frames,
+    normalize,
+)
 
 
 async def reembed(session_factory=async_session) -> tuple[int, int, int]:

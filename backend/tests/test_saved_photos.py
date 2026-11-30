@@ -8,8 +8,8 @@ from sqlalchemy import select
 
 from app.models import ChatSession, Photo
 from app.models.saved import SavedItem
-from app.services import photos as photo_service
-from app.services import saved
+from app.services.device import photos as photo_service
+from app.services.memory import saved
 from app.workers import photos as photo_worker
 from tests.conftest import TEST_USER_ID
 from tests.mocks import MockEmbeddingService

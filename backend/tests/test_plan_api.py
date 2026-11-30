@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from app.models.llm_usage import LlmUsage
 from app.models.segment import Segment
 from app.models.user import User
-from app.services.plans import next_month_start
+from app.services.accounts.plans import next_month_start
 from tests.conftest import TEST_USER_ID
 
 

@@ -7,9 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Chunk
 from app.models.person_fact import PersonFact
-from app.services.entity_mentions import record_mentions
-from app.services.memory_retrieval import people_named_in, retrieve_memory_context
-from app.services.people import names_person
+from app.services.memory.entity_mentions import record_mentions
+from app.services.memory.memory_retrieval import people_named_in, retrieve_memory_context
+from app.services.memory.people import names_person
 from tests.conftest import TEST_USER_ID
 from tests.factories import make_conversation, make_entity
 from tests.mocks import MockEmbeddingService
@@ -147,7 +147,7 @@ async def test_a_passage_with_the_question_s_own_word_is_found_among_closer_ones
 ):
     """By meaning alone six passages are nearer than the one that names "Zefiro": asked
     about Zefiro, that one must still come."""
-    from app.services.memory_retrieval import search_terms
+    from app.services.memory.memory_retrieval import search_terms
 
     now = datetime.now(timezone.utc)
     conversation, _ = await make_conversation(

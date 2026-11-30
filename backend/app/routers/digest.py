@@ -13,8 +13,8 @@ from app.core.database import get_db
 from app.core.timezone import to_user_local_date
 from app.models.digest import Digest
 from app.models.weekly_digest import WeeklyDigest
-from app.services.llm_openai import get_llm_analysis_service
-from app.services.weekly_digest import generate_weekly_digest, week_start_of
+from app.services.ai.llm_openai import get_llm_analysis_service
+from app.services.memory.weekly_digest import generate_weekly_digest, week_start_of
 from app.workers.digest import generate_digest_for_date
 
 router = APIRouter(prefix="/digest", tags=["digest"])

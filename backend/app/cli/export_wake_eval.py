@@ -18,7 +18,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from app.services.segment_audio import segment_to_wav
+from app.services.transcription.segment_audio import segment_to_wav
 
 logger = logging.getLogger(__name__)
 

@@ -3,9 +3,9 @@
 from datetime import datetime, timedelta
 from unittest.mock import patch
 
-from app.services import saved
-from app.services.memory_retrieval import retrieve_memory_context
-from app.services.temporal import DateRange
+from app.services.memory import saved
+from app.services.memory.memory_retrieval import retrieve_memory_context
+from app.services.memory.temporal import DateRange
 from tests.conftest import TEST_USER_ID
 from tests.mocks import MockEmbeddingService
 from tests.test_mcp_tools import _key, call

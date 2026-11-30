@@ -15,7 +15,7 @@ class RoutineRun(UUIDPrimaryKey, Base):
     The one source for Today's "From your routines", Ask → Routines and Profile → Routines,
     and for what an `only_new` routine already reported (`items`). Never in the chat thread
     unless the user sends it there ("Ask about this"). Deleted with its routine, or after
-    90 days (services/routine_runs.py).
+    90 days (services/agents/routine_runs.py).
     """
 
     __tablename__ = "routine_runs"
@@ -35,5 +35,6 @@ class RoutineRun(UUIDPrimaryKey, Base):
     text: Mapped[str | None] = mapped_column(Text, nullable=True)
     # The web pages cited: [{"title", "url"}], as an answer's citations
     sources: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
-    # only_new: what this run reported, [{"key", "title", "url"}] (services/routine_results.py)
+    # only_new: what this run reported, [{"key", "title", "url"}]
+    # (services/agents/routine_results.py)
     items: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)

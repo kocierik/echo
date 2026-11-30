@@ -1,5 +1,5 @@
 """Profile → Health: the iPhone's Health app, sent each day by Apple's Shortcuts
-(services/health.py). The shortcut posts with a key that can only do that; the app shows
+(services/phone/health.py). The shortcut posts with a key that can only do that; the app shows
 the last days, makes that key and deletes everything."""
 
 import secrets
@@ -15,7 +15,7 @@ from app.core.auth import get_current_api_key, get_current_user_id, get_health_w
 from app.core.database import get_db
 from app.core.rate_limit import limiter
 from app.models.api_key import ApiKey
-from app.services import health
+from app.services.phone import health
 
 router = APIRouter(prefix="/health", tags=["health"])
 

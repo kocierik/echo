@@ -8,8 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.services import embedding_openai, llm_openai, stt_openai, usage, voice_embedding
-from app.services.llm_base import LLMMessage
+from app.services.ai import embedding_openai, llm_openai, usage
+from app.services.ai.llm_base import LLMMessage
+from app.services.transcription import stt_openai
+from app.services.voices import voice_embedding
 
 ns = SimpleNamespace
 
@@ -202,7 +204,7 @@ async def test_a_failing_usage_write_still_returns_the_answer(monkeypatch, caplo
     monkeypatch.setattr(usage, "async_session", _Broken)
     service, _ = _chat_service(_chat_reply("still here"))
 
-    with caplog.at_level(logging.WARNING, logger="app.services.usage"):
+    with caplog.at_level(logging.WARNING, logger="app.services.ai.usage"):
         assert (await service.complete(MESSAGES)).content == "still here"
     # The write was really attempted, and failed
     assert any("Could not record model usage" in r.getMessage() for r in caplog.records)

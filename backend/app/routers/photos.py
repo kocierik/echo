@@ -2,7 +2,7 @@
 
 The app gets each TAKE_PHOTO from `GET /device/commands` (routers/device.py) and relays it
 to the wearable; it uploads the JPEG with `PUT /photos/{id}/image`, or reports why the
-wearable could not take it with `POST /photos/{id}/failure`. See app/services/photos.py.
+wearable could not take it with `POST /photos/{id}/failure`. See app/services/device/photos.py.
 """
 
 import hashlib
@@ -34,8 +34,9 @@ from app.core.database import get_db
 from app.core.logging import remember_correlation
 from app.core.rate_limit import limiter
 from app.models.photo import Photo
-from app.services.llm_openai import get_llm_vision_service
-from app.services.photos import (
+from app.services.ai.llm_openai import get_llm_vision_service
+from app.services.ai.usage import usage_owner
+from app.services.device.photos import (
     FAILURE_REASONS,
     PHOTO_QUEUE,
     accepts_image,
@@ -47,7 +48,6 @@ from app.services.photos import (
     request_photo,
     store_image,
 )
-from app.services.usage import usage_owner
 
 router = APIRouter(tags=["photos"])
 

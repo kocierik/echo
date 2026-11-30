@@ -5,7 +5,7 @@ the model returns is dropped."""
 import uuid
 
 from app.core.config import settings
-from app.services.analysis_pipeline import extract_entities
+from app.services.memory.analysis_pipeline import extract_entities
 from tests.mocks import MockLLMService
 
 

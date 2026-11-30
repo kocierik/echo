@@ -3,8 +3,8 @@
 from datetime import date, datetime, timedelta
 
 from app.core.timezone import user_zone
-from app.services import notice_ledger as ledger
-from app.services.notifications import Notice
+from app.services.phone import notice_ledger as ledger
+from app.services.phone.notifications import Notice
 from tests.conftest import TEST_USER_ID
 from tests.fakes.redis import InMemoryRedis
 

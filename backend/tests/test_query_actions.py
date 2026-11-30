@@ -13,7 +13,7 @@ from app.models.chat_session import ChatSession
 from app.models.pending_action import PendingAction
 from app.routers import chat_sessions
 from app.routers import query as q
-from app.services.chat_history import load_persisted_history
+from app.services.memory.chat_history import load_persisted_history
 from tests.fakes.action_provider import FakeActionProvider
 from tests.mocks import MockLLMService
 

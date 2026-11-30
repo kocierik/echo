@@ -10,7 +10,7 @@ from sqlalchemy import delete, select
 from app.models.entity import Entity
 from app.models.photo import Photo
 from app.models.saved import SavedItem, SavedList
-from app.services import saved
+from app.services.memory import saved
 from tests.conftest import TEST_USER_ID
 from tests.mocks import MockEmbeddingService
 

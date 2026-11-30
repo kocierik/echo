@@ -5,8 +5,8 @@ import uuid
 from types import SimpleNamespace
 
 from app.models.transcription import Transcription
-from app.services import speech_check
-from app.services.transcription_enhancer import STTContext
+from app.services.transcription import speech_check
+from app.services.transcription.transcription_enhancer import STTContext
 from app.workers import stt as stt_worker
 from tests.test_user_language import _SttLoopRedis
 

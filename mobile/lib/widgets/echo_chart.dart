@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// The kinds of chart an answer can carry (backend/app/services/visuals.py).
+/// The kinds of chart an answer can carry (backend/app/services/ai/visuals.py).
 enum ChartKind { column, bar, line, pie, progress }
 
 @immutable

@@ -13,8 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.actions.provider import ToolResult
 from app.models.user_fact import UserFact
-from app.services import user_facts
-from app.services.user_facts import FactError
+from app.services.memory import user_facts
+from app.services.memory.user_facts import FactError
 
 REMEMBER = "ECHO_REMEMBER_ABOUT_USER"
 FORGET = "ECHO_FORGET_ABOUT_USER"

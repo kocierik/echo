@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.chat_session import ChatSession
 from app.models.segment import Segment
-from app.services.llm_base import LLMMessage, LLMService
+from app.services.ai.llm_base import LLMMessage, LLMService
 
 logger = logging.getLogger(__name__)
 

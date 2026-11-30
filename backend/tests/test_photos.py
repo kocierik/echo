@@ -11,9 +11,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import ChatSession, Chunk, Conversation, Photo
-from app.services import photos as photo_service
-from app.services.conversation_reanalysis import reanalyse_conversation
-from app.services.device_commands import DEVICE_COMMANDS_KEY
+from app.services.device import photos as photo_service
+from app.services.device.device_commands import DEVICE_COMMANDS_KEY
+from app.services.memory.conversation_reanalysis import reanalyse_conversation
 from tests.conftest import TEST_USER_ID
 from tests.test_conversation_reanalysis import (
     RecordingEmbeddings,
@@ -303,7 +303,7 @@ async def test_voice_updates_notify_voice_photos_but_not_the_app_button(
 
 @pytest.mark.asyncio
 async def test_reanalysis_keeps_the_photo_descriptions(db_session: AsyncSession, monkeypatch):
-    import app.services.conversation_reanalysis as reanalysis_module
+    import app.services.memory.conversation_reanalysis as reanalysis_module
 
     async def direct_retry(coro_func, *args, **kwargs):
         kwargs.pop("operation_name", None)
@@ -429,7 +429,7 @@ class AnalysisLLM:
         return {"entities": self.entities}
 
     async def complete(self, messages, temperature=0.3):
-        from app.services.llm_base import LLMResponse
+        from app.services.ai.llm_base import LLMResponse
 
         return LLMResponse(content="no", model="fake")
 
@@ -597,7 +597,7 @@ async def test_photos_in_the_conversation_and_in_the_list(client, auth_headers, 
 
 @pytest.mark.asyncio
 async def test_reanalysis_keeps_what_photos_showed(db_session: AsyncSession, monkeypatch):
-    import app.services.conversation_reanalysis as reanalysis_module
+    import app.services.memory.conversation_reanalysis as reanalysis_module
     from app.models import Entity, EntityMention
 
     async def direct_retry(coro_func, *args, **kwargs):
@@ -876,7 +876,7 @@ class _SearchLLM:
         self.calls = []
 
     async def complete(self, messages, temperature=0.3, hosted_tools=None):
-        from app.services.llm_base import LLMResponse
+        from app.services.ai.llm_base import LLMResponse
 
         self.calls.append((messages, hosted_tools))
         return LLMResponse(

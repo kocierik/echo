@@ -10,8 +10,8 @@ import pytest
 
 from app.models.llm_usage import LlmUsage
 from app.models.segment import Segment
-from app.services import plans
-from app.services.transcription_enhancer import STTContext
+from app.services.accounts import plans
+from app.services.transcription.transcription_enhancer import STTContext
 from app.workers import stt as stt_worker
 from tests.conftest import TEST_USER_ID, test_session
 

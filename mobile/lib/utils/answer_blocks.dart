@@ -25,7 +25,7 @@ final class PendingChartBlock extends AnswerBlock {
 const _fence = '```echo-chart';
 final _closed = RegExp(r'```echo-chart[^\n]*\n([\s\S]*?)\n?```');
 
-/// [answer] split at its chart blocks (backend/app/services/visuals.py). A block that is
+/// [answer] split at its chart blocks (backend/app/services/ai/visuals.py). A block that is
 /// not a chart Echo can draw is left out, never shown as code.
 List<AnswerBlock> answerBlocks(String answer) {
   if (!answer.contains(_fence)) return [TextBlock(answer)];

@@ -6,9 +6,9 @@ ADPCM audio is decoded and transcribed with the user's known names and topics as
 the voice fingerprint is computed meanwhile and decides who spoke (the known voices, else
 the audio energy). Meaningful text goes on to `queue:analysis`, and text that addresses
 Echo by name to `queue:voice`. Live speech whose voice is surely a named person may brief
-the phone on them (services/person_brief.py).
+the phone on them (services/voices/person_brief.py).
 
-Past the plan's monthly budget a segment is marked `deferred` instead (services/plans.py):
+Past the plan's monthly budget a segment is marked `deferred` instead (services/accounts/plans.py):
 its audio is kept and it waits. Deferred segments come back on `queue:stt:deferred`
 (workers/deferred.py), read only when `queue:stt` is empty so live speech never waits
 behind a backlog; there they use the month's budget only, never the daily allowance, and
@@ -29,25 +29,24 @@ from app.core.database import async_session
 from app.core.logging import restore_correlation_for
 from app.models.segment import Segment
 from app.models.transcription import Transcription
-from app.services.adpcm_decoder import SAMPLE_RATE, SAMPLE_WIDTH
-from app.services.language import account_languages
-from app.services.person_brief import brief_who_is_talking, confident_voice
-from app.services.plans import may_transcribe
-from app.services.retranscription import segment_turns
-from app.services.segment_audio import decode_segment, pcm_to_wav, segment_to_wav
-from app.services.speaker_detector import classify_segment
-from app.services.speech_check import has_speech
-from app.services.stt_base import STTResult
-from app.services.stt_openai import get_stt_service
-from app.services.transcription_enhancer import (
+from app.services.accounts.plans import may_transcribe
+from app.services.ai.language import account_languages
+from app.services.ai.usage import usage_owner
+from app.services.transcription.adpcm_decoder import SAMPLE_RATE, SAMPLE_WIDTH
+from app.services.transcription.retranscription import segment_turns
+from app.services.transcription.segment_audio import decode_segment, pcm_to_wav, segment_to_wav
+from app.services.transcription.speech_check import has_speech
+from app.services.transcription.stt_base import STTResult, get_stt_service
+from app.services.transcription.transcription_enhancer import (
     build_stt_context,
     clean_transcription,
     is_meaningful_transcription,
     speaker_prefix,
 )
-from app.services.usage import usage_owner
-from app.services.voice_embedding import embed_voice, loudest_frames
-from app.services.voice_profiles import list_profiles, recognize, voice_context
+from app.services.voices.person_brief import brief_who_is_talking, confident_voice
+from app.services.voices.speaker_detector import classify_segment
+from app.services.voices.voice_embedding import embed_voice, loudest_frames
+from app.services.voices.voice_profiles import list_profiles, recognize, voice_context
 from app.workers.dead_letter import push_to_dead_letter
 from app.workers.lifecycle import sleep_or_shutdown
 from app.workers.retry import RetryExhaustedError, retry_with_backoff

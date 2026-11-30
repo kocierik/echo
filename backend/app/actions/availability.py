@@ -15,8 +15,8 @@ from dataclasses import dataclass, field
 from app.actions.phone_provider import PHONE_APP_NAMES
 from app.actions.whatsapp_provider import WHATSAPP_NAMES
 from app.core.config import settings
-from app.services.language import detect_language
-from app.services.llm_base import LLMMessage
+from app.services.ai.language import detect_language
+from app.services.ai.llm_base import LLMMessage
 
 logger = logging.getLogger(__name__)
 

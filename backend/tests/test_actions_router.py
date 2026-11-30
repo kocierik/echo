@@ -10,7 +10,7 @@ from app.models.action_log import ActionLog
 from app.models.chat_session import ChatSession
 from app.models.pending_action import PendingAction
 from app.routers import actions as r
-from app.services.chat_history import context_key
+from app.services.memory.chat_history import context_key
 from tests.fakes.action_provider import FakeActionProvider
 
 USER = uuid.uuid4()

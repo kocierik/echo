@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy.dialects import postgresql
 
 from app.models.entity import Entity
-from app.services.analysis_pipeline import (
+from app.services.memory.analysis_pipeline import (
     AnalysisPipeline,
     extract_entities,
     generate_conversation_summary,
@@ -165,7 +165,7 @@ _DEFAULT_TEXT = "Uno due tre quattro cinque sei sette otto nove dieci undici."
 
 
 async def _run_pipeline(monkeypatch, text=_DEFAULT_TEXT, captured=None):
-    import app.services.analysis_pipeline as pipeline_module
+    import app.services.memory.analysis_pipeline as pipeline_module
 
     events = []
     user_id = uuid.uuid4()
@@ -211,7 +211,7 @@ async def test_analysis_pipeline_preserves_normal_call_order(monkeypatch):
     events, result = await _run_pipeline(monkeypatch)
 
     # Grouped and made searchable at once; entities, title and summary come when the
-    # conversation is closed, from all of it (services/conversation_reanalysis.py)
+    # conversation is closed, from all of it (services/memory/conversation_reanalysis.py)
     assert events == ["assign", "max_chunk", "chunk_embeddings", "add_chunk", "commit"]
     assert result.extracted_entity_count == 0
     assert result.new_entity_count == 0

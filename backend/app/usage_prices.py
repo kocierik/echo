@@ -1,4 +1,4 @@
-"""Prices of the models Echo uses, for `make usage` (services/usage_report.py).
+"""Prices of the models Echo uses, for `make usage` (services/ai/usage_report.py).
 
 Token prices are USD per 1M tokens; "cached" is the price of input tokens served from the
 provider's cache (part of the input count). Audio is USD per minute; web search, USD per

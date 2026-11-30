@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.llm_base import LLMResponse
+from app.services.ai.llm_base import LLMResponse
 from tests.conftest import TEST_USER_ID
 from tests.mocks import MockEmbeddingService, MockLLMService
 

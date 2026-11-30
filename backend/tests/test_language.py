@@ -5,11 +5,11 @@ from datetime import datetime, timezone
 
 import pytest
 
-from app.services import analysis_pipeline
-from app.services import memory_answers as query
-from app.services.language import detect_language
-from app.services.temporal import DateRange
-from app.services.transcription_enhancer import speaker_prefix
+from app.services.ai.language import detect_language
+from app.services.memory import analysis_pipeline
+from app.services.memory import memory_answers as query
+from app.services.memory.temporal import DateRange
+from app.services.transcription.transcription_enhancer import speaker_prefix
 from app.workers import digest
 
 USER_ID = uuid.uuid4()

@@ -8,8 +8,8 @@ from sqlalchemy import select
 
 from app.actions.fact_tools import FORGET, REMEMBER, run_fact_tool
 from app.models.user_fact import UserFact
-from app.services import user_facts
-from app.services.personal import personal_context
+from app.services.memory import user_facts
+from app.services.memory.personal import personal_context
 from tests.conftest import TEST_USER_ID
 
 

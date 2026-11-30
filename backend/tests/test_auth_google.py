@@ -11,9 +11,13 @@ from sqlalchemy import select
 from app.core.config import settings
 from app.models.user import User
 from app.routers import auth as auth_router
-from app.services import google_sign_in
-from app.services.google_sign_in import GoogleIdentity, GoogleUnavailableError, verify_id_token
-from app.services.passwords import create_user
+from app.services.accounts import google_sign_in
+from app.services.accounts.google_sign_in import (
+    GoogleIdentity,
+    GoogleUnavailableError,
+    verify_id_token,
+)
+from app.services.accounts.passwords import create_user
 
 CLIENT = "ios-client.apps.googleusercontent.com"
 PASSWORD = "correct horse battery"

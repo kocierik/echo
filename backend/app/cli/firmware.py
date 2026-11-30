@@ -12,7 +12,7 @@ import asyncio
 import sys
 
 from app.core.database import async_session
-from app.services.firmware import MAX_IMAGE_BYTES, publish_release
+from app.services.device.firmware import MAX_IMAGE_BYTES, publish_release
 
 
 async def _main(args: argparse.Namespace) -> None:

@@ -5,9 +5,9 @@ import json
 import httpx
 
 from app.core.config import settings
-from app.services import diarization
-from app.services.diarization import diarize, with_speakers
-from app.services.stt_base import Word
+from app.services.transcription import diarization
+from app.services.transcription.diarization import diarize, with_speakers
+from app.services.transcription.stt_base import Word
 
 TURNS = [
     {"speaker": "SPEAKER_01", "start": 0.0, "end": 2.0},

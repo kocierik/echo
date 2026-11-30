@@ -4,7 +4,7 @@ close enough: an unrelated document never crowds an answer."""
 import uuid
 
 from app.models.document import Document, DocumentChunk
-from app.services.memory_retrieval import retrieve_memory_context
+from app.services.memory.memory_retrieval import retrieve_memory_context
 from tests.conftest import TEST_USER_ID
 from tests.mocks import MockEmbeddingService
 

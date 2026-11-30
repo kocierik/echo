@@ -39,8 +39,9 @@ class Settings(BaseSettings):
     gladia_api_key: str = ""
     gladia_stt_model: str = "solaria-1"
 
-    # pyannoteAI: who spoke when in a closed conversation (services/diarization.py); unset:
-    # Deepgram's speakers. PYNOTES_API_KEY is accepted too, the name first used in .env
+    # pyannoteAI: who spoke when in a closed conversation
+    # (services/transcription/diarization.py); unset: the speech-to-text service's speakers.
+    # PYNOTES_API_KEY is accepted too, the name first used in .env
     pyannote_api_key: str = Field(
         "", validation_alias=AliasChoices("PYANNOTE_API_KEY", "PYNOTES_API_KEY")
     )
@@ -153,16 +154,16 @@ class Settings(BaseSettings):
     # user's own voice, near the microphone: never given to someone else automatically
     voice_loud_percentile: float = 0.85
     # Silero VAD: a segment with no speech at all is not sent to the speech-to-text
-    # (services/speech_check.py); low for the pendant's muffled voices
+    # (services/transcription/speech_check.py); low for the pendant's muffled voices
     vad_model_path: str = "/opt/models/silero_vad.onnx"
     vad_threshold: float = 0.3
     # Less speech than this gives an unreliable fingerprint (a short command still has one)
     voice_min_seconds: float = 1.5
 
-    # Web search while answering (services/web_search.py): "openai" or "none"
+    # Web search while answering (services/ai/web_search.py): "openai" or "none"
     web_search_provider: str = "openai"
 
-    # Plans (services/plans.py): changes to the defaults, per plan, as JSON in .env, e.g.
+    # Plans (services/accounts/plans.py): changes to the defaults, per plan, as JSON in .env, e.g.
     # PLANS={"plus": {"monthly_minutes": 1200, "web_searches_per_day": 20}}
     plans: dict[str, dict[str, int]] = {}
     # The plan of a new account, from the app or from `make create-user`; an unknown name
@@ -175,7 +176,7 @@ class Settings(BaseSettings):
     min_password_length: int = 1
 
     # A closed conversation transcribed again whole, for the context its segments lack
-    # (services/retranscription.py): a second speech-to-text pass on its minutes
+    # (services/transcription/retranscription.py): a second speech-to-text pass on its minutes
     conversation_retranscription: bool = True
 
     # The website's beta form (routers/beta.py) mails each address here; off without a host

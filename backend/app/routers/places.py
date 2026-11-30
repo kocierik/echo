@@ -2,7 +2,7 @@
 visits listed by day with the conversations held there, and the deletes.
 
 The phone sends its stays in batches, like segments: each when it starts and again when
-it ends, under the same key (services/places.py keeps one visit per key). Outside
+it ends, under the same key (services/memory/places.py keeps one visit per key). Outside
 assistants (MCP) have no way to these.
 """
 
@@ -20,8 +20,8 @@ from app.core.auth import get_current_user_id
 from app.core.database import get_db
 from app.models.conversation import Conversation
 from app.models.place_visit import PlaceVisit
-from app.services import places
-from app.services.temporal import conversation_overlaps
+from app.services.memory import places
+from app.services.memory.temporal import conversation_overlaps
 
 router = APIRouter(prefix="/places", tags=["places"])
 

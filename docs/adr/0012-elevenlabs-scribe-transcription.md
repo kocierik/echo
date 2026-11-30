@@ -6,7 +6,7 @@ and the providers had never been compared on Italian.
 
 ## Decision
 
-- **ElevenLabs Scribe v2** (`STT_PROVIDER=elevenlabs`, `services/stt_elevenlabs.py`) from
+- **ElevenLabs Scribe v2** (`STT_PROVIDER=elevenlabs`, `services/transcription/stt_elevenlabs.py`) from
   30/11. On Italian with references said word for word it made 11.0% word errors on YODAS and
   9.6% on podcasts, against Deepgram's 17.5% and 11.5%; it is the fastest (~1.2 s a clip) and the
   cheapest (~$0.20 an hour against $0.26). Results in [MODEL-EVALUATION.md](../MODEL-EVALUATION.md).

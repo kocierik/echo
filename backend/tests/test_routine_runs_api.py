@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from app.models.chat_session import ChatSession
 from app.models.routine import Routine
 from app.models.routine_run import RoutineRun
-from app.services.chat_history import load_thread_history
+from app.services.memory.chat_history import load_thread_history
 from tests.conftest import TEST_USER_ID, test_session
 from tests.fakes.redis import InMemoryRedis
 

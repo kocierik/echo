@@ -6,7 +6,7 @@ from sqlalchemy import select
 from app.actions import availability
 from app.actions.agent import NO_APPS, run_action_agent
 from app.models.entity import Entity
-from app.services.llm_base import LLMResponse, LLMToolCall
+from app.services.ai.llm_base import LLMResponse, LLMToolCall
 from tests.conftest import TEST_USER_ID
 from tests.test_routines_agent import _IntentLLM, _ScriptedLLM, _text
 

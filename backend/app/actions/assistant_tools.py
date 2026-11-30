@@ -1,4 +1,4 @@
-"""An assistant's notes tool (services/assistants.py), offered only in its chat: add a line
+"""An assistant's notes tool (services/agents/assistants.py), offered only in its chat: add a line
 when the user tells it something worth keeping for its topic, remove one. Full notes make
 room by dropping their oldest lines: a chat never stops on them.
 """
@@ -9,8 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.actions.provider import ToolResult
 from app.models.assistant import Assistant
-from app.services.assistants import MAX_NOTES
-from app.services.user_facts import normalize
+from app.services.agents.assistants import MAX_NOTES
+from app.services.memory.user_facts import normalize
 
 UPDATE_NOTES = "ECHO_UPDATE_ASSISTANT_NOTES"
 MAX_LINE = 300

@@ -20,8 +20,8 @@ from app.models.conversation import Conversation
 from app.models.photo import Photo
 from app.models.saved import SavedItem, SavedList
 from app.models.segment import Segment
-from app.services import saved
-from app.services.phone_location import valid_place
+from app.services.memory import saved
+from app.services.phone.phone_location import valid_place
 
 router = APIRouter(prefix="/saved", tags=["saved"])
 

@@ -12,17 +12,17 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Chunk, Conversation, Entity, EntityMention, Segment, Transcription
-from app.services.conversation_reanalysis import reanalyse_conversation
-from app.services.llm_base import LLMResponse
+from app.services.ai.llm_base import LLMResponse
+from app.services.memory.conversation_reanalysis import reanalyse_conversation
 from app.workers import reanalysis as reanalysis_worker
 from tests.conftest import TEST_USER_ID
 
 
 @pytest.fixture(autouse=True)
 def direct_reanalysis_retries(monkeypatch):
-    import app.services.analysis_pipeline as pipeline_module
-    import app.services.conversation_reanalysis as reanalysis_module
-    from app.services import conversation_close
+    import app.services.memory.analysis_pipeline as pipeline_module
+    import app.services.memory.conversation_reanalysis as reanalysis_module
+    from app.services.memory import conversation_close
 
     async def direct_retry(coro_func, *args, **kwargs):
         kwargs.pop("operation_name", None)

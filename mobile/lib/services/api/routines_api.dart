@@ -24,7 +24,7 @@ abstract interface class RoutinesApi {
   Future<String> askAboutRoutineRun(String runId);
 }
 
-/// The catalog of ready-made routines (services/routine_catalog.py on the server).
+/// The catalog of ready-made routines (services/agents/routine_catalog.py on the server).
 abstract interface class RoutineCatalogApi {
   Future<List<CatalogRoutine>> routineCatalog();
 

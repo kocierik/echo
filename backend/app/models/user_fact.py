@@ -10,7 +10,7 @@ from app.models.base import Base, UUIDPrimaryKey
 
 class UserFact(UUIDPrimaryKey, Base):
     """A sentence about the user (Profile → Memory → About you): kept ones go into every
-    answer (services/personal.py); suggested ones wait for Keep or Discard."""
+    answer (services/memory/personal.py); suggested ones wait for Keep or Discard."""
 
     __tablename__ = "user_facts"
 

@@ -9,7 +9,7 @@ from sqlalchemy import text
 from app.core.config import settings
 from app.models.person_fact import PersonFact
 from app.models.user_fact import UserFact
-from app.services.passwords import create_user
+from app.services.accounts.passwords import create_user
 from tests.conftest import TEST_API_KEY, TEST_USER_ID
 from tests.factories import make_conversation, make_entity
 

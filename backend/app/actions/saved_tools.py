@@ -4,7 +4,7 @@ ho speso questa settimana?").
 
 They run here, in-process, like the routine and to-do tools (no app, no confirmation: a
 saved thing only concerns the user, who sees and removes it in Today → Saved). The place
-is read from the phone only when the save asks for it (services/phone_location.py).
+is read from the phone only when the save asks for it (services/phone/phone_location.py).
 """
 
 import logging
@@ -19,8 +19,8 @@ from app.actions.provider import ToolResult
 from app.core.timezone import local_day_bounds
 from app.models.photo import Photo
 from app.models.saved import SavedItem, SavedList
-from app.services import saved
-from app.services.phone_location import LOCATION_WAIT_S, ask_phone_location
+from app.services.memory import saved
+from app.services.phone.phone_location import LOCATION_WAIT_S, ask_phone_location
 
 logger = logging.getLogger(__name__)
 
@@ -192,7 +192,7 @@ class SavedContext:
 
     def embedder(self):
         if self.embedding_service is None:
-            from app.services.embedding_openai import get_embedding_service
+            from app.services.ai.embedding_openai import get_embedding_service
 
             self.embedding_service = get_embedding_service()
         return self.embedding_service

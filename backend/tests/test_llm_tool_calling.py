@@ -3,8 +3,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.services.llm_base import LLMMessage, LLMToolCall
-from app.services.llm_openai import OpenAILLMService, OpenAIResponsesLLMService, openai_llm
+from app.services.ai.llm_base import LLMMessage, LLMToolCall
+from app.services.ai.llm_openai import OpenAILLMService, OpenAIResponsesLLMService, openai_llm
 
 
 class FakeCompletions:

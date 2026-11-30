@@ -15,8 +15,8 @@ from app.actions.provider import ActionProviderError, ToolResult
 from app.models.action_log import ActionLog
 from app.models.chat_session import ChatSession
 from app.models.segment import Segment
-from app.services.device_commands import DEVICE_COMMANDS_KEY
-from app.services.transcription_enhancer import STTContext
+from app.services.device.device_commands import DEVICE_COMMANDS_KEY
+from app.services.transcription.transcription_enhancer import STTContext
 from app.workers import main as worker_main
 from app.workers import stt as stt_worker
 from app.workers import voice_requests as vr
@@ -1317,7 +1317,7 @@ async def test_worker_needed_without_a_name_and_nothing_connected_gives_a_hint(w
 @pytest.mark.asyncio
 async def test_worker_a_camera_request_asks_the_wearable_for_a_photo(worker):
     from app.models.photo import Photo
-    from app.services.device_commands import DEVICE_COMMANDS_KEY
+    from app.services.device.device_commands import DEVICE_COMMANDS_KEY
 
     worker.llm.intent = {"camera": True, "needs_apps": False, "apps": []}
     wake = _seg("[You] Echo, che pianta è questa?")
@@ -1369,7 +1369,7 @@ async def test_worker_marks_the_request_working_while_answering(worker):
 
 @pytest.mark.asyncio
 async def test_a_voice_request_runs_as_the_segment_owner(worker):
-    from app.services.usage import usage_owner
+    from app.services.ai.usage import usage_owner
 
     seen = []
     answer = worker.llm.complete_json

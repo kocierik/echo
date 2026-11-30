@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from app.core.config import settings
 from app.core.rate_limit import limiter
-from app.services.passwords import normalize_email
+from app.services.accounts.passwords import normalize_email
 
 logger = logging.getLogger(__name__)
 

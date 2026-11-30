@@ -7,7 +7,7 @@ import argparse
 import asyncio
 
 from app.core.database import async_session
-from app.services.usage_report import composio_actions, summarize, usage_report
+from app.services.ai.usage_report import composio_actions, summarize, usage_report
 
 
 async def _main(days: int) -> None:

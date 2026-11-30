@@ -1,6 +1,6 @@
 """Unit tests for transcription enhancement utilities."""
 
-from app.services.transcription_enhancer import (  # noqa: E402
+from app.services.transcription.transcription_enhancer import (  # noqa: E402
     clean_transcription,
     is_meaningful_transcription,
 )

@@ -1,5 +1,5 @@
 """Profile → Assistants: templates, and the user's assistants made, edited and deleted
-(services/assistants.py)."""
+(services/agents/assistants.py)."""
 
 import uuid
 from datetime import datetime
@@ -13,10 +13,10 @@ from app.core.auth import get_current_user_id
 from app.core.database import get_db
 from app.core.rate_limit import limiter
 from app.models.assistant import Assistant
-from app.services import assistant_builder, assistants
-from app.services.assistants import AssistantError
-from app.services.language import account_languages
-from app.services.usage import usage_owner
+from app.services.agents import assistant_builder, assistants
+from app.services.agents.assistants import AssistantError
+from app.services.ai.language import account_languages
+from app.services.ai.usage import usage_owner
 
 router = APIRouter(prefix="/assistants", tags=["assistants"])
 
@@ -119,7 +119,7 @@ class ImproveOut(BaseModel):
 
 def builder_llm():
     """The model that writes assistants (replaced in the tests)."""
-    from app.services.llm_openai import get_llm_query_service
+    from app.services.ai.llm_openai import get_llm_query_service
 
     return get_llm_query_service()
 

@@ -26,11 +26,11 @@ from app.models.digest import Digest
 from app.models.entity import Entity
 from app.models.segment import Segment
 from app.models.transcription import Transcription
-from app.services.llm_base import LLMMessage
-from app.services.llm_openai import get_llm_analysis_service
-from app.services.temporal import conversation_overlaps
-from app.services.usage import usage_owner
-from app.services.weekly_digest import generate_weekly_digest, week_bounds, week_start_of
+from app.services.ai.llm_base import LLMMessage
+from app.services.ai.llm_openai import get_llm_analysis_service
+from app.services.ai.usage import usage_owner
+from app.services.memory.temporal import conversation_overlaps
+from app.services.memory.weekly_digest import generate_weekly_digest, week_bounds, week_start_of
 from app.workers.lifecycle import sleep_or_shutdown
 from app.workers.retry import retry_with_backoff
 

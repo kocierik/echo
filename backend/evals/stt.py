@@ -1,12 +1,13 @@
 """Compare speech-to-text services on your own recordings.
 
-    python -m evals.stt collect [--limit 50]
+    python -m evals.stt collect [--limit 50] [--corrected]
     python -m evals.stt run --providers deepgram:nova-3,openai:gpt-transcribe
 
 `collect` saves transcribed segments whose audio is still on disk (completed audio is
 deleted after COMPLETED_AUDIO_RETENTION_HOURS) to evals/data/stt: the WAV, the text as
 a reference (a correction made in the app wins and marks it verified) and its origin.
-Correct the *.ref.txt files by hand before trusting the numbers. `run` transcribes
+Correct the *.ref.txt files by hand before trusting the numbers, or take `--corrected`: only
+the lines corrected in the app, however old, whose references are already right. `run` transcribes
 every saved clip with each service and reports word error rate, time and cost; what each
 service heard is kept in evals/data/stt-runs/<time>.jsonl, to see which clips (or which
 references) are wrong without paying for the run again.
@@ -26,12 +27,12 @@ from sqlalchemy import select
 from app.core.config import settings
 from app.core.database import async_session
 from app.models import Segment, Transcription, TranscriptionEdit
-from app.services.segment_audio import segment_to_wav
-from app.services.stt_deepgram import DeepgramSTTService
-from app.services.stt_elevenlabs import ElevenLabsSTTService
-from app.services.stt_gladia import GladiaSTTService
-from app.services.stt_openai import OpenAISTTService
-from app.services.transcription_enhancer import build_stt_context, clean_transcription
+from app.services.transcription.segment_audio import segment_to_wav
+from app.services.transcription.stt_deepgram import DeepgramSTTService
+from app.services.transcription.stt_elevenlabs import ElevenLabsSTTService
+from app.services.transcription.stt_gladia import GladiaSTTService
+from app.services.transcription.stt_openai import OpenAISTTService
+from app.services.transcription.transcription_enhancer import build_stt_context, clean_transcription
 from evals.scoring import normalize_words, word_error_rate
 
 DATA = Path(__file__).parent / "data" / "stt"
@@ -58,17 +59,22 @@ def _strip_speaker(text: str) -> str:
     return text
 
 
-async def collect(limit: int) -> None:
+async def collect(limit: int, corrected: bool = False) -> None:
     DATA.mkdir(parents=True, exist_ok=True)
     saved = 0
     async with async_session() as db:
-        rows = await db.execute(
+        query = (
             select(Segment, Transcription)
             .join(Transcription, Transcription.segment_id == Segment.id)
             .where(Segment.audio_path.is_not(None))
-            .order_by(Segment.recorded_at.desc())
-            .limit(limit * 4)
         )
+        if corrected:
+            query = query.where(
+                select(TranscriptionEdit.id)
+                .where(TranscriptionEdit.transcription_id == Transcription.id)
+                .exists()
+            )
+        rows = await db.execute(query.order_by(Segment.recorded_at.desc()).limit(limit * 4))
         for segment, transcription in rows.all():
             if saved >= limit:
                 break
@@ -189,6 +195,9 @@ async def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     collect_parser = commands.add_parser("collect")
     collect_parser.add_argument("--limit", type=int, default=50)
+    collect_parser.add_argument(
+        "--corrected", action="store_true", help="only lines corrected in the app, however old"
+    )
     run_parser = commands.add_parser("run")
     run_parser.add_argument(
         "--providers", required=True, help="e.g. deepgram:nova-3,openai:gpt-transcribe"
@@ -199,7 +208,7 @@ async def main() -> None:
     )
     args = parser.parse_args()
     if args.command == "collect":
-        await collect(args.limit)
+        await collect(args.limit, corrected=args.corrected)
     else:
         await run(args.providers.split(","), hints=not args.no_hints, data=args.data)
 

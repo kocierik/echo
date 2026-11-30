@@ -28,7 +28,7 @@ from app.actions.provider import (
     Toolkit,
     ToolResult,
 )
-from app.services.device_commands import DELIVERED_KEY, push_device_command
+from app.services.device.device_commands import DELIVERED_KEY, push_device_command
 
 logger = logging.getLogger(__name__)
 

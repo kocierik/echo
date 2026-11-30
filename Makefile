@@ -82,8 +82,8 @@ eval-llm: ## Evaluate an LLM (real API calls): make eval-llm MODEL=gpt-6-luna EF
 eval-retrieval: ## Does memory search find the right conversation (real embedding calls): make eval-retrieval
 	$(DEV) dev python -m evals.retrieval $(if $(ONLY),--only "$(ONLY)") $(if $(MINE),--mine "$(MINE)")
 
-eval-stt-collect: ## Save recent transcribed clips for the STT comparison (git-ignored)
-	$(DEV) dev python -m evals.stt collect --limit "$(or $(LIMIT),50)"
+eval-stt-collect: ## Save transcribed clips for the STT comparison (git-ignored); CORRECTED=1: only lines corrected in the app
+	$(DEV) dev python -m evals.stt collect --limit "$(or $(LIMIT),50)" $(if $(CORRECTED),--corrected)
 
 eval-stt: ## Compare STT services: make eval-stt PROVIDERS=deepgram:nova-3,openai:gpt-transcribe
 	$(DEV) dev python -m evals.stt run --providers "$(PROVIDERS)"

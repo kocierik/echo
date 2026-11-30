@@ -11,10 +11,10 @@ from sqlalchemy import select
 from app.actions.fact_tools import FORGET, REMEMBER, run_fact_tool
 from app.models.document import Document, DocumentChunk
 from app.models.user_fact import UserFact
-from app.services import user_facts
-from app.services.fact_suggestions import is_sensitive, suggest_facts
-from app.services.memory_retrieval import DOCUMENT_MIN_SIMILARITY, retrieve_memory_context
-from app.services.personal import personal_context
+from app.services.memory import user_facts
+from app.services.memory.fact_suggestions import is_sensitive, suggest_facts
+from app.services.memory.memory_retrieval import DOCUMENT_MIN_SIMILARITY, retrieve_memory_context
+from app.services.memory.personal import personal_context
 from tests.conftest import TEST_USER_ID
 from tests.mocks import MockEmbeddingService
 from tests.test_fact_suggestions import _LLM, _conversation
@@ -241,7 +241,7 @@ async def test_connected_apps_never_see_the_documents(client, auth_headers, db_s
 def test_documents_need_closeness_a_little_below_saved_things():
     # A passage mixes several subjects (a CV's studies and jobs), so it scores lower than a
     # saved thing for the same question; still never anything at all
-    from app.services.saved import MIN_SIMILARITY
+    from app.services.memory.saved import MIN_SIMILARITY
 
     assert 0.3 <= DOCUMENT_MIN_SIMILARITY <= MIN_SIMILARITY
 

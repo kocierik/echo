@@ -12,8 +12,8 @@ from sqlalchemy import func, select, text
 from app.actions.agent import run_action_agent
 from app.core.config import settings
 from app.models.llm_usage import LlmUsage
-from app.services.llm_base import LLMResponse
-from app.services.memory_answers import rag_system_prompt
+from app.services.ai.llm_base import LLMResponse
+from app.services.memory.memory_answers import rag_system_prompt
 from app.workers import voice_requests as vr
 from tests.conftest import TEST_USER_ID, test_session
 from tests.mocks import MockEmbeddingService, MockLLMService
@@ -221,7 +221,7 @@ async def test_a_model_that_cannot_search_gets_no_tool(client, auth_headers, db_
 
 
 def test_memory_answers_offer_charts_only_when_asked():
-    from app.services.memory_answers import rag_system_prompt
+    from app.services.memory.memory_answers import rag_system_prompt
 
     assert "```echo-chart" in rag_system_prompt(None, visuals=True)
     assert "echo-chart" not in rag_system_prompt(None)

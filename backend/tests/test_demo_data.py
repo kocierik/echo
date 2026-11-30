@@ -20,8 +20,8 @@ from app.models.transcription import Transcription
 from app.models.user import User
 from app.models.user_fact import UserFact
 from app.routers import demo
-from app.services import demo_data
-from app.services.analysis_pipeline import assign_to_conversation
+from app.services.accounts import demo_data
+from app.services.memory.analysis_pipeline import assign_to_conversation
 from tests.conftest import TEST_USER_ID, test_session
 
 

@@ -1,5 +1,5 @@
 """Profile → WhatsApp: whether it can be linked, its state, linking with a pairing code
-and unlinking. The bridge does the work (services/whatsapp_bridge.py)."""
+and unlinking. The bridge does the work (services/phone/whatsapp_bridge.py)."""
 
 import uuid
 
@@ -8,8 +8,8 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.actions.whatsapp_provider import forget_linked
 from app.core.auth import get_current_user_id
-from app.services import whatsapp_bridge
-from app.services.whatsapp_bridge import BridgeError
+from app.services.phone import whatsapp_bridge
+from app.services.phone.whatsapp_bridge import BridgeError
 
 router = APIRouter(prefix="/whatsapp", tags=["whatsapp"])
 

@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app.core.timezone import to_user_local_date
 from app.models.place_visit import PlaceVisit
-from app.services import places
+from app.services.memory import places
 from app.workers import places as places_worker
 from tests.conftest import TEST_USER_ID, test_session
 from tests.factories import make_conversation

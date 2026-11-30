@@ -1,7 +1,7 @@
 """Analysis worker: transcribed segments become conversations, entities and chunks.
 
 `queue:analysis` holds the ids of segments with a meaningful transcription; the analysis
-pipeline (app/services/analysis_pipeline.py) groups each into its conversation, extracts
+pipeline (app/services/memory/analysis_pipeline.py) groups each into its conversation, extracts
 entities and indexes it for search.
 """
 
@@ -14,9 +14,9 @@ import redis.asyncio as redis
 from app.core.database import async_session
 from app.core.logging import restore_correlation_for
 from app.models.segment import Segment
-from app.services.analysis_pipeline import AnalysisPipeline
-from app.services.embedding_openai import get_embedding_service
-from app.services.llm_openai import get_llm_analysis_service
+from app.services.ai.embedding_openai import get_embedding_service
+from app.services.ai.llm_openai import get_llm_analysis_service
+from app.services.memory.analysis_pipeline import AnalysisPipeline
 from app.workers.dead_letter import push_to_dead_letter
 from app.workers.queue import done, take
 from app.workers.retry import RetryExhaustedError

@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from app.models.place_visit import PlaceVisit
-from app.services.transcription_enhancer import build_stt_context, place_terms
+from app.services.transcription.transcription_enhancer import build_stt_context, place_terms
 from tests.conftest import TEST_USER_ID
 
 

@@ -18,7 +18,7 @@ from sqlalchemy.orm import undefer
 from app.core.auth import get_current_user_id
 from app.core.database import get_db
 from app.models.firmware_release import FirmwareRelease
-from app.services.firmware import parse_version
+from app.services.device.firmware import parse_version
 
 router = APIRouter(prefix="/firmware", tags=["firmware"])
 

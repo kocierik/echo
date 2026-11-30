@@ -6,10 +6,10 @@ import httpx
 import pytest
 
 from app.core.config import settings
-from app.services import stt_openai
-from app.services.stt_deepgram import MAX_KEYTERMS, DeepgramSTTService
-from app.services.stt_openai import OpenAISTTService
-from app.services.transcription_enhancer import build_stt_context
+from app.services.transcription import stt_openai
+from app.services.transcription.stt_deepgram import MAX_KEYTERMS, DeepgramSTTService
+from app.services.transcription.stt_openai import OpenAISTTService
+from app.services.transcription.transcription_enhancer import build_stt_context
 from tests.factories import make_conversation, make_entity
 
 _DEEPGRAM_OK = {

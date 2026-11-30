@@ -15,7 +15,7 @@ def _now() -> datetime:
 class Assistant(UUIDPrimaryKey, Base):
     """Echo focused on one part of the user's life (Profile → Assistants): its own
     instructions, notes and documents; chats and routines may belong to it
-    (services/assistants.py)."""
+    (services/agents/assistants.py)."""
 
     __tablename__ = "assistants"
 

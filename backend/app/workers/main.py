@@ -25,7 +25,7 @@ from app.actions.composio_provider import preload_sdk
 from app.core.config import settings
 from app.core.logging import setup_logging
 from app.core.runs import close_interrupted, startup_close_interrupted
-from app.services.photos import PHOTO_QUEUE
+from app.services.device.photos import PHOTO_QUEUE
 from app.workers.analysis import ANALYSIS_QUEUE, process_analysis
 from app.workers.deferred import run_deferred_loop
 from app.workers.digest import run_digest_loop

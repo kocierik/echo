@@ -32,16 +32,14 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.models.api_key import ApiKey
 from app.models.user import User
-from app.services.account_deleter import delete_account
-from app.services.google_sign_in import GoogleIdentity, GoogleUnavailableError, verify_id_token
-from app.services.google_sign_in import client_ids as google_client_ids
-from app.services.language import (
-    HEARD_LANGUAGES,
-    MAX_OTHER_LANGUAGES,
-    SUPPORTED_LANGUAGES,
-    set_language,
+from app.services.accounts.account_deleter import delete_account
+from app.services.accounts.google_sign_in import (
+    GoogleIdentity,
+    GoogleUnavailableError,
+    verify_id_token,
 )
-from app.services.passwords import (
+from app.services.accounts.google_sign_in import client_ids as google_client_ids
+from app.services.accounts.passwords import (
     DUMMY_PASSWORD_HASH,
     create_google_user,
     create_user,
@@ -49,7 +47,13 @@ from app.services.passwords import (
     normalize_email,
     verify_password,
 )
-from app.services.personal import MAX_INSTRUCTIONS
+from app.services.ai.language import (
+    HEARD_LANGUAGES,
+    MAX_OTHER_LANGUAGES,
+    SUPPORTED_LANGUAGES,
+    set_language,
+)
+from app.services.memory.personal import MAX_INSTRUCTIONS
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

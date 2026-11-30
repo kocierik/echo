@@ -14,8 +14,8 @@ from app.actions.policy import ToolTier, classify_tool
 from app.actions.whatsapp_provider import LIST_CHATS, READ_CHAT, with_whatsapp
 from app.core.config import settings
 from app.routers.query import might_need_tools
-from app.services import whatsapp_bridge
-from app.services.whatsapp_bridge import WhatsAppBridge
+from app.services.phone import whatsapp_bridge
+from app.services.phone.whatsapp_bridge import WhatsAppBridge
 from tests.conftest import TEST_USER_ID
 from tests.fakes.redis import InMemoryRedis
 

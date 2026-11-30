@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects import postgresql
 
 from app.models.conversation import Conversation
-from app.services.temporal import conversation_overlaps
+from app.services.memory.temporal import conversation_overlaps
 
 START = datetime(2026, 10, 13, 0, 0, tzinfo=timezone.utc)
 END = datetime(2026, 10, 14, 0, 0, tzinfo=timezone.utc)

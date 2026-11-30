@@ -20,18 +20,18 @@ from app.models.photo import Photo
 from app.models.segment import Segment
 from app.models.transcription import Transcription
 from app.models.voice_profile import VoiceProfile
-from app.services.conversation_deleter import (
+from app.services.ai.llm_openai import get_llm_query_service
+from app.services.memory.conversation_deleter import (
     ConversationNotFoundError,
     ConversationStorage,
     ConversationStorageError,
     delete_conversation,
     get_conversation_storage,
 )
-from app.services.llm_openai import get_llm_query_service
-from app.services.places import place_out, places_of
-from app.services.temporal import conversation_overlaps
-from app.services.topics import normalize_topics
-from app.services.transcript_translation import translate_conversation
+from app.services.memory.places import place_out, places_of
+from app.services.memory.temporal import conversation_overlaps
+from app.services.memory.topics import normalize_topics
+from app.services.transcription.transcript_translation import translate_conversation
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 

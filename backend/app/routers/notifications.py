@@ -2,7 +2,7 @@
 
 POST sends the iPhone calendar's next events along, for briefings before those meetings
 too; GET (older apps) uses Google Calendar only. What is handed out, and the briefings
-switch, are written down (services/notice_ledger.py) for the briefs sent at once.
+switch, are written down (services/phone/notice_ledger.py) for the briefs sent at once.
 """
 
 import logging
@@ -17,8 +17,8 @@ from app.actions.composio_provider import get_action_provider
 from app.actions.provider import ActionProviderError
 from app.core.auth import get_current_user_id
 from app.core.database import get_db
-from app.services.notice_ledger import given_per_day, record_scheduled, set_briefings
-from app.services.notifications import coming_up, phone_event, upcoming_notices
+from app.services.phone.notice_ledger import given_per_day, record_scheduled, set_briefings
+from app.services.phone.notifications import coming_up, phone_event, upcoming_notices
 
 logger = logging.getLogger(__name__)
 

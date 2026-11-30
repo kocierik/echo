@@ -1,5 +1,5 @@
 """Profile → Memory → Documents: add a file (its text is kept, never the file), list,
-look at and delete documents (services/documents.py)."""
+look at and delete documents (services/memory/documents.py)."""
 
 import uuid
 from datetime import datetime
@@ -14,8 +14,8 @@ from app.core.auth import get_current_user_id
 from app.core.database import get_db
 from app.models.assistant import Assistant
 from app.models.document import Document
-from app.services import documents
-from app.services.documents import DocumentError
+from app.services.memory import documents
+from app.services.memory.documents import DocumentError
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 

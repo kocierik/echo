@@ -6,8 +6,8 @@ import pytest
 from app.main import app
 from app.models.user import User
 from app.routers import speech as speech_router
-from app.services import speech
-from app.services.plans import get_plan
+from app.services.accounts.plans import get_plan
+from app.services.ai import speech
 from tests.conftest import TEST_USER_ID, test_session
 
 

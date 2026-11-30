@@ -51,13 +51,13 @@ from app.core.config import settings
 from app.core.timezone import user_zone
 from app.models.assistant import Assistant
 from app.models.pending_action import PendingAction
-from app.services.assistants import assistant_prompt
-from app.services.language import detect_language
-from app.services.llm_base import LLMMessage, LLMService, LLMToolCall
-from app.services.memory_retrieval import retrieve_memory_context, where_said
-from app.services.personal import personal_context
-from app.services.visuals import VISUALS_RULES
-from app.services.web_search import search_options, search_tool_for
+from app.services.agents.assistants import assistant_prompt
+from app.services.ai.language import detect_language
+from app.services.ai.llm_base import LLMMessage, LLMService, LLMToolCall
+from app.services.ai.visuals import VISUALS_RULES
+from app.services.ai.web_search import search_options, search_tool_for
+from app.services.memory.memory_retrieval import retrieve_memory_context, where_said
+from app.services.memory.personal import personal_context
 
 logger = logging.getLogger(__name__)
 
@@ -288,7 +288,7 @@ def _system_prompt(
         prompt += _PHONE_RULES
     if visuals:
         prompt += VISUALS_RULES
-    # Last: the user's name and own instructions (services/personal.py)
+    # Last: the user's name and own instructions (services/memory/personal.py)
     return f"{prompt}\n{personal}\n" if personal else prompt
 
 

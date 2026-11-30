@@ -13,8 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.actions.provider import ToolResult
 from app.models.routine import Routine
-from app.services.routine_results import MODES
-from app.services.routines import add_routine, describe_schedule
+from app.services.agents.routine_results import MODES
+from app.services.agents.routines import add_routine, describe_schedule
 
 CREATE = "ECHO_CREATE_ROUTINE"
 LIST = "ECHO_LIST_ROUTINES"

@@ -4,9 +4,9 @@ each conversation; outside assistants (MCP) never see either."""
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
-from app.services import places
-from app.services.memory_retrieval import retrieve_memory_context
-from app.services.temporal import DateRange
+from app.services.memory import places
+from app.services.memory.memory_retrieval import retrieve_memory_context
+from app.services.memory.temporal import DateRange
 from tests.conftest import TEST_USER_ID
 from tests.factories import make_conversation
 from tests.mocks import MockEmbeddingService
@@ -137,7 +137,7 @@ async def test_places_that_cannot_be_read_leave_the_rest_of_the_answer(db_sessio
     )
     await _chunk(db_session, dinner, "Marco racconta del viaggio in Giappone")
 
-    with patch("app.services.places.visits_between", side_effect=RuntimeError("down")):
+    with patch("app.services.memory.places.visits_between", side_effect=RuntimeError("down")):
         memory = await _ask(db_session, "dove siamo stati a cena?")
 
     assert "Cena con Marco: Marco racconta del viaggio." in memory.context
@@ -146,8 +146,8 @@ async def test_places_that_cannot_be_read_leave_the_rest_of_the_answer(db_sessio
 
 def test_the_prompts_know_the_places():
     from app.actions.availability import INTENT_PROMPT
-    from app.services.about_echo import about_echo
-    from app.services.memory_answers import rag_system_prompt
+    from app.services.memory.about_echo import about_echo
+    from app.services.memory.memory_answers import rag_system_prompt
 
     assert "'Places visited'" in rag_system_prompt(None)
     assert "Profile → Places visited" in about_echo([])

@@ -14,7 +14,7 @@ from app.models.entity_mention import EntityMention
 from app.models.person_fact import PersonFact
 from app.models.segment import Segment
 from app.models.user_fact import UserFact
-from app.services.fact_suggestions import suggest_facts
+from app.services.memory.fact_suggestions import suggest_facts
 from app.workers.summaries import summarize_closed_conversations
 from tests.conftest import TEST_USER_ID, test_session
 from tests.factories import make_conversation
@@ -536,7 +536,7 @@ async def test_invalid_fact_log_has_reason_but_no_personal_text(caplog):
 async def test_person_fact_retry_logs_omit_provider_error_messages(
     db_session, monkeypatch, caplog
 ):
-    import app.services.person_facts as person_facts
+    import app.services.memory.person_facts as person_facts
     from app.workers.retry import RetryExhaustedError, retry_with_backoff
 
     private_sentinel = "PRIVATE_PERSON_FACT_RETRY_PROVIDER_SENTINEL"
@@ -575,7 +575,7 @@ async def test_person_fact_retry_logs_omit_provider_error_messages(
 
 
 async def test_person_fact_failure_does_not_roll_back_summary(monkeypatch, caplog):
-    import app.services.person_facts as person_facts
+    import app.services.memory.person_facts as person_facts
     from app.workers.retry import RetryExhaustedError
 
     private_sentinel = "PRIVATE_PROMPT_RESPONSE_SENTINEL"

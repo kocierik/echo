@@ -5,8 +5,8 @@ import logging
 from sqlalchemy import select
 
 from app.models.llm_usage import LlmUsage
-from app.services import usage
-from app.services.usage import owned_by, record_usage, usage_owner
+from app.services.ai import usage
+from app.services.ai.usage import owned_by, record_usage, usage_owner
 from tests.conftest import TEST_USER_ID, test_session
 
 
@@ -40,7 +40,7 @@ async def test_kinds_and_models_get_their_own_rows():
 
 async def test_work_with_no_owner_is_kept_under_no_user(caplog, monkeypatch):
     monkeypatch.setattr(usage, "_warned_unowned", set())
-    with caplog.at_level(logging.WARNING, logger="app.services.usage"):
+    with caplog.at_level(logging.WARNING, logger="app.services.ai.usage"):
         await record_usage("llm_intent", "m", input_units=5, session_factory=test_session)
         await record_usage("llm_intent", "m", input_units=5, session_factory=test_session)
 
@@ -58,7 +58,7 @@ async def test_a_failed_write_never_raises(caplog):
         async def __aexit__(self, *exc):
             return False
 
-    with caplog.at_level(logging.WARNING, logger="app.services.usage"), owned_by(TEST_USER_ID):
+    with caplog.at_level(logging.WARNING, logger="app.services.ai.usage"), owned_by(TEST_USER_ID):
         result = await record_usage("stt", "m", input_units=3, session_factory=_Broken)
 
     assert result is None

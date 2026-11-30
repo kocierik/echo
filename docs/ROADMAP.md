@@ -187,7 +187,7 @@ senza adottarli come runtime (sono TypeScript; eve gira su Vercel):
       mezza" → "alle 8:30") quando l'agente scrive per l'utente
 - [x] Ricerca web (22/10): lo strumento di OpenAI in chat, voce, agente e incarichi, 30 ricerche al giorno per
       utente, contate in `make usage` (0,010 $ l'una, da verificare); fonti mostrate in Ask, mai nella memoria
-- [ ] Ricerca web con Perplexity al posto di OpenAI (stessa interfaccia, `services/web_search.py`)
+- [ ] Ricerca web con Perplexity al posto di OpenAI (stessa interfaccia, `services/ai/web_search.py`)
 - [ ] Echo come client MCP (24/10: rimandato): per ora tutto resta su Composio, che ha già Notion, Linear,
       GitHub, HubSpot, Jira... (Profile → Apps, ricerca). Prima misurare il costo delle azioni Composio in `make
       usage`; il client MCP diretto (OAuth per servizio, chiavi cifrate per utente, Confirm per ciò che scrive) quando

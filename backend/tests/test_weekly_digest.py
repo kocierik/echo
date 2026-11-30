@@ -7,8 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.timezone import user_zone
 from app.models import Digest
-from app.services import weekly_digest as weekly
-from app.services.entity_mentions import record_mentions
+from app.services.memory import weekly_digest as weekly
+from app.services.memory.entity_mentions import record_mentions
 from tests.conftest import TEST_USER_ID
 from tests.factories import make_conversation, make_entity
 

@@ -9,10 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Entity, EntityMention
 from app.models.person_fact import PersonFact
-from app.services.conversation_deleter import delete_conversation
-from app.services.conversation_reanalysis import reanalyse_conversation
-from app.services.deduplication import merge_entities
-from app.services.entity_mentions import record_mentions
+from app.services.memory.conversation_deleter import delete_conversation
+from app.services.memory.conversation_reanalysis import reanalyse_conversation
+from app.services.memory.deduplication import merge_entities
+from app.services.memory.entity_mentions import record_mentions
 from tests.conftest import TEST_USER_ID
 from tests.factories import make_conversation, make_entity
 

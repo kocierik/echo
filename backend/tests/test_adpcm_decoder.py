@@ -4,7 +4,7 @@ import io
 import struct
 import wave
 
-from app.services.adpcm_decoder import adpcm_to_wav, decode_adpcm
+from app.services.transcription.adpcm_decoder import adpcm_to_wav, decode_adpcm
 
 
 class TestDecodeAdpcm:

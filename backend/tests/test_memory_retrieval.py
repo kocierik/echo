@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.services.memory_retrieval import MemoryContext, retrieve_memory_context
+from app.services.memory.memory_retrieval import MemoryContext, retrieve_memory_context
 
 
 class _Result:
@@ -61,15 +61,15 @@ async def test_context_has_summary_entities_chunk_and_sources():
             AsyncMock(return_value={}),
         ),
         patch(
-            "app.services.memory_retrieval.people_named_in",
+            "app.services.memory.memory_retrieval.people_named_in",
             AsyncMock(return_value=[]),
         ),
         patch(
-            "app.services.memory_retrieval.topics_named_in",
+            "app.services.memory.memory_retrieval.topics_named_in",
             AsyncMock(return_value=[]),
         ),
         patch(
-            "app.services.memory_retrieval.find_relevant_entities",
+            "app.services.memory.memory_retrieval.find_relevant_entities",
             AsyncMock(return_value="- [TASK] Ship demo"),
         ),
     ):
@@ -101,15 +101,15 @@ async def test_empty_memory_gives_empty_context():
     db = _FakeDB([])
     with (
         patch(
-            "app.services.memory_retrieval.people_named_in",
+            "app.services.memory.memory_retrieval.people_named_in",
             AsyncMock(return_value=[]),
         ),
         patch(
-            "app.services.memory_retrieval.topics_named_in",
+            "app.services.memory.memory_retrieval.topics_named_in",
             AsyncMock(return_value=[]),
         ),
         patch(
-            "app.services.memory_retrieval.find_relevant_entities",
+            "app.services.memory.memory_retrieval.find_relevant_entities",
             AsyncMock(return_value=""),
         ),
     ):

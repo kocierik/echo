@@ -6,8 +6,8 @@ from datetime import date
 
 import pytest
 
-from app.services import health
-from app.services.personal import personal_context
+from app.services.memory.personal import personal_context
+from app.services.phone import health
 from tests.conftest import TEST_USER_ID, test_session
 
 

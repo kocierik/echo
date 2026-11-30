@@ -46,27 +46,27 @@ from app.core.database import async_session
 from app.core.logging import restore_correlation_for
 from app.core.runs import run_scope
 from app.models.segment import Segment
-from app.services.about_echo import about_echo_for
-from app.services.device_commands import tell_phone_to_check
-from app.services.embedding_openai import get_embedding_service
-from app.services.language import clear_language, detect_language
-from app.services.llm_base import LLMMessage, LLMService
-from app.services.llm_openai import (
+from app.services.ai.embedding_openai import get_embedding_service
+from app.services.ai.language import clear_language, detect_language
+from app.services.ai.llm_base import LLMMessage, LLMService
+from app.services.ai.llm_openai import (
     get_llm_analysis_service,
     get_llm_intent_service,
     get_llm_query_service,
 )
-from app.services.memory_answers import (
+from app.services.ai.usage import usage_owner
+from app.services.ai.web_search import search_tool_for
+from app.services.device.device_commands import tell_phone_to_check
+from app.services.device.photos import request_photo, send_take_photo
+from app.services.memory.about_echo import about_echo_for
+from app.services.memory.memory_answers import (
     answer_without_memory,
     generate_answer,
     rag_system_prompt,
 )
-from app.services.memory_retrieval import retrieve_memory_context
-from app.services.personal import personal_context
-from app.services.photos import request_photo, send_take_photo
-from app.services.temporal import extract_date_range
-from app.services.usage import usage_owner
-from app.services.web_search import search_tool_for
+from app.services.memory.memory_retrieval import retrieve_memory_context
+from app.services.memory.personal import personal_context
+from app.services.memory.temporal import extract_date_range
 from app.workers.lifecycle import sleep_or_shutdown
 from app.workers.queue import done, take_now
 

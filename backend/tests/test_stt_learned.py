@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 
 from app.models.transcription_edit import TranscriptionEdit
-from app.services.transcription_enhancer import build_stt_context, learned_words
+from app.services.transcription.transcription_enhancer import build_stt_context, learned_words
 from tests.conftest import TEST_USER_ID
 from tests.factories import make_conversation
 
@@ -35,7 +35,7 @@ async def test_corrected_words_are_keyterms(db_session):
 
 
 async def test_where_a_word_was_said(db_session):
-    from app.services.memory_retrieval import where_said
+    from app.services.memory.memory_retrieval import where_said
 
     await make_conversation(
         db_session, started_at=datetime.now(timezone.utc),

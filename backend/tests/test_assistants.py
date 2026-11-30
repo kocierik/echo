@@ -7,7 +7,7 @@ import pytest
 
 from app.models.assistant import Assistant
 from app.models.document import Document
-from app.services import assistants
+from app.services.agents import assistants
 from tests.conftest import TEST_USER_ID
 
 

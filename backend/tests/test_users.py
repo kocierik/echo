@@ -3,7 +3,7 @@
 import pytest
 
 from app.models.user import User
-from app.services.passwords import (
+from app.services.accounts.passwords import (
     create_user,
     hash_password,
     set_password,

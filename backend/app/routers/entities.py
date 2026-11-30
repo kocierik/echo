@@ -12,8 +12,8 @@ from app.core.auth import get_current_user_id
 from app.core.database import get_db
 from app.models.entity import Entity
 from app.models.transcription import Transcription
-from app.services.deduplication import deduplicate_entities
-from app.services.llm_openai import get_llm_analysis_service
+from app.services.ai.llm_openai import get_llm_analysis_service
+from app.services.memory.deduplication import deduplicate_entities
 
 router = APIRouter(prefix="/entities", tags=["entities"])
 
@@ -260,7 +260,7 @@ async def update_entity(
 
     # Re-embed if name changed (embedding is based on name + content)
     if name_changed:
-        from app.services.embedding_openai import get_embedding_service
+        from app.services.ai.embedding_openai import get_embedding_service
 
         embedding_service = get_embedding_service()
         text_to_embed = f"{entity.name}: {entity.content}" if entity.content else entity.name
@@ -308,7 +308,7 @@ async def merge_entity_endpoint(
     """Merge source entity into target. Deletes source, returns updated target."""
     from fastapi import HTTPException
 
-    from app.services.deduplication import merge_entities
+    from app.services.memory.deduplication import merge_entities
 
     # Fetch source
     source_result = await db.execute(

@@ -5,7 +5,7 @@ either."""
 import uuid
 
 from app.models.assistant import Assistant
-from app.services.analysis_pipeline import assistant_names, extract_entities
+from app.services.memory.analysis_pipeline import assistant_names, extract_entities
 from tests.conftest import TEST_USER_ID
 from tests.mocks import MockLLMService
 

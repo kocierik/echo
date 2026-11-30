@@ -1,6 +1,6 @@
 """Unit tests for speaker detection logic."""
 
-from app.services.speaker_detector import classify_energy, compute_threshold
+from app.services.voices.speaker_detector import classify_energy, compute_threshold
 
 
 class TestComputeThreshold:

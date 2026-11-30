@@ -10,7 +10,8 @@ from app.models.base import Base, UUIDPrimaryKey
 
 class TranscriptionTranslation(UUIDPrimaryKey, Base):
     """A transcript line in another language, kept so it is translated once
-    (services/transcript_translation.py); dropped when the line's text is corrected."""
+    (services/transcription/transcript_translation.py); dropped when the line's text is
+    corrected."""
 
     __tablename__ = "transcription_translations"
     __table_args__ = (

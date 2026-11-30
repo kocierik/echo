@@ -9,7 +9,7 @@ from app.models.base import Base, UUIDPrimaryKey
 
 
 class LlmUsage(UUIDPrimaryKey, Base):
-    """What one user's work cost on one day, by kind of work and model (services/usage.py).
+    """What one user's work cost on one day, by kind of work and model (services/ai/usage.py).
 
     Units: tokens for language and embedding models, seconds of audio for transcription.
     `user_id` is null for work no one owned (a gap to find, logged when it happens).

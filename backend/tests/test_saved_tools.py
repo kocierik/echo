@@ -15,8 +15,8 @@ from app.models.action_log import ActionLog
 from app.models.chat_session import ChatSession
 from app.models.photo import Photo
 from app.models.saved import SavedItem
-from app.services import saved
-from app.services.device_commands import take_device_commands
+from app.services.device.device_commands import take_device_commands
+from app.services.memory import saved
 from tests.conftest import TEST_USER_ID
 from tests.mocks import MockEmbeddingService
 from tests.test_phone_actions import WaitingRedis
@@ -285,7 +285,7 @@ async def test_a_failing_saved_search_leaves_the_session_usable(db_session, monk
     """The rest of the answer still reads and writes after Saved could not be searched."""
     from sqlalchemy import text as sql
 
-    from app.services import memory_retrieval
+    from app.services.memory import memory_retrieval
 
     async def broken(db, *args, **kwargs):
         await db.execute(sql("SELECT * FROM no_such_table"))

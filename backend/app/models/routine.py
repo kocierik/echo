@@ -9,7 +9,7 @@ from app.models.base import Base, UUIDPrimaryKey
 
 
 class Routine(UUIDPrimaryKey, Base):
-    """Something Echo does on its own at a time the user asked for (services/routines.py).
+    """Something Echo does on its own at a time the user asked for (services/agents/routines.py).
 
     Created by asking Echo; run by workers/routines.py at `next_run_at` (UTC), the
     schedule's wall time in `timezone`. Each run is a RoutineRun; `mode` decides whether a
@@ -28,7 +28,7 @@ class Routine(UUIDPrimaryKey, Base):
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     next_run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    # "always" | "only_if" | "only_new" (services/routine_results.py)
+    # "always" | "only_if" | "only_new" (services/agents/routine_results.py)
     mode: Mapped[str] = mapped_column(
         String(10), nullable=False, default="always", server_default="always"
     )
@@ -43,7 +43,7 @@ class Routine(UUIDPrimaryKey, Base):
     last_answer: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Where it was asked for: "chat" | "voice" | "catalog"
     source: Mapped[str] = mapped_column(String(10), nullable=False)
-    # The catalog entry it was added from (services/routine_catalog.py); none when asked for
+    # The catalog entry it was added from (services/agents/routine_catalog.py); none when asked for
     catalog_key: Mapped[str | None] = mapped_column(String(40), nullable=True)
     # A routine run by conversations: the end of the last one it ran on (from its creation)
     last_conversation_at: Mapped[datetime | None] = mapped_column(

@@ -15,8 +15,8 @@ from app.models.entity import Entity
 from app.models.person_fact import PersonFact
 from app.models.transcription import Transcription
 from app.routers.conversations import ConversationListItem, list_items, with_segment_counts
-from app.services.people import in_person_conversations, naming
-from app.services.person_facts import current_facts, earlier_facts
+from app.services.memory.people import in_person_conversations, naming
+from app.services.memory.person_facts import current_facts, earlier_facts
 
 router = APIRouter(prefix="/people", tags=["people"])
 

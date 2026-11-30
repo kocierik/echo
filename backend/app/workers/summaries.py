@@ -23,15 +23,15 @@ from app.core.database import async_session
 from app.models.conversation import Conversation
 from app.models.segment import Segment
 from app.models.transcription import Transcription
-from app.services.conversation_close import with_photos, write_summary
-from app.services.llm_openai import get_llm_analysis_service
-from app.services.retranscription import (
+from app.services.ai.llm_openai import get_llm_analysis_service
+from app.services.ai.usage import usage_owner
+from app.services.memory.conversation_close import with_photos, write_summary
+from app.services.transcription.retranscription import (
     conversations_to_retranscribe,
     mark_reanalysis,
     retranscribe,
 )
-from app.services.stt_openai import get_stt_service
-from app.services.usage import usage_owner
+from app.services.transcription.stt_base import get_stt_service
 from app.workers.lifecycle import sleep_or_shutdown
 from app.workers.retry import RetryExhaustedError
 
@@ -117,8 +117,8 @@ async def close_conversations(
     stt=None,
 ) -> int:
     """Closed conversations read whole, once each: transcribed again
-    (services/retranscription.py, when turned on), then queued for their analysis
-    (services/conversation_reanalysis.py): entities, chunks, summary, topics and facts.
+    (services/transcription/retranscription.py, when turned on), then queued for their analysis
+    (services/memory/conversation_reanalysis.py): entities, chunks, summary, topics and facts.
     A segment alone gets none of them any more. Returns how many were queued."""
     effective_now = now or datetime.now(timezone.utc)
     stt = (stt or get_stt_service()) if settings.conversation_retranscription else None

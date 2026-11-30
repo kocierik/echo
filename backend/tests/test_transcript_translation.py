@@ -10,8 +10,8 @@ import pytest
 
 from app.core.config import settings
 from app.routers import conversations as conversations_router
-from app.services.llm_base import LLMResponse
-from app.services.transcription_editor import edit_transcription
+from app.services.ai.llm_base import LLMResponse
+from app.services.transcription.transcription_editor import edit_transcription
 from tests.factories import make_conversation
 from tests.mocks import MockLLMService
 

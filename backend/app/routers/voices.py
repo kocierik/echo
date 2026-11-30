@@ -1,6 +1,6 @@
 """Known voices: the user's own (recorded for it) and people named in transcripts.
 
-See app/services/voice_profiles.py. Voice fingerprints are biometric data: profiles are
+See app/services/voices/voice_profiles.py. Voice fingerprints are biometric data: profiles are
 made only by the user and can be deleted here.
 """
 
@@ -16,8 +16,8 @@ from app.core.auth import get_current_user_id
 from app.core.database import get_db
 from app.models.segment import Segment
 from app.models.voice_profile import VoiceProfile
-from app.services.voice_embedding import get_voice_embedder
-from app.services.voice_profiles import (
+from app.services.voices.voice_embedding import get_voice_embedder
+from app.services.voices.voice_profiles import (
     assign_voice,
     delete_profile,
     enroll_self,

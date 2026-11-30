@@ -17,8 +17,8 @@ from app.actions.provider import (
 )
 from app.models.action_log import ActionLog
 from app.routers import query as q
-from app.services.device_commands import take_device_commands
-from app.services.llm_base import LLMResponse, LLMToolCall
+from app.services.ai.llm_base import LLMResponse, LLMToolCall
+from app.services.device.device_commands import take_device_commands
 from tests.conftest import TEST_USER_ID
 from tests.fakes.action_provider import FakeActionProvider
 from tests.fakes.redis import InMemoryRedis

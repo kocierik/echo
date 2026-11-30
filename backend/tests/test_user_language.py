@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import pytest
 
 from app.core.config import settings
-from app.services.language import account_language
-from app.services.passwords import create_user
-from app.services.transcription_enhancer import STTContext
+from app.services.accounts.passwords import create_user
+from app.services.ai.language import account_language
+from app.services.transcription.transcription_enhancer import STTContext
 from app.workers import stt as stt_worker
 from tests.test_voice_requests import _SttLoopRedis
 

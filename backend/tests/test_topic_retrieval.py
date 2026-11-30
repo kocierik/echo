@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.memory_retrieval import retrieve_memory_context, topics_named_in
+from app.services.memory.memory_retrieval import retrieve_memory_context, topics_named_in
 from tests.conftest import TEST_USER_ID
 from tests.factories import make_conversation
 from tests.mocks import MockEmbeddingService

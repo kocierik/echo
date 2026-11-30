@@ -11,8 +11,8 @@ from app.actions.agent import NO_APPS, run_action_agent
 from app.models.assistant import Assistant
 from app.models.document import Document, DocumentChunk
 from app.models.routine import Routine
-from app.services import assistants
-from app.services.memory_retrieval import MemoryContext, retrieve_memory_context
+from app.services.agents import assistants
+from app.services.memory.memory_retrieval import MemoryContext, retrieve_memory_context
 from tests.conftest import TEST_USER_ID
 from tests.mocks import MockEmbeddingService
 from tests.test_action_agent import RecordingLLM, _calls, _text

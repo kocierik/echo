@@ -3,8 +3,8 @@
 from sqlalchemy import select
 
 from app.models.routine import Routine
-from app.services.routine_catalog import CATALOG
-from app.services.routines import validate_schedule
+from app.services.agents.routine_catalog import CATALOG
+from app.services.agents.routines import validate_schedule
 
 
 def test_every_entry_is_complete_in_both_languages_and_its_schedule_valid():

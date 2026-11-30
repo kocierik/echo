@@ -19,6 +19,15 @@ Analisi della codebase: cosa c'è, cosa funziona, cosa è rotto e cosa manca.
 - **Foto e voci** (29/11): il luogo di scatto va con la foto (migrazione 050) e nella risposta; un segmento forte
   è "tuo" solo se la voce somiglia almeno un po' alla tua (un video ad alto volume non è più te); "You" sempre
   dello stesso colore.
+- **Trascrizione pagata meno** (30/11): la seconda lettura di una conversazione chiusa salta i segmenti dove non
+  è stato sentito niente (273 dei 468 minuti riletti nelle due settimane prima, pagati due volte a vuoto, anche a
+  pyannoteAI). La seconda lettura resta: su YODAS Scribe sbaglia il 15,9% delle parole su pezzi da ~5 s da soli
+  contro il 12,6% sullo spezzone intero, e metà dei segmenti del ciondolo è sotto i 5 s. Tre trascrizioni alla
+  volta: l'arretrato che il telefono carica aspettava circa un minuto (le frasi appena dette erano già prima:
+  1,8 s a metà, 6,3 s al 95%).
+- **Codice** (30/11): `app/services/` diviso per area (`transcription/`, `voices/`, `memory/`, `ai/`, `agents/`,
+  `device/`, `phone/`, `accounts/`); `get_stt_service()` in `transcription/stt_base.py`; `today_sections.dart`
+  diviso in `your_day_panel.dart` e `today_start_panel.dart`.
 - **Prove**: il confronto STT salva cosa ha sentito ogni servizio (`evals/data/stt-runs/`), legge altre
   cartelle (`--data`) e i dataset pubblici VoxPopuli e YODAS; i prezzi di Scribe e Gladia sono in `make usage`.
 
@@ -183,7 +192,7 @@ un wearable, un backend. Le tre tranche (device reliability, memory controls, mo
   può leggere HealthKit, quindi lo fa un'automazione di **Comandi rapidi** ogni sera: sonno della notte, passi,
   distanza, esercizio e allenamenti, in POST a `/api/health/day` con una chiave che può solo inviare questo
   (scope `health`, creata in Profile → Health, revocabile). Il server legge numeri all'italiana e il sonno in ore,
-  minuti o secondi; gli ultimi 14 giorni entrano in ogni risposta (`services/health.py` via `personal.py`), quindi
+  minuti o secondi; gli ultimi 14 giorni entrano in ogni risposta (`services/phone/health.py` via `personal.py`), quindi
   anche nei grafici. Guida: [HEALTH-SHORTCUT.md](HEALTH-SHORTCUT.md). I dati di esempio aggiungono una settimana
   di Salute (solo nei giorni senza dati veri).
 - **Grafici nelle risposte** (05/11, Ask, come ChatGPT): senza che l'utente lo chieda, quando una risposta in
@@ -234,7 +243,7 @@ un wearable, un backend. Le tre tranche (device reliability, memory controls, mo
   volta. 1) La domanda "What should it do for you?" e un microfono grande al centro ("Type it instead" e gli
   esempi, cioè i 6 modelli come testi di partenza, piccoli sotto); 2) mentre parli le parole compaiono grandi e
   il microfono pulsa; 3) le parole da correggere, "Create it" e a destra il microfono per aggiungerne; 4) Echo
-  scrive nome, emoji, istruzioni e prime note (`services/assistant_builder.py`), nome e istruzioni si cambiano
+  scrive nome, emoji, istruzioni e prime note (`services/agents/assistant_builder.py`), nome e istruzioni si cambiano
   lì, poi "Save <nome>"; "Say it again" torna alle parole, "More settings" apre l'editor (emoji, note,
   documenti), dove "✨ Improve with Echo" riscrive le istruzioni da poche parole, con Undo.
 - **WhatsApp in lettura** (29/10, Profile → WhatsApp): un servizio Node (`whatsapp/`, Baileys 7) collega il numero
@@ -264,14 +273,14 @@ un wearable, un backend. Le tre tranche (device reliability, memory controls, mo
   `person_brief` con quello che c'è da sapere (promesse nei due sensi, ultima conversazione), mostrato subito come
   notifica che apre la persona; al massimo una volta ogni 4 ore per persona, mai entro un'ora da un briefing di
   calendario su di lei, sotto l'interruttore dei briefing, ore di silenzio e tre al giorno in totale (registro in
-  Redis, `services/notice_ledger.py`); nessuna chiamata al modello.
+  Redis, `services/phone/notice_ledger.py`); nessuna chiamata al modello.
 - **Foto:** pulsante 📷 in Ask (il testo scritto diventa la domanda), risposta nella chat con la miniatura (tocco =
   schermo intero); i comandi "Echo, cos'è questo?" arrivano con un long poll e vengono inoltrati al dispositivo; le
   foto si caricano anche con "solo Wi-Fi". Protocollo 2 e 3 accettati.
 - Tema chiaro/scuro, errori API tipizzati, logout.
 
 ### Backend
-- **Ricerca web** (22/10, `services/web_search.py`): lo strumento di OpenAI offerto a chat, voce, agente e incarichi
+- **Ricerca web** (22/10, `services/ai/web_search.py`): lo strumento di OpenAI offerto a chat, voce, agente e incarichi
   finché l'utente è sotto `WEB_SEARCHES_PER_DAY` (30); ogni ricerca contata in `llm_usage` (0,010 $, da verificare);
   le pagine citate nella risposta (`web_sources`), mai nella memoria. Il meteo arriva da una fonte di OpenAI senza
   pagina da citare; una ricerca di notizie può impiegare ~12 s.
@@ -290,7 +299,7 @@ un wearable, un backend. Le tre tranche (device reliability, memory controls, mo
   `REGISTRATION_OPEN=false` chiude la registrazione; `make create-user` / `make set-password` dal server.
   Dal 29/10 i limiti sono per account, al massimo 10 telefoni collegati (`MAX_PHONES`). La registrazione dall'app
   chiede almeno 10 caratteri; gli account creati da riga di comando accettano qualsiasi password non vuota.
-- **Piani e quote** (24/10, `services/plans.py`, [design](superpowers/specs/2026-10-24-plans-and-quotas-design.md)):
+- **Piani e quote** (24/10, `services/accounts/plans.py`, [design](superpowers/specs/2026-10-24-plans-and-quotas-design.md)):
   free, plus e unlimited, assegnati dall'operatore con `make set-plan` (un account nuovo è free). Ogni piano ha
   minuti di parlato al mese (oltre il limite si trascrivono solo i primi minuti del giorno; il parlato in ritardo
   aspetta), ricerche web al giorno e numero di incarichi: free 300 min, 5 ricerche, 2 incarichi; plus 1500, 30, 10;
@@ -305,7 +314,7 @@ un wearable, un backend. Le tre tranche (device reliability, memory controls, mo
   (`core/request_budget.py`); lo stesso correlation ID
   dall'upload ai worker (chiavi Redis `corr:{tipo}:{id}`, 7 giorni). `make runs` mostra le ultime esecuzioni.
   Spento di default (`RUN_TRACKING_ENABLED`). È la prima delle sette unità del coordinatore multi-agente.
-- **Costi** (`app/services/usage.py`): ogni chiamata a pagamento (trascrizione, embedding, i quattro ruoli
+- **Costi** (`app/services/ai/usage.py`): ogni chiamata a pagamento (trascrizione, embedding, i quattro ruoli
   dei modelli) è contata per utente e giorno in `llm_usage`; `make usage` stampa il costo di un giorno, per
   tipo di lavoro, e il costo di un'ora di parlato. I prezzi (`app/usage_prices.py`) sono da verificare.
 - **App collegate e MCP** (`app/mcp/`): chiavi `read` per Claude, Cursor e simili, solo su `/mcp`; sei
@@ -417,7 +426,7 @@ Aperti dal lavoro del 17–23/11:
 - **Voci:** soglie (`voice_centered_*`) tarate su poche correzioni e due voci. Il 28/11 una prova su due
   riunioni AMI (microfono da tavolo, 4 persone, parole alla persona sbagliata): Deepgram 9-17%, pyannoteAI
   precision-2 0,9-2,2%, il nostro raggruppamento per impronte 37-52%. Da qui pyannoteAI a conversazione chiusa
-  (`services/diarization.py`); da rimisurare su conversazioni vere col ciondolo e nomi confermati. L'audio va
+  (`services/transcription/diarization.py`); da rimisurare su conversazioni vere col ciondolo e nomi confermati. L'audio va
   a pyannoteAI (Francia), che lo tiene 24-48 ore.
 - **Segmenti con testo vuoto:** dal 21/11 il 64-74% delle registrazioni torna da Deepgram senza testo (59% dei
   minuti). Dal 29/11 Silero VAD sul server (soglia 0,3) scarta prima della trascrizione le registrazioni senza
@@ -517,10 +526,12 @@ Aperti dal lavoro del 17–23/11:
 
 ## 5. Debito tecnico
 
+- **Struttura del backend:** fatto il 30/11: `app/services/` (70 moduli allo stesso livello) diviso in otto aree,
+  come `lib/services/` del mobile. Le migrazioni citano ancora i vecchi percorsi nei commenti: non si toccano.
 - **Struttura del mobile:** fatto il 15/10: `lib/services/` è divisa per area (`api/`, `app/`, `chat/`, `device/`,
   `memory/`, `onboarding/`), i test seguono la stessa struttura.
-- **`backend/app/routers/query.py`:** alleggerito il 15/10 (storico chat in `services/chat_history.py`, prompt e
-  testi delle risposte in `services/memory_answers.py`); restano endpoint, idempotenza e instradamento.
+- **`backend/app/routers/query.py`:** alleggerito il 15/10 (storico chat in `services/memory/chat_history.py`, prompt e
+  testi delle risposte in `services/memory/memory_answers.py`); restano endpoint, idempotenza e instradamento.
 - Fatto il 14/10: codice morto rimosso (`get_redis`, factory Deepgram inutilizzata, `embedding_dimensions`, gauge delle
   metriche, runner duplicato dei test speaker, riesportazione dell'onboarding), target `make` tutti nel container,
   porte solo su `127.0.0.1`, `make deploy` senza chiave di esempio, documentazione allineata.

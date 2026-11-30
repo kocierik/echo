@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from app.services.routines import describe_schedule, next_run, validate_schedule
+from app.services.agents.routines import describe_schedule, next_run, validate_schedule
 
 ROME = "Europe/Rome"
 

@@ -13,8 +13,8 @@ from app.actions.provider import AccountNotConnectedError, ActionProviderError, 
 from app.core.config import settings
 from app.models.action_log import ActionLog
 from app.models.pending_action import PendingAction
-from app.services.llm_base import LLMResponse, LLMToolCall
-from app.services.memory_retrieval import MemoryContext
+from app.services.ai.llm_base import LLMResponse, LLMToolCall
+from app.services.memory.memory_retrieval import MemoryContext
 from tests.fakes.action_provider import FakeActionProvider
 from tests.mocks import MockLLMService
 

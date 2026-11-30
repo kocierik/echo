@@ -9,12 +9,12 @@ from unittest.mock import patch
 
 import pytest
 
-from app.services import analysis_pipeline as pipeline_module
-from app.services import photos as photo_service
-from app.services import weekly_digest as weekly
-from app.services.conversation_reanalysis import reanalyse_conversation
-from app.services.transcription_enhancer import STTContext
-from app.services.usage import usage_owner
+from app.services.ai.usage import usage_owner
+from app.services.device import photos as photo_service
+from app.services.memory import analysis_pipeline as pipeline_module
+from app.services.memory import weekly_digest as weekly
+from app.services.memory.conversation_reanalysis import reanalyse_conversation
+from app.services.transcription.transcription_enhancer import STTContext
 from app.workers import stt as stt_worker
 from app.workers import summaries
 from app.workers.digest import generate_digest_for_date

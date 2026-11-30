@@ -18,7 +18,7 @@ from app.core.database import get_db
 from app.models.chat_session import ChatSession
 from app.models.routine import Routine
 from app.models.routine_run import RoutineRun
-from app.services.routines import describe_schedule
+from app.services.agents.routines import describe_schedule
 
 router = APIRouter(prefix="/routine-runs", tags=["routines"])
 

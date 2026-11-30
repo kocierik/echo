@@ -1,4 +1,4 @@
-"""Routines: every minute, run the ones that are due (services/routines.py).
+"""Routines: every minute, run the ones that are due (services/agents/routines.py).
 
 A due routine is claimed and moved to its next run in one short transaction (FOR UPDATE
 SKIP LOCKED), so two workers never run it twice and a long run holds no lock. It then
@@ -7,7 +7,7 @@ confirmation, web search; no routine tools.
 
 Each run is recorded as a RoutineRun, never in the user's thread. An `always` routine
 reports its answer; `only_if` and `only_new` ask the agent for a JSON result
-(services/routine_results.py) and stay quiet ("nothing") when there is nothing to say or,
+(services/agents/routine_results.py) and stay quiet ("nothing") when there is nothing to say or,
 for `only_new`, nothing this routine has not reported before. An answer that cannot be
 read is converted once by the model, else reported as it is: when in doubt, report.
 After a run that reports or fails the phone is told to check (a "voice_update" device
@@ -36,11 +36,7 @@ from app.models.conversation import Conversation
 from app.models.routine import Routine
 from app.models.segment import Segment
 from app.models.transcription import Transcription
-from app.services.device_commands import push_device_command
-from app.services.language import detect_language
-from app.services.llm_base import LLMMessage
-from app.services.llm_openai import get_llm_query_service
-from app.services.routine_results import (
+from app.services.agents.routine_results import (
     CONVERT_PROMPT,
     compose_text,
     framed_request,
@@ -48,9 +44,13 @@ from app.services.routine_results import (
     item_key,
     parse_result,
 )
-from app.services.routine_runs import delete_old_runs, record_run, seen_items, seen_keys
-from app.services.routines import AFTER_CONVERSATION, next_run
-from app.services.usage import owned_by
+from app.services.agents.routine_runs import delete_old_runs, record_run, seen_items, seen_keys
+from app.services.agents.routines import AFTER_CONVERSATION, next_run
+from app.services.ai.language import detect_language
+from app.services.ai.llm_base import LLMMessage
+from app.services.ai.llm_openai import get_llm_query_service
+from app.services.ai.usage import owned_by
+from app.services.device.device_commands import push_device_command
 from app.workers.lifecycle import sleep_or_shutdown
 
 logger = logging.getLogger(__name__)

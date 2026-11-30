@@ -319,7 +319,15 @@ echo/
 │   │   ├── core/         # config, auth, database, logging, circuit breaker, timezone
 │   │   ├── models/       # SQLAlchemy models
 │   │   ├── routers/      # HTTP API
-│   │   ├── services/     # STT/LLM/embeddings, analysis, memory retrieval, language
+│   │   ├── services/     # by area:
+│   │   │   ├── transcription/  # audio to text: speech check, STT services, re-reading, diarization
+│   │   │   ├── voices/         # who is speaking: fingerprints, known voices
+│   │   │   ├── memory/         # analysis, conversations, people, facts, documents, Saved, retrieval
+│   │   │   ├── ai/             # LLM, embeddings, spoken voices, web search, usage and cost
+│   │   │   ├── agents/         # assistants and routines
+│   │   │   ├── device/         # the wearable: commands, firmware, photos
+│   │   │   ├── phone/          # notifications, location, Health, WhatsApp
+│   │   │   └── accounts/       # passwords, Google, plans, example data, deletion
 │   │   ├── actions/      # Composio provider, tool policy, agent, confirmations, audit, voice
 │   │   └── workers/      # Worker entry, voice requests, reanalysis, summaries, digest, retention
 │   ├── alembic/          # Migrations

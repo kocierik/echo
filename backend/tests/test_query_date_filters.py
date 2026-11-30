@@ -2,8 +2,8 @@
 
 from datetime import datetime, timezone
 
-from app.services import memory_answers as query
-from app.services.temporal import DateRange
+from app.services.memory import memory_answers as query
+from app.services.memory.temporal import DateRange
 
 START = datetime(2026, 10, 1, tzinfo=timezone.utc)
 END = datetime(2026, 10, 13, 23, 59, tzinfo=timezone.utc)

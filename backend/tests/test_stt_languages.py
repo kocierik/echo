@@ -9,10 +9,10 @@ import httpx
 import pytest
 
 from app.core.config import settings
-from app.services import stt_openai
-from app.services.stt_deepgram import DeepgramSTTService
-from app.services.stt_openai import OpenAISTTService
-from app.services.transcription_enhancer import STTContext
+from app.services.transcription import stt_openai
+from app.services.transcription.stt_deepgram import DeepgramSTTService
+from app.services.transcription.stt_openai import OpenAISTTService
+from app.services.transcription.transcription_enhancer import STTContext
 from app.workers import stt as stt_worker
 from tests.test_voice_requests import _SttLoopRedis
 

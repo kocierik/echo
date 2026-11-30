@@ -10,7 +10,7 @@
  * carry half.
  *
  * The segment starts with MAGIC, then each 20 ms frame as one byte of length and its
- * packet. The server tells it from ADPCM by MAGIC (backend/app/services/segment_audio.py);
+ * packet. The server tells it from ADPCM by MAGIC (backend/app/services/transcription/segment_audio.py);
  * the app forwards the bytes as they are.
  */
 namespace OpusSegment {

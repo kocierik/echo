@@ -1,4 +1,4 @@
-"""Documents waiting to be read and indexed (services/documents.py), one at a time.
+"""Documents waiting to be read and indexed (services/memory/documents.py), one at a time.
 
 A document is claimed in a short transaction (FOR UPDATE SKIP LOCKED, then claimed_at),
 so no lock is held while its text is read (in a thread) or embedded: a delete never waits
@@ -15,8 +15,8 @@ from sqlalchemy import delete, or_, select
 
 from app.core.database import async_session
 from app.models.document import Document, DocumentChunk
-from app.services.documents import DocumentError, extract_text, passages, searchable
-from app.services.usage import usage_owner
+from app.services.ai.usage import usage_owner
+from app.services.memory.documents import DocumentError, extract_text, passages, searchable
 from app.workers.lifecycle import sleep_or_shutdown
 
 logger = logging.getLogger(__name__)
@@ -125,7 +125,7 @@ async def _index_one(session_factory, embeddings, document_id: uuid.UUID) -> Non
 async def index_waiting_documents(*, session_factory=async_session, embeddings=None) -> int:
     """Read and index up to BATCH waiting documents, one by one; returns how many."""
     if embeddings is None:
-        from app.services.embedding_openai import get_embedding_service
+        from app.services.ai.embedding_openai import get_embedding_service
 
         embeddings = get_embedding_service()
     handled = 0

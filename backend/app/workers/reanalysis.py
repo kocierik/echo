@@ -18,9 +18,9 @@ from datetime import datetime
 import redis.asyncio as redis
 
 from app.core.database import async_session
-from app.services.conversation_reanalysis import reanalyse_conversation
-from app.services.embedding_openai import get_embedding_service
-from app.services.llm_openai import get_llm_analysis_service
+from app.services.ai.embedding_openai import get_embedding_service
+from app.services.ai.llm_openai import get_llm_analysis_service
+from app.services.memory.conversation_reanalysis import reanalyse_conversation
 from app.workers.dead_letter import push_reanalysis_to_dead_letter
 from app.workers.queue import done, take
 

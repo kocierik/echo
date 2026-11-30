@@ -3,8 +3,8 @@
 import asyncio
 
 from app.actions.phone_provider import record_phone_result
-from app.services import phone_location
-from app.services.device_commands import take_device_commands
+from app.services.device.device_commands import take_device_commands
+from app.services.phone import phone_location
 from tests.conftest import TEST_USER_ID
 from tests.test_phone_actions import WaitingRedis
 

@@ -18,7 +18,7 @@ from sqlalchemy import func, select
 
 from app.core.database import async_session
 from app.models.segment import Segment
-from app.services.plans import month_start, speech_seconds, user_plan
+from app.services.accounts.plans import month_start, speech_seconds, user_plan
 from app.workers.lifecycle import sleep_or_shutdown
 from app.workers.stt import DEFERRED_STT_QUEUE
 

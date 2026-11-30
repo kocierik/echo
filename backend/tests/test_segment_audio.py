@@ -5,8 +5,13 @@ import struct
 
 import pytest
 
-from app.services.adpcm_decoder import decode_adpcm
-from app.services.segment_audio import FRAME_SAMPLES, MAGIC, decode_segment, segment_to_wav
+from app.services.transcription.adpcm_decoder import decode_adpcm
+from app.services.transcription.segment_audio import (
+    FRAME_SAMPLES,
+    MAGIC,
+    decode_segment,
+    segment_to_wav,
+)
 
 opuslib = pytest.importorskip("opuslib")
 

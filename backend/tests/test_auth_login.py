@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.core import auth
 from app.models.api_key import ApiKey
 from app.routers.auth import MAX_PHONES
-from app.services.passwords import create_user
+from app.services.accounts.passwords import create_user
 from tests.conftest import TEST_USER_ID
 
 EMAIL = "erik@example.com"

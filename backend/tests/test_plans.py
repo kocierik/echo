@@ -10,7 +10,7 @@ from app.core.config import settings
 from app.models.llm_usage import LlmUsage
 from app.models.segment import Segment
 from app.models.user import User
-from app.services import plans
+from app.services.accounts import plans
 from tests.conftest import TEST_USER_ID
 
 TODAY = date(2026, 10, 24)

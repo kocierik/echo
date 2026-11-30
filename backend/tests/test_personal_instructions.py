@@ -7,8 +7,8 @@ from unittest.mock import patch
 from sqlalchemy import text
 
 from app.actions.agent import NO_APPS, run_action_agent
-from app.services.memory_answers import rag_system_prompt
-from app.services.personal import MAX_INSTRUCTIONS, personal_context
+from app.services.memory.memory_answers import rag_system_prompt
+from app.services.memory.personal import MAX_INSTRUCTIONS, personal_context
 from app.workers import voice_requests as vr
 from tests.conftest import TEST_USER_ID
 from tests.mocks import MockEmbeddingService, MockLLMService
@@ -119,10 +119,10 @@ async def test_the_agent_follows_them(db_session):
 def test_photo_answers_follow_them_but_not_the_memory_description():
     from types import SimpleNamespace
 
-    from app.services.photos import _vision_messages
+    from app.services.device.photos import _vision_messages
 
     photo = SimpleNamespace(question="cosa c'è scritto?", user_id=TEST_USER_ID, place=None)
-    with patch("app.services.photos.message_language", lambda photo: "it"):
+    with patch("app.services.device.photos.message_language", lambda photo: "it"):
         system = _vision_messages(photo, b"jpeg", personal=INSTRUCTIONS)[0].content
 
     assert system.endswith(f"For the answer only:\n{INSTRUCTIONS}")

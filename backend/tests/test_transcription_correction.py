@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.main import app
 from app.models import Conversation, Segment, Transcription, TranscriptionEdit
-from app.services.transcription_editor import edit_transcription
+from app.services.transcription.transcription_editor import edit_transcription
 from tests.conftest import TEST_USER_ID
 
 

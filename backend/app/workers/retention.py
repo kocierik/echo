@@ -50,7 +50,7 @@ def _build_retention_query(now: datetime):
                     Segment.recorded_at < completed_cutoff,
                 ),
                 # Deferred speech (past the plan's budget) keeps its audio until it is
-                # transcribed: it is late, never lost (services/plans.py)
+                # transcribed: it is late, never lost (services/accounts/plans.py)
                 and_(
                     Segment.transcription_status != "completed",
                     Segment.transcription_status != "deferred",

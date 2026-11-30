@@ -10,9 +10,9 @@ from sqlalchemy.orm import selectinload
 from app.models.conversation import Conversation
 from app.models.segment import Segment
 from app.models.transcription import Transcription
-from app.services.retranscription import GAP_SECONDS, split_words
-from app.services.stt_base import STTResult, Word
-from app.services.stt_deepgram import DeepgramSTTService
+from app.services.transcription.retranscription import GAP_SECONDS, split_words
+from app.services.transcription.stt_base import STTResult, Word
+from app.services.transcription.stt_deepgram import DeepgramSTTService
 from app.workers import summaries
 from tests.conftest import TEST_USER_ID, test_session
 
@@ -222,7 +222,7 @@ async def test_several_voices_in_a_segment_are_its_turns(
 ):
     """Me and a stranger in the first segment, a third voice alone in the second."""
     from app.models.voice_profile import VoiceProfile
-    from app.services import retranscription
+    from app.services.transcription import retranscription
 
     conversation_id = await _conversation(tmp_path, ["[You] Ciao come.", "[Others] Io pure."])
     async with test_session() as db:
@@ -285,7 +285,7 @@ async def test_only_the_closest_voice_is_the_user(tmp_path, monkeypatch):
     import math
 
     from app.models.voice_profile import VoiceProfile
-    from app.services import retranscription
+    from app.services.transcription import retranscription
 
     conversation_id = await _conversation(tmp_path, ["[You] Ciao.", "[You] Ciao a te."])
     async with test_session() as db:
@@ -328,7 +328,7 @@ async def test_a_segment_with_several_voices_is_split_as_soon_as_it_is_transcrib
     """Live, before the conversation closes: me, then two voices nobody named. They are
     told apart, but not numbered: "Person 2" needs the whole conversation."""
     from app.models.voice_profile import VoiceProfile
-    from app.services import retranscription
+    from app.services.transcription import retranscription
 
     async with test_session() as db:
         me = VoiceProfile(user_id=TEST_USER_ID, name="You", is_self=True,
@@ -366,7 +366,7 @@ async def test_a_segment_with_several_voices_is_split_as_soon_as_it_is_transcrib
 async def test_pyannote_says_who_spoke_when_deepgram_heard_one_voice(tmp_path, monkeypatch):
     """Deepgram gave every word to one speaker; pyannoteAI's turns split the first segment
     between two voices, which become its turns."""
-    from app.services import retranscription
+    from app.services.transcription import retranscription
 
     conversation_id = await _conversation(tmp_path, ["[You] Ciao come.", "[Others] Io pure."])
     voices = iter([_axis(0), _axis(1)])

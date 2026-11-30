@@ -3,8 +3,8 @@
 import hashlib
 import struct
 
-from app.services.embedding_base import EmbeddingService
-from app.services.llm_base import LLMMessage, LLMResponse, LLMService
+from app.services.ai.embedding_base import EmbeddingService
+from app.services.ai.llm_base import LLMMessage, LLMResponse, LLMService
 
 
 class MockEmbeddingService(EmbeddingService):

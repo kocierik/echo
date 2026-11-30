@@ -85,7 +85,7 @@ cd firmware && pio test -e native
 
 Every paid model call is counted per user and day in `llm_usage` (tokens for the language
 and embedding models, seconds of audio for transcription), owned by the key's user during a
-request and by the row's user in each worker job (`app/services/usage.py`).
+request and by the row's user in each worker job (`app/services/ai/usage.py`).
 
 ```bash
 make usage            # the last 7 days; make usage DAYS=30
@@ -228,10 +228,11 @@ python -m app.workers.main   # in another terminal
 
 ## Providers
 
-STT, LLM and embeddings sit behind interfaces in `backend/app/services/` (`STTService`,
-`LLMService`, `EmbeddingService`; [ADR 0004](adr/0004-provider-abstraction-layer.md)). To add one,
-implement the interface in `app/services/{service}_{provider}.py`, select it in the factory
-(`get_stt_service()` and the like) and add its settings to `app/core/config.py`.
+STT, LLM and embeddings sit behind interfaces (`STTService` in `app/services/transcription/`,
+`LLMService` and `EmbeddingService` in `app/services/ai/`;
+[ADR 0004](adr/0004-provider-abstraction-layer.md)). To add one, implement the interface next to
+the others (`stt_<provider>.py`, `llm_<provider>.py`), select it in the factory
+(`get_stt_service()` in `stt_base.py`, and the like) and add its settings to `app/core/config.py`.
 
 STT options:
 

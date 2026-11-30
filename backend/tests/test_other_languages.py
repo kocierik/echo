@@ -6,8 +6,8 @@ import uuid
 import pytest
 
 from app.core.config import settings
-from app.services.language import account_languages
-from app.services.passwords import create_user
+from app.services.accounts.passwords import create_user
+from app.services.ai.language import account_languages
 
 PASSWORD = "correct horse battery"
 

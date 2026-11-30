@@ -7,7 +7,7 @@ import pytest
 from app.main import app
 from app.models.user import User
 from app.routers import assistants as assistants_router
-from app.services import assistant_builder
+from app.services.agents import assistant_builder
 from tests.conftest import TEST_USER_ID, test_session
 
 

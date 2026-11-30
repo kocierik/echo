@@ -1,7 +1,7 @@
 """Photos worker: vision answers for uploaded photos, and requests the wearable never answered.
 
 `PUT /photos/{id}/image` pushes the photo id onto `queue:photos`; each one is analysed
-(app/services/photos.py) with retries, each attempt in its own DB session. A photo the
+(app/services/device/photos.py) with retries, each attempt in its own DB session. A photo the
 model keeps failing on is reported in the chat. Requests still waiting for the wearable
 after PHOTO_REQUEST_TIMEOUT_S fail, and the user is told.
 """
@@ -18,14 +18,14 @@ from app.actions.saved_tools import SavedContext
 from app.core.database import async_session
 from app.core.logging import new_correlation_id, restore_correlation_for
 from app.models.photo import Photo
-from app.services.device_commands import tell_phone_to_check
-from app.services.embedding_openai import get_embedding_service
-from app.services.llm_openai import (
+from app.services.ai.embedding_openai import get_embedding_service
+from app.services.ai.llm_openai import (
     get_llm_analysis_service,
     get_llm_query_service,
     get_llm_vision_service,
 )
-from app.services.photos import (
+from app.services.device.device_commands import tell_phone_to_check
+from app.services.device.photos import (
     PHOTO_QUEUE,
     analyse_photo,
     expire_photo_requests,

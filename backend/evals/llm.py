@@ -24,13 +24,13 @@ from app.actions.availability import route_request
 from app.actions.routine_tools import ROUTINE_TOOLS
 from app.actions.saved_tools import SAVED_TOOLS
 from app.actions.todo_tools import TODO_TOOLS
-from app.services.about_echo import about_echo
-from app.services.analysis_pipeline import extract_entities
-from app.services.language import clear_language, detect_language
-from app.services.llm_base import LLMMessage
-from app.services.llm_openai import openai_llm
-from app.services.memory_answers import rag_system_prompt
-from app.services.web_search import OpenAIWebSearch
+from app.services.ai.language import clear_language, detect_language
+from app.services.ai.llm_base import LLMMessage
+from app.services.ai.llm_openai import openai_llm
+from app.services.ai.web_search import OpenAIWebSearch
+from app.services.memory.about_echo import about_echo
+from app.services.memory.analysis_pipeline import extract_entities
+from app.services.memory.memory_answers import rag_system_prompt
 from evals.scoring import Extracted, normalize_words, score_extraction
 
 CASES = Path(__file__).parent / "cases"

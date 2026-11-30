@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from app.services.temporal import extract_date_range
+from app.services.memory.temporal import extract_date_range
 
 # Fixed "now" for deterministic tests: Wednesday 2026-07-22 10:00 UTC
 NOW = datetime(2026, 7, 22, 10, 0, 0, tzinfo=timezone.utc)

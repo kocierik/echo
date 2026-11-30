@@ -13,7 +13,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 from app.core.config import settings
 from app.core.database import async_session, get_db
 from app.models.api_key import ApiKey
-from app.services.usage import usage_owner
+from app.services.ai.usage import usage_owner
 
 logger = logging.getLogger(__name__)
 
@@ -200,7 +200,7 @@ async def _key_for(request: Request, api_key: str, db: AsyncSession, scopes: set
         )
 
     await _mark_used(db, api_key_record)
-    # The model calls of this request are counted for the key's user (services/usage.py)
+    # The model calls of this request are counted for the key's user (services/ai/usage.py)
     usage_owner.set(api_key_record.user_id)
     # Rate limits are per account, not per key (core/rate_limit.py)
     request.state.rate_limit_owner = str(api_key_record.user_id)

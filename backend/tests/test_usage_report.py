@@ -7,9 +7,9 @@ import pytest
 
 from app.models.action_log import ActionLog
 from app.models.llm_usage import LlmUsage
-from app.services import usage_report
-from app.services.usage_report import summarize
-from app.services.usage_report import usage_report as report
+from app.services.ai import usage_report
+from app.services.ai.usage_report import summarize
+from app.services.ai.usage_report import usage_report as report
 from tests.conftest import TEST_USER_ID
 
 PRICES = {

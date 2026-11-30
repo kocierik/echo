@@ -1,5 +1,5 @@
 """Profile → Example data: on fills Echo with a few days of example conversations, facts,
-saved things and places; off deletes them, and only them (services/demo_data.py)."""
+saved things and places; off deletes them, and only them (services/accounts/demo_data.py)."""
 
 import logging
 import uuid
@@ -12,8 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import get_current_user_id
 from app.core.database import async_session, get_db
 from app.core.timezone import to_user_local_date
-from app.services import demo_data
-from app.services.weekly_digest import week_start_of
+from app.services.accounts import demo_data
+from app.services.memory.weekly_digest import week_start_of
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ async def read_demo(
 
 def embeddings():
     """For the saved things' search (replaced in the tests)."""
-    from app.services.embedding_openai import get_embedding_service
+    from app.services.ai.embedding_openai import get_embedding_service
 
     return get_embedding_service()
 
@@ -66,8 +66,8 @@ async def set_demo(
 async def _rewrite_summaries(user_id: uuid.UUID, removed: demo_data.Removed) -> None:
     """The day and week summaries deleted with the examples, written again from what is
     left (nothing, for a day with no conversations of the user's own)."""
-    from app.services.llm_openai import get_llm_analysis_service
-    from app.services.weekly_digest import generate_weekly_digest
+    from app.services.ai.llm_openai import get_llm_analysis_service
+    from app.services.memory.weekly_digest import generate_weekly_digest
     from app.workers.digest import generate_digest_for_date
 
     today = to_user_local_date(demo_data._now())

@@ -9,8 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Segment, Transcription, VoiceProfile
-from app.services import voice_profiles as voices
-from app.services.voice_embedding import cosine, normalize
+from app.services.voices import voice_profiles as voices
+from app.services.voices.voice_embedding import cosine, normalize
 from tests.conftest import TEST_USER_ID
 from tests.factories import make_conversation, make_entity
 
@@ -143,7 +143,7 @@ def test_a_voice_between_two_profiles_is_neither():
 def test_a_fingerprint_is_taken_where_someone_speaks():
     from array import array
 
-    from app.services.voice_embedding import loudest_frames
+    from app.services.voices.voice_embedding import loudest_frames
 
     quiet, loud = array("h", [10] * 320).tobytes(), array("h", [8000] * 320).tobytes()
     pcm = quiet * 6 + loud * 4

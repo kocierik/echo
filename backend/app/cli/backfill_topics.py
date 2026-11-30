@@ -6,8 +6,8 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 
-from app.services.llm_base import LLMMessage
-from app.services.topics import normalize_topics
+from app.services.ai.llm_base import LLMMessage
+from app.services.memory.topics import normalize_topics
 from app.workers.retry import retry_with_backoff
 
 logger = logging.getLogger(__name__)
@@ -45,7 +45,7 @@ async def backfill_topics(
 
         session_factory = async_session
     if llm_service is None:
-        from app.services.llm_openai import get_llm_analysis_service
+        from app.services.ai.llm_openai import get_llm_analysis_service
 
         llm_service = get_llm_analysis_service()
 

@@ -1,4 +1,4 @@
-"""Spoken answers in Echo's natural voices (services/speech.py): the plans with
+"""Spoken answers in Echo's natural voices (services/ai/speech.py): the plans with
 `premium_voice` only; the phone reads with its own voice otherwise."""
 
 import uuid
@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import get_current_user_id
 from app.core.database import get_db
 from app.core.rate_limit import limiter
-from app.services import speech
-from app.services.plans import user_plan
+from app.services.accounts.plans import user_plan
+from app.services.ai import speech
 
 router = APIRouter(prefix="/speech", tags=["speech"])
 

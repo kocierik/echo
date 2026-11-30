@@ -6,8 +6,8 @@ from unittest.mock import patch
 import pytest
 
 from app.actions.phone_provider import set_phone_apps
-from app.services.about_echo import about_echo
-from app.services.memory_answers import _NO_RESULTS, rag_system_prompt
+from app.services.memory.about_echo import about_echo
+from app.services.memory.memory_answers import _NO_RESULTS, rag_system_prompt
 from app.workers import voice_requests as vr
 from tests.conftest import TEST_USER_ID
 from tests.mocks import MockEmbeddingService, MockLLMService
@@ -150,7 +150,7 @@ async def test_voice_falls_back_to_the_fixed_text_when_the_model_fails(monkeypat
 
 
 def test_a_clear_question_language_is_spelled_out():
-    from app.services.language import clear_language
+    from app.services.ai.language import clear_language
 
     assert clear_language("When does Ada want to launch Atlas?") == "en"
     assert clear_language("Quando vuole lanciare Atlas Ada?") == "it"

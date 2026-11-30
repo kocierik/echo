@@ -25,6 +25,8 @@ import '../widgets/echo_large_title.dart';
 import '../widgets/routine_run_sheet.dart';
 import '../widgets/tip_card.dart';
 import '../widgets/today_sections.dart';
+import '../widgets/today_start_panel.dart';
+import '../widgets/your_day_panel.dart';
 import '../widgets/today_top_card.dart';
 import '../utils/formatting.dart';
 import '../services/memory/memories_controller.dart';
