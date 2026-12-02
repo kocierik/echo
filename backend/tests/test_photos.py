@@ -831,7 +831,7 @@ class _Replies:
 
 
 @pytest.mark.asyncio
-async def test_a_photo_upside_down_is_turned_upright_and_looked_at_again(
+async def test_a_photo_upside_down_is_turned_upright_before_it_is_looked_at(
     client, auth_headers, db_session
 ):
     import io
@@ -842,9 +842,8 @@ async def test_a_photo_upside_down_is_turned_upright_and_looked_at_again(
     photo = await _request(client, auth_headers, question="Cosa ho davanti?")
     await _upload(client, auth_headers, photo["id"], data=_two_pixels())
     llm = _Replies(
-        {"answer": "Non si capisce.", "description": "Capovolta.", "upright": 180},
-        {"answer": "Una porta.", "description": "Una porta bianca.", "title": "Porta",
-         "upright": 180},  # asked again it never turns twice
+        {"upright": "C"},  # the copy turned 180 degrees stands upright
+        {"answer": "Una porta.", "description": "Una porta bianca.", "title": "Porta"},
     )
 
     assert await photo_service.analyse_photo(
@@ -852,6 +851,8 @@ async def test_a_photo_upside_down_is_turned_upright_and_looked_at_again(
     ) is True
 
     assert len(llm.calls) == 2
+    sheet = Image.open(io.BytesIO(llm.calls[0][-1].images[0]))
+    assert sheet.width == sheet.height  # four copies on one sheet, not the photo itself
     stored = (await db_session.execute(
         select(Photo).options(undefer(Photo.image))
         .where(Photo.id == uuid.UUID(photo["id"])).execution_options(populate_existing=True)
@@ -861,6 +862,18 @@ async def test_a_photo_upside_down_is_turned_upright_and_looked_at_again(
     assert turned.getpixel((0, 0)) < 60 and turned.getpixel((1, 0)) > 200  # black left now
     assert stored.answer == "Una porta." and stored.size_bytes == len(stored.image)
     assert (await _last_voice_message(db_session))["content"] == "Una porta."
+
+
+@pytest.mark.asyncio
+async def test_a_failed_or_unclear_orientation_check_keeps_the_photo():
+    class Failing:
+        async def complete_json(self, messages, temperature=0.1):
+            raise RuntimeError("down")
+
+    assert await photo_service.upright_degrees(Failing(), _two_pixels()) == 0
+    assert await photo_service.upright_degrees(_Replies({"upright": "E"}), _two_pixels()) == 0
+    assert await photo_service.upright_degrees(_Replies({"upright": "b"}), _two_pixels()) == 90
+    assert await photo_service.upright_degrees(_Replies(), b"not a jpeg") == 0  # never asked
 
 
 def test_nothing_to_turn_leaves_the_photo_as_it_is():

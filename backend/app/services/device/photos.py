@@ -18,7 +18,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, timezone
 
-from PIL import Image, ImageStat
+from PIL import Image, ImageDraw, ImageStat
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
@@ -85,7 +85,7 @@ TEXTS = {
 VISION_PROMPT = """You look at a photo just taken by the user's wearable camera: it \
 shows what the user is looking at. Reply with ONLY a JSON object: \
 {{"answer": "...", "description": "...", "title": "...", "contact": null, "when": null, \
-"upright": 0, "search": null}}
+"search": null}}
 - answer: when the user asked something, do exactly what they asked, from the photo, \
 briefly, in the language of the question: asked to explain it, explain what it means; to \
 translate it, translate its text; to read it, read the text; asked a price, a name or a \
@@ -108,9 +108,6 @@ In {language}.
 - when: only when the photo shows a date or time worth a reminder (a notice, a ticket, an \
 appointment card, a deadline), that moment as an ISO local datetime \
 ("2026-10-23T09:00"; a day without a time at 09:00); otherwise null.
-- upright: how many degrees clockwise the photo must turn for the scene to stand \
-upright (0, 90, 180 or 270), judged by the floor, the sky, people and text; 0 when it \
-already stands upright or you cannot tell.
 - search: only when the user asks to explain, identify or know more about one particular \
 thing the web would know (a statue, a monument, a building, an artwork, a plant or animal \
 species, a product, a book), a short web search to find out what it is: what you see, any \
@@ -297,6 +294,54 @@ def turned_upright(jpeg: bytes, degrees) -> bytes | None:
     except Exception:
         logger.warning("Could not turn a photo upright; kept as it is", exc_info=True)
         return None
+
+
+# The model picks the upright copy among four far better than it names an angle: on five
+# pendant photos 5/5 against 3/5, and asked for an angle it turned sideways ones the wrong way
+UPRIGHT_PROMPT = """The image shows the same photo four times, turned differently, \
+labelled A, B, C and D. Reply with ONLY a JSON object: {"upright": "A"}: the copy where \
+the scene stands the right way up (floor at the bottom, ceiling and lights at the top, \
+people head up, text readable)."""
+_COPIES = {"A": 0, "B": 90, "C": 180, "D": 270}
+
+
+def four_turns(jpeg: bytes) -> bytes | None:
+    """The photo turned 0, 90, 180 and 270 degrees clockwise, labelled A to D on one
+    sheet, or None when it cannot be read."""
+    try:
+        image = Image.open(io.BytesIO(jpeg)).convert("RGB")
+        image.thumbnail((480, 480))
+        side = max(image.size)
+        sheet = Image.new("RGB", (side * 2, side * 2), "white")
+        draw = ImageDraw.Draw(sheet)
+        for i, (label, degrees) in enumerate(_COPIES.items()):
+            copy = image.transpose(_TURNS[degrees]) if degrees else image
+            x, y = (i % 2) * side, (i // 2) * side
+            sheet.paste(copy, (x + (side - copy.width) // 2, y + (side - copy.height) // 2))
+            draw.rectangle([x, y, x + 40, y + 40], fill="black")
+            draw.text((x + 14, y + 12), label, fill="white")
+        out = io.BytesIO()
+        sheet.save(out, "JPEG", quality=85)
+        return out.getvalue()
+    except Exception:
+        return None
+
+
+async def upright_degrees(llm: LLMService, jpeg: bytes) -> int:
+    """How many degrees clockwise the photo must turn to stand upright; 0 when the model
+    cannot tell or the check fails, so a photo is never lost to it."""
+    sheet = four_turns(jpeg)
+    if sheet is None:
+        return 0
+    try:
+        reply = await llm.complete_json([
+            LLMMessage(role="system", content=UPRIGHT_PROMPT),
+            LLMMessage(role="user", content="Which copy stands upright?", images=[sheet]),
+        ], temperature=0.2)
+    except Exception:
+        logger.warning("Could not tell which way up a photo is; kept as it is", exc_info=True)
+        return 0
+    return _COPIES.get(str(reply.get("upright") or "").strip().upper(), 0)
 
 
 def store_image(photo: Photo, image: bytes, captured_at: datetime) -> None:
@@ -567,17 +612,14 @@ async def analyse_photo(
         return False
 
     personal = await personal_context(db, photo.user_id)
+    # Upside down or sideways the model misses what is there: turned first, then looked at
+    upright = turned_upright(image, await upright_degrees(llm, image))
+    if upright is not None:
+        image = photo.image = upright
+        photo.size_bytes = len(upright)
     reply = await llm.complete_json(
         _vision_messages(photo, image, personal), temperature=0.2
     )
-    upright = turned_upright(image, reply.get("upright"))
-    if upright is not None:
-        # Upside down or sideways the model misses what is there: it looks again, once
-        image = photo.image = upright
-        photo.size_bytes = len(upright)
-        reply = await llm.complete_json(
-            _vision_messages(photo, image, personal), temperature=0.2
-        )
     answer = str(reply.get("answer") or "").strip()
     description = str(reply.get("description") or "").strip() or answer
     title = str(reply.get("title") or "").strip()[:80]
