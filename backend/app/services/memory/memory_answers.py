@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 from app.services.ai.language import clear_language, detect_language
 from app.services.ai.llm_base import LLMMessage, LLMService
-from app.services.ai.visuals import VISUALS_RULES
+from app.services.ai.visuals import SPOKEN_RULES, VISUALS_RULES
 from app.services.ai.web_search import search_options
 from app.services.memory.temporal import DateRange
 
@@ -86,6 +86,7 @@ def rag_system_prompt(
     can_search: bool = False,
     personal: str = "",
     visuals: bool = False,
+    spoken: bool = False,
 ) -> str:
     """System prompt for memory answers, written in the question's language.
 
@@ -93,7 +94,8 @@ def rag_system_prompt(
     (`clear_language` of the question) is spelled out, since transcripts in another
     language pull the answer towards theirs; `can_search`: the web search tool is offered;
     `personal`: the user's name and own instructions (services/memory/personal.py); `visuals`:
-    typed in Ask, where the app draws charts (services/ai/visuals.py).
+    typed in Ask, where the app draws charts (services/ai/visuals.py); `spoken`: said to
+    the pendant, read aloud by the phone.
     """
     prompt = (
         "You are a personal assistant. The user asks about their own memory: "
@@ -128,6 +130,8 @@ def rag_system_prompt(
         prompt += f"\n\n{personal}"
     if visuals:
         prompt += f"\n\n{VISUALS_RULES}"
+    if spoken:
+        prompt += f"\n\n{SPOKEN_RULES}"
     if language in _LANGUAGE_NAMES:
         name = _LANGUAGE_NAMES[language]
         prompt += f"\n\nThe question is in {name}: answer in {name}."
@@ -196,13 +200,14 @@ async def answer_without_memory(
     search: dict | None = None,
     personal: str = "",
     visuals: bool = False,
+    spoken: bool = False,
 ) -> MemoryAnswer:
     """Nothing in memory: the model answers with the prompt's rules and no context (a
     question about Echo, a general one, a live one with `search`), or says it does not
     know. The fixed text only when the model fails before writing anything."""
     prompt = rag_system_prompt(
         date_range, about, clear_language(question), can_search=search is not None,
-        personal=personal, visuals=visuals,
+        personal=personal, visuals=visuals, spoken=spoken,
     )
     messages = [LLMMessage(role="system", content=prompt)]
     messages.extend(LLMMessage(role=m["role"], content=m["content"]) for m in history)

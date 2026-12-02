@@ -15,6 +15,7 @@ from app.actions.provider import ActionProviderError, ToolResult
 from app.models.action_log import ActionLog
 from app.models.chat_session import ChatSession
 from app.models.segment import Segment
+from app.services.ai.visuals import SPOKEN_RULES
 from app.services.device.device_commands import DEVICE_COMMANDS_KEY
 from app.services.transcription.transcription_enhancer import STTContext
 from app.workers import main as worker_main
@@ -687,6 +688,7 @@ async def test_worker_falls_back_to_memory_without_connected_toolkits(worker):
     assert "actions" not in answer and "timestamp" in answer
     rag_prompt = worker.llm.call_log[-1]
     assert rag_prompt[0].role == "system"
+    assert SPOKEN_RULES in rag_prompt[0].content  # read aloud: short, plain speech
     assert "Marco ha detto di chiamarlo domani." in rag_prompt[-1].content
 
 
@@ -716,6 +718,7 @@ async def test_worker_memory_fallback_without_results(worker):
     answer = _voice_session(worker).messages[-1]
     assert answer["content"] == "Risposta dalla memoria"
     assert "About Echo" in worker.llm.call_log[-1][0].content
+    assert SPOKEN_RULES in worker.llm.call_log[-1][0].content
 
 
 @pytest.mark.asyncio
@@ -1459,3 +1462,12 @@ async def test_a_voice_request_runs_inside_a_tracked_run(worker, monkeypatch):
 
     assert [(run.source, run.user_id) for run in seen] == [("voice", USER_ID)]
     assert current_run() is None or current_run() is not seen[0]
+
+
+def test_only_a_spoken_answer_is_asked_to_be_short():
+    from app.actions.agent import _system_prompt
+    from app.services.memory.memory_answers import rag_system_prompt
+
+    assert SPOKEN_RULES in _system_prompt(spoken=True)
+    assert SPOKEN_RULES not in _system_prompt(visuals=True)
+    assert SPOKEN_RULES not in rag_system_prompt(None, visuals=True)

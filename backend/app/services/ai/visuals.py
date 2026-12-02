@@ -6,6 +6,15 @@ mobile/lib/widgets/echo_chart.dart; a block it cannot read is left out.
 
 CHART_FENCE = "echo-chart"
 
+# A request said to the pendant: the phone reads the answer aloud, so it is short, and a long
+# answer was also slow (490 tokens took 9 s to write, then the voice was made of all of it)
+SPOKEN_RULES = (
+    "This answer is read aloud by the phone, to someone who is busy: at most three short "
+    "sentences, the useful part first. Plain speech only: no lists, headings, markdown, "
+    "links or web addresses; name a source by its site's name."
+)
+
+
 VISUALS_RULES = f"""- Charts: add one on your own, without being asked, whenever the answer is \
 about numbers across days, weeks or months, or across categories, and at least 4 of them \
 come from the context or a tool result (sleep this week, spending by category, km per \

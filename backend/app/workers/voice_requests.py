@@ -149,12 +149,13 @@ async def _memory_answer(
     personal = await personal_context(db, user_id)
     if not memory.context:
         result = await answer_without_memory(
-            llm, command, history, date_range, about, search=search, personal=personal
+            llm, command, history, date_range, about, search=search, personal=personal,
+            spoken=True,
         )
         return result.text
     prompt = rag_system_prompt(
         date_range, about, clear_language(command), can_search=search is not None,
-        personal=personal,
+        personal=personal, spoken=True,
     )
     messages = [LLMMessage(role="system", content=prompt)]
     messages.extend(LLMMessage(role=m["role"], content=m["content"]) for m in history)
