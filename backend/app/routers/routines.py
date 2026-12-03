@@ -1,7 +1,7 @@
-"""Routines API: the user's routines, to see, pause, resume and remove.
+"""Routines API: the user's routines, to make, see, change, pause, resume and remove.
 
-They are created by asking Echo (the action agent's routine tools), or added from the
-catalog of ready-made ones (services/agents/routine_catalog.py).
+They are made in the app (what, when, how it tells you), by asking Echo (the action
+agent's routine tools), or added from the catalog (services/agents/routine_catalog.py).
 """
 
 import uuid
@@ -18,6 +18,7 @@ from app.models.assistant import Assistant
 from app.models.routine import Routine
 from app.models.user import User
 from app.services.agents.routine_catalog import BY_KEY, CATALOG, DEFAULT_LANGUAGE
+from app.services.agents.routine_results import MODES
 from app.services.agents.routines import (
     add_routine,
     describe_schedule,
@@ -72,8 +73,17 @@ class CatalogAdd(BaseModel):
     time: str | None = None
 
 
+class RoutineCreate(BaseModel):
+    instruction: str
+    # {"kind": daily|weekdays|weekly|monthly|after_conversation, "time": "HH:MM", ...}
+    schedule: dict
+    mode: str = "always"
+
+
 class RoutineUpdate(BaseModel):
-    active: bool
+    active: bool | None = None
+    schedule: dict | None = None
+    mode: str | None = None
 
 
 def _out(routine: Routine, assistant: Assistant | None = None) -> RoutineOut:
@@ -127,6 +137,24 @@ async def list_routines(
     return [_out(routine, assistants.get(routine.assistant_id)) for routine in routines]
 
 
+@router.post("", response_model=RoutineOut, status_code=201)
+async def create_routine(
+    body: RoutineCreate,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """A routine made in the app: what Echo does, when, and how it tells you."""
+    try:
+        routine = await add_routine(
+            db, user_id, instruction=body.instruction, schedule=body.schedule,
+            mode=body.mode, source="app",
+        )
+    except ValueError as exc:  # a wrong time or mode, no instruction, the plan's limit
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    await db.commit()
+    return _out(routine)
+
+
 @router.patch("/{routine_id}", response_model=RoutineOut)
 async def update_routine(
     routine_id: uuid.UUID,
@@ -135,12 +163,23 @@ async def update_routine(
     db: AsyncSession = Depends(get_db),
 ):
     routine = await _own(db, user_id, routine_id)
-    if body.active and not routine.active:
+    if body.mode is not None:
+        if body.mode not in MODES:
+            raise HTTPException(status_code=422, detail="mode must be always, only_if or only_new")
+        routine.mode = body.mode
+    resumed = body.active is True and not routine.active
+    if body.schedule is not None:
+        try:
+            routine.schedule = validate_schedule(body.schedule)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if resumed or body.schedule is not None:
         # From now: the days it was paused are not run late
         routine.next_run_at = next_run(
             routine.schedule, routine.timezone, datetime.now(timezone.utc)
         )
-    routine.active = body.active
+    if body.active is not None:
+        routine.active = body.active
     await db.commit()
     return _out(routine, await _assistant_of(db, routine))
 

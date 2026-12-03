@@ -54,6 +54,7 @@ class ApiService extends ApiClient
         NotificationEndpoints,
         RoutineEndpoints,
         RoutineCatalogEndpoints,
+        RoutineEditEndpoints,
         SavedEndpoints,
         PlacesEndpoints,
         PlanEndpoints,

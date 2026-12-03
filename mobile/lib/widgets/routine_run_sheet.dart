@@ -27,8 +27,20 @@ Future<void> showRoutineRunSheet(
     useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (context) =>
-        RoutineRunSheet(run: run, onAskAbout: onAskAbout, openLink: openLink),
+    useSafeArea: true,
+    // Opens at two thirds; dragged up, the result fills the screen
+    builder: (context) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.66,
+      minChildSize: 0.4,
+      maxChildSize: 1,
+      builder: (context, controller) => RoutineRunSheet(
+        run: run,
+        onAskAbout: onAskAbout,
+        openLink: openLink,
+        controller: controller,
+      ),
+    ),
   );
 }
 
@@ -39,12 +51,16 @@ final class RoutineRunSheet extends StatelessWidget {
     required this.run,
     required this.onAskAbout,
     this.openLink,
+    this.controller,
     super.key,
   });
 
   final RoutineRun run;
   final Future<void> Function()? onAskAbout;
   final Future<void> Function(Uri)? openLink;
+
+  /// The draggable sheet's: the list scrolls it up to full screen.
+  final ScrollController? controller;
 
   @override
   Widget build(BuildContext context) {
@@ -62,9 +78,12 @@ final class RoutineRunSheet extends StatelessWidget {
       _ => RoutineRunText(run.text ?? '', style: textTheme.bodyLarge, openLink: openLink),
     };
     return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
+      constraints: BoxConstraints(
+        maxHeight: controller == null ? MediaQuery.sizeOf(context).height * 0.85 : double.infinity,
+      ),
       child: ListView(
-        shrinkWrap: true,
+        controller: controller,
+        shrinkWrap: controller == null,
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
           Text(run.instruction, style: textTheme.titleMedium),

@@ -1,5 +1,5 @@
-"""GET, PATCH and DELETE /api/routines: the user's routines, paused, resumed or removed.
-Routines are created by asking Echo, never here."""
+"""/api/routines: the user's routines, made in the app (or by asking Echo), changed,
+paused, resumed or removed."""
 
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -91,3 +91,49 @@ async def test_the_routines_list_has_each_mode(client, auth_headers):
     response = await client.get("/api/routines", headers=auth_headers)
 
     assert response.json()[0]["mode"] == "only_new"
+
+
+async def test_a_routine_is_made_in_three_choices(client, auth_headers):
+    response = await client.post("/api/routines", headers=auth_headers, json={
+        "instruction": "  Tell me the weather in Milan ",
+        "schedule": {"kind": "weekdays", "time": "7:00"},
+        "mode": "only_if",
+    })
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["instruction"] == "Tell me the weather in Milan"
+    assert body["schedule"] == {"kind": "weekdays", "time": "07:00"}
+    assert body["schedule_text"] == "Weekdays at 07:00"
+    assert body["mode"] == "only_if" and body["active"] is True and body["source"] == "app"
+    listed = await client.get("/api/routines", headers=auth_headers)
+    assert [r["id"] for r in listed.json()] == [body["id"]]
+
+
+async def test_a_routine_that_cannot_be_made_says_why(client, auth_headers):
+    for bad, words in [
+        ({"instruction": " ", "schedule": {"kind": "daily", "time": "07:00"}}, "instruction"),
+        ({"instruction": "x", "schedule": {"kind": "daily", "time": "25:00"}}, "HH:MM"),
+        ({"instruction": "x", "schedule": {"kind": "daily", "time": "07:00"}, "mode": "loud"},
+         "mode"),
+    ]:
+        response = await client.post("/api/routines", headers=auth_headers, json=bad)
+        assert response.status_code == 422
+        assert words in str(response.json()["detail"])
+
+
+async def test_its_time_and_how_it_tells_you_can_change(client, auth_headers):
+    routine = await _routine()
+
+    response = await client.patch(f"/api/routines/{routine.id}", headers=auth_headers, json={
+        "schedule": {"kind": "after_conversation"}, "mode": "only_new",
+    })
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["schedule_text"] == "After each conversation"
+    assert body["mode"] == "only_new" and body["active"] is True
+    bad = await client.patch(
+        f"/api/routines/{routine.id}", headers=auth_headers, json={"mode": "loud"}
+    )
+    assert bad.status_code == 422

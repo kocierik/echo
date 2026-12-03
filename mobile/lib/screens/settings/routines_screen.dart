@@ -1,27 +1,29 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/routine.dart';
-import '../../models/routine_run.dart';
 import '../../services/api/api_exception.dart';
 import '../../services/api/api_service.dart';
 import '../../theme/app_theme.dart';
-import '../../utils/formatting.dart';
 import '../../widgets/panel.dart';
-import '../../widgets/routine_run_sheet.dart';
+import '../../widgets/routine_parts.dart';
+import '../../widgets/tip_card.dart';
 import '../catalog_screen.dart';
-import '../navigation.dart';
+import 'new_routine_screen.dart';
+import 'routine_detail_screen.dart';
 
-/// Profile → Routines: what Echo does on its own, when, and when it speaks. Routines are
-/// created by asking Echo; here they are paused, resumed or deleted, and lead to what
-/// they found: the last result in full, and all of them in Ask → Routines.
+/// Profile → Routines: what Echo does on its own, grouped by when (mornings, after each
+/// conversation, weekly, paused), one short row each. A row opens the routine in full;
+/// New makes one in three choices; the catalog adds a ready-made one.
 class RoutinesScreen extends StatefulWidget {
   const RoutinesScreen({
     this.api,
     this.clock = DateTime.now,
     this.onOpenResults,
     this.onOpenThread,
+    this.preferences,
     super.key,
   });
 
@@ -35,9 +37,14 @@ class RoutinesScreen extends StatefulWidget {
   /// Ask on the thread with Echo (its session id), after "Ask about this".
   final void Function(String sessionId)? onOpenThread;
 
+  /// Where the explanation remembers it was closed; the app's preferences otherwise.
+  final Future<SharedPreferences> Function()? preferences;
+
   @override
   State<RoutinesScreen> createState() => _RoutinesScreenState();
 }
+
+const _explainedKey = 'routines_three_things';
 
 class _RoutinesScreenState extends State<RoutinesScreen> {
   ApiService? _own;
@@ -45,11 +52,13 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
   List<Routine> _routines = const [];
   bool _loading = true;
   String? _error;
+  bool _explained = true;
 
   @override
   void initState() {
     super.initState();
     unawaited(_load());
+    unawaited(_readExplained());
   }
 
   @override
@@ -58,9 +67,25 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
     super.dispose();
   }
 
+  Future<SharedPreferences> _prefs() => (widget.preferences ?? SharedPreferences.getInstance)();
+
+  Future<void> _readExplained() async {
+    try {
+      final seen = (await _prefs()).getBool(TipCard.seenKey(_explainedKey)) ?? false;
+      if (mounted) setState(() => _explained = seen);
+    } catch (_) {}
+  }
+
+  Future<void> _closeExplanation() async {
+    setState(() => _explained = true);
+    try {
+      await (await _prefs()).setBool(TipCard.seenKey(_explainedKey), true);
+    } catch (_) {}
+  }
+
   Future<void> _load() async {
     setState(() {
-      _loading = true;
+      _loading = _routines.isEmpty;
       _error = null;
     });
     try {
@@ -79,104 +104,37 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
     }
   }
 
-  void _replace(Routine routine) {
-    setState(() {
-      _routines = [for (final r in _routines) r.id == routine.id ? routine : r];
-    });
+  Future<void> _open(Routine routine) async {
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => RoutineDetailScreen(
+        routine: routine,
+        api: _api,
+        clock: widget.clock,
+        onOpenResults: widget.onOpenResults,
+        onOpenThread: widget.onOpenThread,
+      ),
+    ));
+    if (mounted) await _load();
   }
 
-  Future<void> _setActive(Routine routine, bool active) async {
-    _replace(routine.copyWith(active: active));
-    try {
-      _replace(await _api.setRoutineActive(routine.id, active));
-    } catch (_) {
-      if (!mounted) return;
-      _replace(routine);
-      _say(active ? 'Could not resume the routine.' : 'Could not pause the routine.');
-    }
-  }
-
-  Future<void> _delete(Routine routine) async {
-    final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Delete this routine?'),
-            content: Text('Echo will stop: "${routine.instruction}".'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Delete'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (!confirmed || !mounted) return;
-    try {
-      await _api.deleteRoutine(routine.id);
-      if (!mounted) return;
-      setState(() => _routines = _routines.where((r) => r.id != routine.id).toList());
-    } catch (_) {
-      if (mounted) _say('Could not delete the routine.');
-    }
-  }
-
-  /// Back to the app's tabs, where Ask is.
-  void _closeToTabs() => popToTabs(context);
-
-  void _openResults(Routine routine) {
-    final open = widget.onOpenResults;
-    if (open == null) return;
-    _closeToTabs();
-    open(routine.id);
-  }
-
-  /// The last result in full: its run, or what the routine kept from before runs.
-  Future<void> _openLast(Routine routine) async {
-    RoutineRun? latest;
-    try {
-      final page = await _api.listRoutineRuns(routineId: routine.id, limit: 1);
-      latest = page.items.isEmpty ? null : page.items.first;
-    } catch (_) {}
+  Future<void> _new() async {
+    final made = await Navigator.of(context).push<Routine>(MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => NewRoutineScreen(api: _api as RoutineEditApi),
+    ));
     if (!mounted) return;
-    final run = latest ??
-        RoutineRun(
-          id: '',
-          routineId: routine.id,
-          instruction: routine.instruction,
-          mode: routine.mode,
-          scheduleText: routine.scheduleText,
-          ranAt: routine.lastRunAt ?? widget.clock(),
-          status: routine.lastStatus ?? 'reported',
-          text: routine.lastAnswer,
-        );
-    final open = widget.onOpenThread;
-    await showRoutineRunSheet(
-      context,
-      run,
-      onAskAbout: latest == null || open == null ? null : () => _askAbout(run, open),
-    );
-  }
-
-  Future<void> _askAbout(RoutineRun run, void Function(String) open) async {
-    try {
-      final thread = await _api.askAboutRoutineRun(run.id);
-      if (!mounted) return;
-      _closeToTabs();
-      open(thread);
-    } catch (_) {
-      if (mounted) _say('Could not open it in Ask.');
+    await _load();
+    if (made != null && mounted) {
+      final fresh = _routines.where((r) => r.id == made.id).firstOrNull ?? made;
+      await _open(fresh);
     }
   }
 
-  void _say(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  Future<void> _browse(AssistantsApi assistants) async {
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => CatalogScreen(routines: _api as RoutineCatalogApi, assistants: assistants),
+    ));
+    if (mounted) await _load();
   }
 
   @override
@@ -184,7 +142,21 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
     final palette = EchoPalette.of(context);
     return Scaffold(
       backgroundColor: palette.background,
-      appBar: AppBar(title: const Text('Routines')),
+      appBar: AppBar(
+        title: const Text('Routines'),
+        actions: [
+          if (_api is RoutineEditApi)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: FilledButton.icon(
+                key: const Key('routines-new'),
+                onPressed: () => unawaited(_new()),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('New'),
+              ),
+            ),
+        ],
+      ),
       body: _body(palette),
     );
   }
@@ -204,184 +176,194 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
       );
     }
     final textTheme = Theme.of(context).textTheme;
-    final note = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      child: Text(
-        'Results arrive as a notification while Echo is running on this phone, '
-        'otherwise when you next open it.',
-        style: textTheme.bodySmall?.copyWith(color: palette.text2),
-      ),
-    );
-    final browse = switch (_api) {
-      final AssistantsApi assistants when _api is RoutineCatalogApi => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: OutlinedButton.icon(
-            key: const Key('routines-browse-catalog'),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Browse ready-made routines'),
-            onPressed: () async {
-              await Navigator.of(context).push<void>(MaterialPageRoute(
-                builder: (_) => CatalogScreen(
-                  routines: _api as RoutineCatalogApi,
-                  assistants: assistants,
-                ),
-              ));
-              if (mounted) await _load();
-            },
-          ),
-        ),
-      _ => null,
-    };
-    if (_routines.isEmpty) {
-      return ListView(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-            child: Text(
-              "No routines yet. Add a ready-made one, or ask Echo to set one up: 'Hey Echo, "
-              "every morning at 7 tell me the weather in Milan.'",
-              style: textTheme.bodyMedium?.copyWith(color: palette.text2),
-            ),
-          ),
-          if (browse != null) browse,
-          note,
-        ],
-      );
+    final now = widget.clock();
+    final groups = <RoutineSection, List<Routine>>{};
+    for (final routine in _routines) {
+      (groups[routineSection(routine)] ??= []).add(routine);
     }
-    return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      children: [
-        if (browse != null) browse,
-        for (final (index, routine) in _routines.indexed)
-          PanelListRow(
-            index: index,
-            count: _routines.length,
-            child: _RoutineTile(
-              routine: routine,
-              now: widget.clock(),
-              onActive: (active) => unawaited(_setActive(routine, active)),
-              onDelete: () => unawaited(_delete(routine)),
-              onOpenLast: () => unawaited(_openLast(routine)),
-              onOpenResults: widget.onOpenResults == null ? null : () => _openResults(routine),
+    final api = _api;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          if (!_explained || _routines.isEmpty) _Explanation(onClose: _routines.isEmpty ? null : _closeExplanation),
+          for (final section in RoutineSection.values)
+            if (groups[section] case final routines?) ...[
+              BlockLabel(section.label),
+              for (final (index, routine) in routines.indexed)
+                PanelListRow(
+                  index: index,
+                  count: routines.length,
+                  child: _RoutineRow(
+                    routine: routine,
+                    section: section,
+                    now: now,
+                    onTap: () => unawaited(_open(routine)),
+                  ),
+                ),
+            ],
+          if (api is RoutineCatalogApi && api is AssistantsApi) ...[
+            const SizedBox(height: 20),
+            PanelListRow(
+              index: 0,
+              count: 1,
+              child: ListTile(
+                key: const Key('routines-browse-catalog'),
+                leading: Icon(Icons.grid_view_rounded, color: palette.accent),
+                title: Text('Browse ready-made routines', style: TextStyle(color: palette.accent)),
+                onTap: () => unawaited(_browse(api as AssistantsApi)),
+              ),
+            ),
+          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(32, 12, 32, 0),
+            child: Text(
+              "Or just say it: 'Hey Echo, every morning at 7 tell me the weather in Milan.' "
+              'Results arrive as a notification while Echo is running on this phone, '
+              'otherwise when you next open it.',
+              style: textTheme.bodySmall?.copyWith(color: palette.text2, height: 1.35),
             ),
           ),
-        note,
-      ],
+        ],
+      ),
     );
   }
 }
 
-final class _RoutineTile extends StatelessWidget {
-  const _RoutineTile({
-    required this.routine,
-    required this.now,
-    required this.onActive,
-    required this.onDelete,
-    required this.onOpenLast,
-    this.onOpenResults,
-  });
+/// What a routine is, in three parts; closed for good once read (always shown with none).
+final class _Explanation extends StatelessWidget {
+  const _Explanation({required this.onClose});
 
-  final Routine routine;
-  final DateTime now;
-  final ValueChanged<bool> onActive;
-  final VoidCallback onDelete;
-
-  /// The last result in full, in a sheet.
-  final VoidCallback onOpenLast;
-
-  /// Every result, in Ask → Routines.
-  final VoidCallback? onOpenResults;
-
-  String? get _last => switch (routine.lastStatus) {
-        'reported' => routine.lastAnswer,
-        'nothing' => 'Checked, nothing new',
-        'failed' => 'Could not run',
-        'skipped' => 'Missed while Echo was offline',
-        _ => null,
-      };
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
     final palette = EchoPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final next = !routine.active
-        ? 'Paused'
-        // Run by conversations, never by the clock (the server's next run is year 9999)
-        : routine.nextRunAt.year >= 9999
-            ? routine.scheduleText
-            : 'Next: ${dayLabel(routine.nextRunAt, now)} at ${formatTime(routine.nextRunAt)}';
-    final last = _last;
+    Widget part(String title, String text) => Expanded(
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(text: '$title\n', style: TextStyle(color: palette.onAccentSoft, fontWeight: FontWeight.w700)),
+              TextSpan(text: text),
+            ]),
+            style: textTheme.bodySmall?.copyWith(color: palette.text, height: 1.3),
+          ),
+        );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Panel(
+        key: const Key('routines-explanation'),
+        color: palette.accentSoft,
+        padding: const EdgeInsets.fromLTRB(14, 6, 6, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Text(routine.instruction, style: textTheme.bodyLarge),
-                if (routine.assistant != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    'Runs as ${routine.assistant!.label}',
-                    key: Key('routine-assistant-${routine.id}'),
-                    style: textTheme.bodySmall?.copyWith(color: palette.text2),
-                  ),
-                ],
-                const SizedBox(height: 2),
-                Text(routine.scheduleText,
-                    style: textTheme.labelMedium?.copyWith(color: palette.accent)),
-                const SizedBox(height: 2),
-                Text(routineModeText(routine.mode),
-                    style: textTheme.bodySmall?.copyWith(color: palette.text2)),
-                const SizedBox(height: 2),
-                Text(next, style: textTheme.bodySmall?.copyWith(color: palette.text2)),
-                if (last != null) ...[
-                  const SizedBox(height: 6),
-                  // Two lines; the sheet behind them has it all
-                  InkWell(
-                    key: Key('routine-last-${routine.id}'),
-                    onTap: onOpenLast,
-                    child: Text(
-                      last,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: switch (routine.lastStatus) {
-                          'reported' => palette.text,
-                          'failed' => palette.red,
-                          _ => palette.text2,
-                        },
-                      ),
-                    ),
-                  ),
-                  if (onOpenResults != null)
-                    TextButton(
-                      key: Key('routine-results-${routine.id}'),
-                      onPressed: onOpenResults,
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 36),
-                        alignment: Alignment.centerLeft,
-                      ),
-                      child: const Text('See all results'),
-                    ),
-                ],
+                Expanded(child: Text('A routine is three things', style: textTheme.titleSmall)),
+                if (onClose != null)
+                  IconButton(
+                    key: const Key('routines-explanation-close'),
+                    tooltip: 'Close',
+                    onPressed: onClose,
+                    icon: Icon(Icons.close_rounded, size: 20, color: palette.text2),
+                  )
+                else
+                  const SizedBox(height: 40),
               ],
             ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                part('1 What', 'Echo looks something up or sums up your day'),
+                const SizedBox(width: 10),
+                part('2 When', 'At a time, or after you talk'),
+                const SizedBox(width: 10),
+                part('3 How', 'Always, or only when it matters'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One routine in a line or two: what, when, and the last result.
+final class _RoutineRow extends StatelessWidget {
+  const _RoutineRow({
+    required this.routine,
+    required this.section,
+    required this.now,
+    required this.onTap,
+  });
+
+  final Routine routine;
+  final RoutineSection section;
+  final DateTime now;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = EchoPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final when = [
+      routine.scheduleText,
+      if (routineNextText(routine, now) case final next?) next,
+    ].join(' · ');
+    final last = routineLastText(routine);
+    return InkWell(
+      key: Key('routine-${routine.id}'),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 60),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+          child: Row(
+            children: [
+              RoutineIcon(section),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      routine.instruction,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyLarge,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      when,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(color: palette.text2),
+                    ),
+                    if (last != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        last,
+                        key: Key('routine-last-${routine.id}'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: switch (routine.lastStatus) {
+                            'reported' => palette.text,
+                            'failed' => palette.red,
+                            _ => palette.text2,
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: palette.text2),
+            ],
           ),
-          Switch(
-            key: Key('routine-${routine.id}'),
-            value: routine.active,
-            onChanged: onActive,
-          ),
-          IconButton(
-            tooltip: 'Delete routine',
-            icon: Icon(Icons.delete_outline_rounded, color: palette.text2),
-            onPressed: onDelete,
-          ),
-        ],
+        ),
       ),
     );
   }

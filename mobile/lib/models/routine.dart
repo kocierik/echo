@@ -17,6 +17,7 @@ final class Routine {
     this.lastStatus,
     this.lastAnswer,
     this.assistant,
+    this.schedule = const {},
   });
 
   factory Routine.fromJson(Map<String, dynamic> json) {
@@ -34,6 +35,9 @@ final class Routine {
       lastStatus: json['last_status'] == 'ok' ? 'reported' : json['last_status'] as String?,
       lastAnswer: json['last_answer'] as String?,
       assistant: ChatAssistant.fromSession(json),
+      schedule: json['schedule'] is Map<String, dynamic>
+          ? json['schedule'] as Map<String, dynamic>
+          : const {},
     );
   }
 
@@ -60,17 +64,26 @@ final class Routine {
   /// The assistant it runs as (made in its chat); null: Echo.
   final ChatAssistant? assistant;
 
-  Routine copyWith({bool? active, DateTime? nextRunAt}) => Routine(
+  /// When, as the server keeps it: {"kind": daily|weekdays|weekly|monthly|
+  /// after_conversation, "time": "HH:MM", "days": [1..7], "day_of_month": n}.
+  final Map<String, dynamic> schedule;
+
+  /// Run after each conversation, never by the clock (the server's next run is year 9999).
+  bool get afterConversation =>
+      schedule['kind'] == 'after_conversation' || nextRunAt.year >= 9999;
+
+  Routine copyWith({bool? active, DateTime? nextRunAt, String? mode}) => Routine(
         id: id,
         instruction: instruction,
         scheduleText: scheduleText,
         active: active ?? this.active,
         nextRunAt: nextRunAt ?? this.nextRunAt,
-        mode: mode,
+        mode: mode ?? this.mode,
         lastRunAt: lastRunAt,
         lastStatus: lastStatus,
         lastAnswer: lastAnswer,
         assistant: assistant,
+        schedule: schedule,
       );
 }
 
@@ -80,3 +93,10 @@ String routineModeText(String mode) => switch (mode) {
       'only_new' => 'Tells you only what is new',
       _ => 'Always tells you',
     };
+
+/// The three ways a routine tells you, as the app offers them: (mode, short, long).
+const routineModes = [
+  ('always', 'Always', 'A notification every time it runs'),
+  ('only_if', 'Only if…', 'Only when what you asked holds ("only if it will rain")'),
+  ('only_new', 'Only new', 'Skips what it already told you'),
+];

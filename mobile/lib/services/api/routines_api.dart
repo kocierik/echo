@@ -24,6 +24,44 @@ abstract interface class RoutinesApi {
   Future<String> askAboutRoutineRun(String runId);
 }
 
+/// Routines made and changed in the app: what Echo does, when, and how it tells you.
+abstract interface class RoutineEditApi {
+  /// [schedule] as the server keeps it: {"kind": "weekdays", "time": "07:00"}.
+  Future<Routine> createRoutine({
+    required String instruction,
+    required Map<String, dynamic> schedule,
+    String mode = 'always',
+  });
+
+  /// Changes when it runs and how it tells you; what is left null stays.
+  Future<Routine> updateRoutine(String id, {Map<String, dynamic>? schedule, String? mode});
+}
+
+mixin RoutineEditEndpoints on ApiClient implements RoutineEditApi {
+  @override
+  Future<Routine> createRoutine({
+    required String instruction,
+    required Map<String, dynamic> schedule,
+    String mode = 'always',
+  }) async {
+    final response = await post(
+      '/api/routines',
+      body: {'instruction': instruction, 'schedule': schedule, 'mode': mode},
+      expect: const {201},
+    );
+    return parse(response.data, (data) => Routine.fromJson(data as Map<String, dynamic>));
+  }
+
+  @override
+  Future<Routine> updateRoutine(String id, {Map<String, dynamic>? schedule, String? mode}) async {
+    final response = await patch('/api/routines/$id', body: {
+      if (schedule != null) 'schedule': schedule,
+      if (mode != null) 'mode': mode,
+    });
+    return parse(response.data, (data) => Routine.fromJson(data as Map<String, dynamic>));
+  }
+}
+
 /// The catalog of ready-made routines (services/agents/routine_catalog.py on the server).
 abstract interface class RoutineCatalogApi {
   Future<List<CatalogRoutine>> routineCatalog();
