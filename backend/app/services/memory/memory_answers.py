@@ -7,6 +7,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
+from app.core.config import settings
+from app.core.timezone import user_zone
 from app.services.ai.language import clear_language, detect_language
 from app.services.ai.llm_base import LLMMessage, LLMService
 from app.services.ai.visuals import SPOKEN_RULES, VISUALS_RULES
@@ -118,6 +120,12 @@ def rag_system_prompt(
         "If the context is not enough, say so clearly. For follow-up questions, use the "
         "previous conversation to understand what the user refers to. "
         "Always answer in the same language as the user's question."
+    )
+    # Without it "tomorrow" was guessed: asked on 2 December, the weather came for 30 November
+    now = datetime.now(user_zone())
+    prompt += (
+        f"\n\nNow: {now.strftime('%A %Y-%m-%d %H:%M')} (timezone {settings.user_timezone}). "
+        f"Today's date is {now.date().isoformat()}: count today, tomorrow and yesterday from it."
     )
     if about:
         live = _LIVE_WITH_SEARCH if can_search else _LIVE_WITHOUT_SEARCH

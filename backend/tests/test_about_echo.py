@@ -160,3 +160,14 @@ def test_a_clear_question_language_is_spelled_out():
     prompt = rag_system_prompt(None, about_echo([]), language="en")
     assert prompt.rstrip().endswith("The question is in English: answer in English.")
     assert "The question is in" not in rag_system_prompt(None, about_echo([]))
+
+
+def test_a_memory_answer_knows_today_for_tomorrow_and_yesterday():
+    # "che tempo fa domani?" on 2 December was answered "domani, 30 novembre": no date
+    from datetime import datetime
+
+    from app.core.timezone import user_zone
+
+    today = datetime.now(user_zone()).date().isoformat()
+    assert f"Today's date is {today}" in rag_system_prompt(None)
+    assert f"Today's date is {today}" in rag_system_prompt(None, about_echo([]), spoken=True)
