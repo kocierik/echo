@@ -438,6 +438,20 @@ void main() {
       expect(find.byKey(const Key('today-start')), findsNothing);
     });
 
+    testWidgets('a quiet day after earlier ones is not the getting-started tutorial',
+        (tester) async {
+      // Echo not connected all morning: Today showed "Pair your Echo / Your first
+      // conversation" to someone who has used it for weeks
+      final api = FakeTodayApi(conversations: [
+        card('yesterday', startedAt: DateTime(2026, 10, 13, 20), title: 'Dinner plans'),
+      ]);
+      await pumpToday(tester, api: api);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('today-start')), findsNothing);
+      expect(find.byKey(const Key('today-quiet')), findsOneWidget);
+    });
+
     testWidgets('new speech refreshes conversations and tasks', (tester) async {
       final uploads = StreamController<Object?>();
       addTearDown(uploads.close);

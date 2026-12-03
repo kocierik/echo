@@ -25,6 +25,7 @@ import '../widgets/echo_large_title.dart';
 import '../widgets/routine_run_sheet.dart';
 import '../widgets/tip_card.dart';
 import '../widgets/today_sections.dart';
+import '../widgets/panel.dart';
 import '../widgets/today_start_panel.dart';
 import '../widgets/your_day_panel.dart';
 import '../widgets/today_top_card.dart';
@@ -769,6 +770,9 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
     final todayError = memory.conversations.isEmpty && _cachedToday.isEmpty ? memory.error : null;
     final moment = pickMoment(pending: _pending);
     final nothingYet = _nothingYet(now, today, todayLoading, todayError);
+    // The getting-started steps are for someone who never had a conversation: a quiet
+    // day (Echo not connected yet this morning) is not a new account
+    final firstDays = nothingYet && !memory.loading && memory.conversations.isEmpty;
 
     Widget inset(Widget child, {double vertical = 4}) => Padding(
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: vertical),
@@ -799,7 +803,7 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
               error: _deviceError,
             )),
           // The getting-started list has this step of its own
-          if (_ownVoiceMissing && !nothingYet)
+          if (_ownVoiceMissing && !firstDays)
             inset(TipCard(
               tipKey: 'record_voice',
               text: 'Record your voice once, so Echo knows when you are the one speaking.',
@@ -846,7 +850,15 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
           if (_layoutReady && !nothingYet)
             if (_tiles(todo) case final tiles when tiles.isNotEmpty)
               inset(EchoTileGrid(tiles: tiles), vertical: 8),
-          if (nothingYet)
+          if (nothingYet && !firstDays)
+            inset(Panel(
+              key: const Key('today-quiet'),
+              child: Text(
+                'Nothing yet today. Your day fills in as you talk with Echo on.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ), vertical: 8),
+          if (firstDays)
             inset(TodayStartPanel(
               voiceDone: !_ownVoiceMissing,
               onRecordVoice: () => unawaited(_recordVoice()),
