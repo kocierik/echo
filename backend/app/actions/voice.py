@@ -54,6 +54,9 @@ _WAKE = re.compile(
     re.IGNORECASE,
 )
 _AFTER_NAME = re.compile(r"[\s,:;.!?\-–—]*")
+# "Ehi Echo" is a call wherever it falls in its sentence ("E in teoria, eeeh, ehi Echo,
+# salva questo posto"): the model's check still tells a call from a mention
+_GREETING = re.compile(r"(?:hey|hei|ehi|ehy|ei)\b", re.IGNORECASE)
 _PENDING_STT = ("pending", "processing")
 
 ASSISTANT_CHECK_PROMPT = """Echo is a voice assistant the user wears; it hears everything \
@@ -92,7 +95,7 @@ def _match_wake(text: str) -> tuple[int, int] | None:
     for match in _WAKE.finditer(text, body_start):
         sentence = _sentence_start(text, body_start, match.start())
         words_before = len(text[sentence:match.start()].split())
-        if words_before < WAKE_MAX_POSITION:
+        if words_before < WAKE_MAX_POSITION or _GREETING.match(match.group()):
             found = _address(text, match, words_before)
             if found is not None:
                 return found

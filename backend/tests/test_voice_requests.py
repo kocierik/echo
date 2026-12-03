@@ -92,6 +92,15 @@ def test_find_wake_only_near_the_start():
     assert voice.find_wake("ieri sera abbiamo parlato a lungo di Echo e del progetto") is None
 
 
+def test_a_greeting_calls_echo_after_filler_words():
+    # 2 Dec: "E in teoria, eeeh, ehi Echo salva questo posto" went unanswered (4 words)
+    text = "[You] Tipo qua mi sì. E in teoria, eeeh, ehi Echo salva questo posto."
+    assert _command(text) == "salva questo posto."
+    assert _command("e allora poi alla fine hey Echo, che ore sono") == "che ore sono"
+    # The bare name still has to open its sentence
+    assert voice.find_wake("uno due tre quattro Echo, fai X") is None
+
+
 def test_find_wake_counts_from_the_start_of_the_sentence():
     """A segment runs up to 25 s: the request may come after other talk (2026-11-22)."""
     text = ("[You] 2 colonie. Okay, va bene. Fa niente. So come si fa. Io so come si fa. "
