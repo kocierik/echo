@@ -27,6 +27,7 @@ from app.services.memory.analysis_pipeline import (
 from app.services.memory.chunking import chunk_text
 from app.services.memory.conversation_close import with_photos, write_summary
 from app.services.memory.entity_mentions import record_mentions, release_conversation
+from app.services.transcription.transcription_enhancer import text_by_turn
 from app.workers.retry import RetryExhaustedError, retry_with_backoff
 
 logger = logging.getLogger(__name__)
@@ -59,14 +60,14 @@ async def reanalyse_conversation(
         usage_owner.set(conversation.user_id)
 
         transcription_result = await db.execute(
-            select(Transcription.id, Transcription.text, Segment.recorded_at)
+            select(Transcription.id, Transcription.text, Transcription.turns, Segment.recorded_at)
             .join(Segment, Segment.id == Transcription.segment_id)
             .where(Segment.conversation_id == conversation_id)
             .order_by(Segment.recorded_at)
         )
         rows = [
-            (transcription_id, text.strip(), recorded_at)
-            for transcription_id, text, recorded_at in transcription_result.all()
+            (transcription_id, text_by_turn(text.strip(), turns), recorded_at)
+            for transcription_id, text, turns, recorded_at in transcription_result.all()
             if text.strip()
         ]
         transcriptions = [(transcription_id, text) for transcription_id, text, _ in rows]

@@ -263,3 +263,14 @@ def speaker_prefix(speaker: str | None) -> str:
     mobile app strips both forms.
     """
     return _SPEAKER_PREFIXES.get(speaker or "", "")
+
+
+def text_by_turn(text: str, turns: list[dict] | None) -> str:
+    """The segment's words with who said each part: its turns when several voices spoke
+    (the segment's own tag is one voice's, and put a friend's words in the user's mouth),
+    else its text."""
+    if not turns:
+        return text
+    return " ".join(
+        f"{speaker_prefix(t.get('speaker'))}{t['text']}" for t in turns if t.get("text")
+    )

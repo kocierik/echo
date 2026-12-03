@@ -32,6 +32,7 @@ from app.services.transcription.retranscription import (
     retranscribe,
 )
 from app.services.transcription.stt_base import get_stt_service
+from app.services.transcription.transcription_enhancer import text_by_turn
 from app.workers.lifecycle import sleep_or_shutdown
 from app.workers.retry import RetryExhaustedError
 
@@ -74,14 +75,14 @@ async def summarize_closed_conversations(
         for conversation in conversations:
             usage_owner.set(conversation.user_id)
             texts_result = await db.execute(
-                select(Segment.recorded_at, Transcription.text)
+                select(Segment.recorded_at, Transcription.text, Transcription.turns)
                 .join(Segment, Segment.id == Transcription.segment_id)
                 .where(Segment.conversation_id == conversation.id)
                 .order_by(Segment.recorded_at)
             )
             lines = [
-                (recorded_at, text.strip())
-                for recorded_at, text in texts_result.all()
+                (recorded_at, text_by_turn(text.strip(), turns))
+                for recorded_at, text, turns in texts_result.all()
                 if text and text.strip()
             ]
             full_text = " ".join(text for _, text in lines)

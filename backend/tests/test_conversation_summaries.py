@@ -51,7 +51,7 @@ class _FakeSession:
             return _Rows([])  # no photo taken during it
         texts_asked = sum("transcriptions" in str(q) for q in self.queries)
         conversation = self.conversations[texts_asked - 1]
-        return _Rows([(NOW, text) for text in self.texts[conversation.id]])
+        return _Rows([(NOW, text, None) for text in self.texts[conversation.id]])  # no turns
 
     async def commit(self):
         self.committed = True

@@ -605,3 +605,31 @@ async def test_reanalysis_worker_cancellation_requeues_and_releases_lock(
     assert requeued["conversation_id"] == payload_data["conversation_id"]
     assert requeued["requested_at"] == payload_data["requested_at"]
     assert any("del" in script.lower() for script, _, _ in redis.eval_calls)
+
+
+@pytest.mark.asyncio
+async def test_a_segment_with_two_voices_is_read_turn_by_turn(db_session: AsyncSession) -> None:
+    # 2 Dec: a friend's words in a segment tagged [You] reached memory as the user's
+    conversation, *_ = await _seed_reanalysis_data(db_session)
+    late = (
+        await db_session.execute(
+            select(Transcription)
+            .join(Segment, Segment.id == Transcription.segment_id)
+            .where(Segment.conversation_id == conversation.id)
+            .where(Transcription.text.like("Late%"))
+        )
+    ).scalar_one()
+    late.text = "[You] Late words seven eight nine ten eleven twelve."
+    late.turns = [
+        {"speaker": "other", "profile_id": None, "group": 2, "text": "Late words seven eight"},
+        {"speaker": "self", "profile_id": None, "group": None, "text": "nine ten eleven twelve."},
+    ]
+    await db_session.commit()
+    llm = RecordingLLM()
+
+    await reanalyse_conversation(db_session, conversation.id, llm, RecordingEmbeddings())
+
+    assert llm.extracted_texts[0].endswith(
+        "[2] [Others] Late words seven eight [You] nine ten eleven twelve."
+    )
+    assert "[Others] Late words seven eight [You] nine" in llm.summary_texts[0]
