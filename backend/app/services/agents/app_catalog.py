@@ -76,7 +76,6 @@ CATALOG: tuple[CatalogApp, ...] = (
                 "sono ancora aperte.",
             }, "only_if"),
         ),
-        needs=("Gmail, to send the notes",),
         example=(
             "Budget call · 3 to-dos",
             "• You: send the quote to Marco by Friday",

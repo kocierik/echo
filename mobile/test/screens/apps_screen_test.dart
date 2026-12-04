@@ -213,6 +213,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('app-row-promises')), findsNothing);
     expect(find.byKey(const Key('app-row-meeting_notes')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('apps-category-All')));
+    await tester.pumpAndSettle();
+    expect(find.text('Essentials'), findsOneWidget);
+    expect(find.byKey(const Key('app-row-promises')), findsOneWidget);
   });
 
   testWidgets('Get installs the app and opens it; then it reads Open', (tester) async {

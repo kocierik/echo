@@ -180,7 +180,8 @@ class _MakeAppScreenState extends State<MakeAppScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+        // Pushed over the tab bar: its height is in the bottom padding
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 32),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

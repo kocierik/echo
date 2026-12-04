@@ -182,7 +182,8 @@ class _AppsScreenState extends State<AppsScreen> {
       body = RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          // Pushed over the tab bar: its height is in the bottom padding
+          padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 32),
           children: [
             if (featured != null)
               Padding(
@@ -190,21 +191,22 @@ class _AppsScreenState extends State<AppsScreen> {
                 child: _Featured(entry: featured, action: _action(featured), onTap: () => _openPage(featured)),
               ),
             const _Heading('Categories'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  for (final (index, category) in catalog.categories.indexed) ...[
-                    if (index > 0) const SizedBox(width: 8),
-                    Expanded(
-                      child: _CategoryTile(
-                        label: category,
-                        selected: _category == category,
-                        onTap: () => setState(() => _category = _category == category ? null : category),
-                      ),
-                    ),
-                  ],
-                ],
+            // All, then each category; a row that scrolls once there are more than fit
+            SizedBox(
+              height: 44,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: catalog.categories.length + 1,
+                separatorBuilder: (context, index) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final category = index == 0 ? null : catalog.categories[index - 1];
+                  return _CategoryTile(
+                    label: category ?? 'All',
+                    selected: _category == category,
+                    onTap: () => setState(() => _category = category),
+                  );
+                },
               ),
             ),
             _Heading(_category ?? 'Essentials'),
@@ -277,7 +279,7 @@ final class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
         child: Semantics(
           header: true,
           child: Text(text, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
@@ -306,13 +308,11 @@ final class _CategoryTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Container(
-            height: 60,
-            padding: const EdgeInsets.all(10),
-            alignment: Alignment.bottomLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            alignment: Alignment.center,
             child: Text(
               label,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: selected ? palette.onAccent : palette.onAccentSoft,
                   ),

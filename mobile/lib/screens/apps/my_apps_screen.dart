@@ -31,7 +31,7 @@ class MyAppsScreen extends StatelessWidget {
               ),
             )
           : ListView(
-              padding: const EdgeInsets.symmetric(vertical: 12),
+              padding: EdgeInsets.fromLTRB(0, 12, 0, MediaQuery.paddingOf(context).bottom + 12),
               children: [
                 for (final (index, app) in apps.indexed)
                   PanelListRow(

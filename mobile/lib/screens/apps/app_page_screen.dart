@@ -71,7 +71,8 @@ class _AppPageScreenState extends State<AppPageScreen> {
       backgroundColor: palette.background,
       appBar: AppBar(),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+        // Pushed over the tab bar: its height is in the bottom padding
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 32),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),

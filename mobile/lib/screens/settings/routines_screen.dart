@@ -185,7 +185,8 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+        // Pushed over the tab bar: its height is in the bottom padding
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 32),
         children: [
           if (!_explained || _routines.isEmpty) _Explanation(onClose: _routines.isEmpty ? null : _closeExplanation),
           for (final section in RoutineSection.values)

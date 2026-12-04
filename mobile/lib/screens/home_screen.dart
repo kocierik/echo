@@ -699,8 +699,8 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
       _openTasks.isEmpty &&
       !_events.any((event) => event.isLeftOn(now));
 
-  /// Under the timeline, in the style of Library: to do and routines, in the user's order
-  /// (who was there and the day's totals are on the timeline already).
+  /// Under the timeline, in the style of Library: to do and routines, in the user's order,
+  /// then Apps (who was there and the day's totals are on the timeline already).
   List<Widget> _tiles(List<TaskItem> todo) {
     Widget? tileFor(TodaySection section) => switch (section) {
           TodaySection.todo => EchoTile(
@@ -730,6 +730,14 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
     return [
       for (final section in _layout.visible)
         if (tileFor(section) case final tile?) tile,
+      if (_browseCatalog case final browse?)
+        EchoTile(
+          key: const Key('tile-apps'),
+          icon: CupertinoIcons.square_grid_2x2,
+          title: 'Apps',
+          subtitle: 'Get one, or make your own',
+          onTap: browse,
+        ),
     ];
   }
 
