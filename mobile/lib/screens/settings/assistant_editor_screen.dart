@@ -10,28 +10,20 @@ import '../../services/api/memory_items_api.dart';
 import '../../theme/app_theme.dart';
 import 'settings_components.dart';
 
-/// One assistant: its name and emoji, instructions, notes and documents; a new one starts
-/// from Echo's [proposal] or a [template]. ✨ Improve rewrites the instructions. Pops true
-/// once something was saved or deleted.
+/// One assistant (an app's chat): its name and emoji, instructions, notes and documents.
+/// ✨ Improve rewrites the instructions. Pops true once saved.
 final class AssistantEditorScreen extends StatefulWidget {
   const AssistantEditorScreen({
     required this.api,
     required this.documents,
-    this.assistant,
-    this.template,
-    this.proposal,
+    required this.assistant,
     super.key,
   });
 
   final AssistantsApi api;
   final DocumentsApi documents;
 
-  /// The one being edited; null: a new one.
-  final Assistant? assistant;
-  final AssistantTemplate? template;
-
-  /// Written by Echo from the answers to its questions (assistant_wizard_screen.dart).
-  final AssistantDraft? proposal;
+  final Assistant assistant;
 
   @override
   State<AssistantEditorScreen> createState() => _AssistantEditorScreenState();
@@ -39,24 +31,21 @@ final class AssistantEditorScreen extends StatefulWidget {
 
 final class _AssistantEditorScreenState extends State<AssistantEditorScreen> {
   late final _emoji = TextEditingController(
-    text: widget.assistant?.emoji ?? widget.proposal?.emoji ?? widget.template?.emoji ?? '🤖',
+    text: widget.assistant.emoji,
   );
   late final _name = TextEditingController(
-    text: widget.assistant?.name ?? widget.proposal?.name ?? widget.template?.name ?? '',
+    text: widget.assistant.name,
   );
   late final _instructions = TextEditingController(
-    text: widget.assistant?.instructions ??
-        widget.proposal?.instructions ??
-        widget.template?.instructions ??
-        '',
+    text: widget.assistant.instructions,
   );
   late final _notes = TextEditingController(
-    text: widget.assistant?.notes ?? widget.proposal?.notes ?? '',
+    text: widget.assistant.notes,
   );
 
   /// ✨ Improve is rewriting the instructions.
   bool _improving = false;
-  late final Set<String> _chosen = {...?widget.assistant?.documentIds};
+  late final Set<String> _chosen = {...widget.assistant.documentIds};
   List<UserDocument>? _documents;
 
   /// The documents could not be listed: the chosen ones are kept as they were.
@@ -123,12 +112,7 @@ final class _AssistantEditorScreenState extends State<AssistantEditorScreen> {
       _error = null;
     });
     try {
-      final assistant = widget.assistant;
-      if (assistant == null) {
-        await widget.api.createAssistant(draft);
-      } else {
-        await widget.api.updateAssistant(assistant.id, draft);
-      }
+      await widget.api.updateAssistant(widget.assistant.id, draft);
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (mounted) {
@@ -168,37 +152,6 @@ final class _AssistantEditorScreenState extends State<AssistantEditorScreen> {
     }
   }
 
-  Future<void> _delete() async {
-    final assistant = widget.assistant!;
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Delete ${assistant.name}?'),
-        content: const Text('Its chats and routines stay, with Echo.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
-        ],
-      ),
-    );
-    if (sure != true || !mounted) return;
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      await widget.api.deleteAssistant(assistant.id);
-      if (mounted) Navigator.pop(context, true);
-    } catch (error) {
-      if (mounted) {
-        setState(() {
-          _saving = false;
-          _error = userMessage(error, 'Could not delete it.');
-        });
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final palette = EchoPalette.of(context);
@@ -208,7 +161,7 @@ final class _AssistantEditorScreenState extends State<AssistantEditorScreen> {
     return Scaffold(
       backgroundColor: palette.background,
       appBar: AppBar(
-        title: Text(widget.assistant == null ? 'New assistant' : 'Edit assistant'),
+        title: const Text('Notes & documents'),
         actions: [
           TextButton(
             key: const Key('assistant-save'),
@@ -344,19 +297,6 @@ final class _AssistantEditorScreenState extends State<AssistantEditorScreen> {
                 }),
               ),
           if (_error != null) SettingsMessage(_error!, error: true),
-          if (widget.assistant != null) ...[
-            const SizedBox(height: 20),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const Key('assistant-delete'),
-                onPressed: _saving ? null : () => unawaited(_delete()),
-                style: TextButton.styleFrom(foregroundColor: palette.red),
-                icon: const Icon(Icons.delete_outline_rounded),
-                label: const Text('Delete assistant'),
-              ),
-            ),
-          ],
         ],
       ),
     );

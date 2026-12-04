@@ -10,7 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/panel.dart';
 import '../../widgets/routine_parts.dart';
 import '../../widgets/tip_card.dart';
-import '../catalog_screen.dart';
+import '../apps/apps_screen.dart';
 import 'new_routine_screen.dart';
 import 'routine_detail_screen.dart';
 
@@ -130,9 +130,9 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
     }
   }
 
-  Future<void> _browse(AssistantsApi assistants) async {
+  Future<void> _browse(AppsApi apps) async {
     await Navigator.of(context).push<void>(MaterialPageRoute(
-      builder: (_) => CatalogScreen(routines: _api as RoutineCatalogApi, assistants: assistants),
+      builder: (_) => AppsScreen(apps: apps, routines: _api, onOpenResults: widget.onOpenResults),
     ));
     if (mounted) await _load();
   }
@@ -203,7 +203,7 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
                   ),
                 ),
             ],
-          if (api is RoutineCatalogApi && api is AssistantsApi) ...[
+          if (api is AppsApi) ...[
             const SizedBox(height: 20),
             PanelListRow(
               index: 0,
@@ -211,8 +211,8 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
               child: ListTile(
                 key: const Key('routines-browse-catalog'),
                 leading: Icon(Icons.grid_view_rounded, color: palette.accent),
-                title: Text('Browse ready-made routines', style: TextStyle(color: palette.accent)),
-                onTap: () => unawaited(_browse(api as AssistantsApi)),
+                title: Text('Browse apps', style: TextStyle(color: palette.accent)),
+                onTap: () => unawaited(_browse(api as AppsApi)),
               ),
             ),
           ],

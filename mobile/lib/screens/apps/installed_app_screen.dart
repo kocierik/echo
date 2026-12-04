@@ -8,6 +8,8 @@ import '../../models/routine.dart';
 import '../../models/routine_run.dart';
 import '../../services/api/api_exception.dart';
 import '../../services/api/apps_api.dart';
+import '../../services/api/assistants_api.dart';
+import '../../services/api/memory_items_api.dart';
 import '../../services/api/routines_api.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatting.dart';
@@ -15,12 +17,13 @@ import '../../widgets/panel.dart';
 import '../../widgets/routine_parts.dart';
 import '../../widgets/routine_run_sheet.dart';
 import '../navigation.dart';
+import '../settings/assistant_editor_screen.dart';
 import '../settings/routine_detail_screen.dart';
 import 'app_tile.dart';
 import 'make_app_screen.dart';
 
 /// One of the user's apps: its chat, each part on or off (a tap opens the routine in
-/// full), what it found recently; Edit and Remove.
+/// full), what it found recently, its chat's notes and documents; Edit and Remove.
 class InstalledAppScreen extends StatefulWidget {
   const InstalledAppScreen({
     required this.app,
@@ -125,6 +128,23 @@ class _InstalledAppScreenState extends State<InstalledAppScreen> {
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
       if (mounted) _say(error is ApiException ? error.message : 'Could not remove the app.');
+    }
+  }
+
+  /// Its chat's notes and documents, in the assistant editor (the API has both).
+  Future<void> _openNotes() async {
+    final api = widget.apps as AssistantsApi;
+    try {
+      final assistant = (await api.listAssistants()).where((a) => a.id == _app.id).firstOrNull;
+      if (assistant == null || !mounted) return;
+      final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
+        builder: (_) => AssistantEditorScreen(api: api, documents: widget.apps as DocumentsApi, assistant: assistant),
+      ));
+      if (saved != true || !mounted) return;
+      widget.onChanged?.call();
+      await _reload();
+    } catch (_) {
+      if (mounted) _say('Could not open its notes.');
     }
   }
 
@@ -256,6 +276,21 @@ class _InstalledAppScreenState extends State<InstalledAppScreen> {
                     onTap: () => unawaited(showRoutineRunSheet(context, run, onAskAbout: null)),
                   ),
                 ),
+            ],
+            if (widget.apps is AssistantsApi && widget.apps is DocumentsApi) ...[
+              const BlockLabel('In chat'),
+              PanelListRow(
+                index: 0,
+                count: 1,
+                child: ListTile(
+                  key: const Key('app-notes'),
+                  leading: Icon(Icons.description_outlined, color: palette.accent),
+                  title: const Text('Notes & documents'),
+                  subtitle: const Text('What it knows when you ask it'),
+                  trailing: Icon(Icons.chevron_right_rounded, color: palette.text2),
+                  onTap: () => unawaited(_openNotes()),
+                ),
+              ),
             ],
             const SizedBox(height: 28),
             Padding(

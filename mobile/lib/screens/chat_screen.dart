@@ -29,7 +29,7 @@ import '../widgets/typing_indicator.dart';
 import '../utils/chat_suggestions.dart';
 import '../utils/formatting.dart';
 import 'chat_history_screen.dart';
-import 'catalog_screen.dart';
+import 'apps/apps_screen.dart';
 import 'conversation_detail_screen.dart';
 import 'integrations_screen.dart';
 import 'routine_runs_view.dart';
@@ -310,23 +310,27 @@ final class _ChatScreenState extends State<ChatScreen> {
     set(on);
   }
 
-  /// Ready-made routines and assistants can be added from here (a real connection).
-  bool get _canBrowse => _api is AssistantsApi && _api is RoutineCatalogApi;
+  /// The Apps store opens from here (a real connection).
+  bool get _canBrowse => _api is AppsApi && _routinesApi != null;
 
-  /// Counts the catalog's visits: Ask → Routines is built again after one (a routine
+  /// Counts the store's visits: Ask → Routines is built again after one (an app
   /// added or removed there).
-  int _catalogVisits = 0;
+  int _storeVisits = 0;
 
-  Future<void> _openCatalog(CatalogTab tab) async {
+  Future<void> _openStore() async {
     await Navigator.of(context).push<void>(MaterialPageRoute(
-      builder: (_) => CatalogScreen(
-        routines: _api as RoutineCatalogApi,
-        assistants: _api as AssistantsApi,
-        initialTab: tab,
-        onAssistantsChanged: () => unawaited(_loadAssistants()),
+      builder: (_) => AppsScreen(
+        apps: _api as AppsApi,
+        routines: _routinesApi,
+        onOpenChat: (assistant) => unawaited(_controller.openAssistant(assistant)),
+        onChanged: () => unawaited(_loadAssistants()),
+        onOpenResults: (id) {
+          _filter.value = id;
+          _view.value = AskView.routines;
+        },
       ),
     ));
-    if (mounted) setState(() => _catalogVisits++);
+    if (mounted) setState(() => _storeVisits++);
   }
 
   Future<void> _openApps() => Navigator.of(context).push<void>(MaterialPageRoute(
@@ -713,7 +717,7 @@ final class _ChatScreenState extends State<ChatScreen> {
                 assistants: _assistants,
                 selected: state.assistant?.id,
                 onSelected: (choice) => unawaited(_controller.openAssistant(choice)),
-                onBrowse: _canBrowse ? () => unawaited(_openCatalog(CatalogTab.assistants)) : null,
+                onBrowse: _canBrowse ? () => unawaited(_openStore()) : null,
               )
             else if (!routines && state.assistant != null && state.messages.isNotEmpty)
               _AssistantBar(state.assistant!),
@@ -722,10 +726,10 @@ final class _ChatScreenState extends State<ChatScreen> {
                 child: Padding(
                   padding: EdgeInsets.only(bottom: EchoShellInsets.bottomOf(context)),
                   child: RoutineRunsView(
-                    key: ValueKey(_catalogVisits),
+                    key: ValueKey(_storeVisits),
                     api: routinesApi,
                     onBrowseCatalog:
-                        _canBrowse ? () => unawaited(_openCatalog(CatalogTab.routines)) : null,
+                        _canBrowse ? () => unawaited(_openStore()) : null,
                     routineId: _filter.value,
                     onFilter: (id) => _filter.value = id,
                     onAskAbout: _askAbout,
@@ -934,7 +938,7 @@ final class _AssistantSwitcher extends StatelessWidget {
 
   final List<ChatAssistant> assistants;
 
-  /// "+": the catalog's ready-made assistants.
+  /// "+": the Apps store.
   final VoidCallback? onBrowse;
 
   /// The assistant of the chat shown; null: Echo.
@@ -971,7 +975,7 @@ final class _AssistantSwitcher extends StatelessWidget {
               key: const Key('ask-assistant-add'),
               avatar: const Icon(Icons.add_rounded, size: 18),
               label: const Text('More'),
-              tooltip: 'Ready-made assistants',
+              tooltip: 'Apps',
               onPressed: browse,
             ),
         ],

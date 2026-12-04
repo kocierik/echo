@@ -29,7 +29,7 @@ final class RoutineRunsView extends StatefulWidget {
 
   final RoutinesApi api;
 
-  /// Opens the catalog of ready-made routines ("+ Add"); no button without it.
+  /// Opens the Apps store ("+ Add"); no button without it.
   final VoidCallback? onBrowseCatalog;
 
   /// The routine shown; null: all of them.
@@ -181,7 +181,7 @@ final class _RoutineRunsViewState extends State<RoutineRunsView> {
               child: FilledButton.tonal(
                 key: const Key('routines-browse'),
                 onPressed: browse,
-                child: const Text('Browse ready-made routines'),
+                child: const Text('Browse apps'),
               ),
             ),
         ]

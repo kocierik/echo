@@ -1,12 +1,16 @@
 import 'package:echo_app/models/assistant.dart';
 import 'package:echo_app/models/echo_app.dart';
 import 'package:echo_app/models/memory.dart';
+import 'package:echo_app/models/memory_items.dart';
 import 'package:echo_app/models/routine.dart';
 import 'package:echo_app/models/routine_run.dart';
 import 'package:echo_app/screens/apps/apps_screen.dart';
 import 'package:echo_app/screens/apps/installed_app_screen.dart';
 import 'package:echo_app/screens/apps/make_app_screen.dart';
+import 'package:echo_app/screens/settings/assistant_editor_screen.dart';
 import 'package:echo_app/services/api/apps_api.dart';
+import 'package:echo_app/services/api/assistants_api.dart';
+import 'package:echo_app/services/api/memory_items_api.dart';
 import 'package:echo_app/services/api/routines_api.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -63,7 +67,7 @@ const _catalog = AppCatalog(categories: ['Work', 'Memory', 'Health', 'Learn'], a
   ),
 ]);
 
-final class _FakeApi implements AppsApi, RoutinesApi {
+final class _FakeApi implements AppsApi, RoutinesApi, AssistantsApi, DocumentsApi {
   List<EchoApp> mine = [];
   final installed = <String>[];
   final created = <Map<String, Object?>>[];
@@ -160,6 +164,30 @@ final class _FakeApi implements AppsApi, RoutinesApi {
 
   @override
   Future<String> askAboutRoutineRun(String runId) async => 'thread';
+
+  @override
+  Future<List<Assistant>> listAssistants() async => const [
+        Assistant(id: 'a1', name: 'Promises', emoji: '🤝', instructions: 'You keep track.', notes: 'Rent', documentIds: []),
+      ];
+
+  @override
+  Future<Assistant> updateAssistant(String id, AssistantDraft draft) => throw UnimplementedError();
+
+  @override
+  Future<String> improveInstructions({required String name, required String instructions}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<List<UserDocument>> listDocuments() async => const [];
+
+  @override
+  Future<UserDocument> uploadDocument(String filename, List<int> bytes) => throw UnimplementedError();
+
+  @override
+  Future<UserDocument> getDocument(String id) => throw UnimplementedError();
+
+  @override
+  Future<void> deleteDocument(String id) async {}
 }
 
 void _tall(WidgetTester tester) {
@@ -254,6 +282,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(chats.single.id, 'a1');
+    });
+
+    testWidgets("opens its chat's notes and documents", (tester) async {
+      await show(tester);
+
+      await tester.tap(find.byKey(const Key('app-notes')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AssistantEditorScreen), findsOneWidget);
+      expect(find.text('Rent'), findsOneWidget);
     });
 
     testWidgets('is removed only after asking', (tester) async {

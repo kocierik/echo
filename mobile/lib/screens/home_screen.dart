@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../models/action_models.dart';
+import '../models/assistant.dart';
 import '../models/device_status.dart';
 import '../models/memory.dart';
 import '../models/plan.dart';
@@ -14,7 +15,6 @@ import '../models/today_insights.dart';
 import '../models/today_layout.dart';
 import '../services/api/api_exception.dart';
 import '../services/api/api_service.dart';
-import 'catalog_screen.dart';
 import '../services/app/app_runtime.dart';
 import '../services/app/today_layout_store.dart';
 import '../services/device/firmware_update.dart';
@@ -31,6 +31,7 @@ import '../widgets/your_day_panel.dart';
 import '../widgets/today_top_card.dart';
 import '../utils/formatting.dart';
 import '../services/memory/memories_controller.dart';
+import 'apps/apps_screen.dart';
 import 'conversation_detail_screen.dart';
 import 'day_screen.dart';
 import 'edit_today_screen.dart';
@@ -65,6 +66,8 @@ final class HomeScreen extends StatefulWidget {
     this.memories,
     this.routineRunsChanged,
     this.onOpenThread,
+    this.onOpenAssistant,
+    this.onAppsChanged,
     this.layoutStore,
     super.key,
   });
@@ -116,6 +119,12 @@ final class HomeScreen extends StatefulWidget {
   final void Function(String sessionId)? onOpenThread;
 
   /// Where the user's order and hidden sections are kept; the phone's preferences.
+  /// Ask on an app's chat, from the Apps store.
+  final void Function(ChatAssistant assistant)? onOpenAssistant;
+
+  /// An app was got, made, changed or removed in the store.
+  final VoidCallback? onAppsChanged;
+
   final TodayLayoutStore? layoutStore;
 
   @override
@@ -724,15 +733,17 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
     ];
   }
 
-  /// The catalog of ready-made routines and assistants, from Today's empty state.
+  /// The Apps store, from Today's empty state.
   VoidCallback? get _browseCatalog {
     final api = _api;
-    if (api is! RoutineCatalogApi || api is! AssistantsApi) return null;
+    if (api is! AppsApi || api is! RoutinesApi) return null;
     return () async {
       await Navigator.of(context).push<void>(MaterialPageRoute(
-        builder: (_) => CatalogScreen(
-          routines: api as RoutineCatalogApi,
-          assistants: api as AssistantsApi,
+        builder: (_) => AppsScreen(
+          apps: api as AppsApi,
+          routines: api as RoutinesApi,
+          onOpenChat: widget.onOpenAssistant,
+          onChanged: widget.onAppsChanged,
         ),
       ));
       if (mounted) await _loadRuns();

@@ -235,35 +235,17 @@ void main() {
   });
 
   group('Assistants', () {
-    test('reads the templates, which the server sends as a list', () async {
-      final service = _service((request) async => _jsonResponse(request, 200, [
-            {'key': 'work', 'name': 'Lavoro', 'emoji': '💼', 'instructions': 'Aiutami.'},
-          ]));
-
-      final templates = await service.assistantTemplates();
-
-      expect(templates.single.key, 'work');
-      expect(templates.single.name, 'Lavoro');
-    });
-
-    test('sends the description, reads the proposal', () async {
+    test('sends the instructions to improve, reads them back', () async {
       final bodies = <String, Map<String, dynamic>>{};
       final service = _service((request) async {
         bodies[request.url.path] =
             jsonDecode((request as http.Request).body) as Map<String, dynamic>;
-        return _jsonResponse(request, 200, switch (request.url.path) {
-          '/api/assistants/compose' => {
-              'name': 'Corsa', 'emoji': '🏃', 'instructions': 'Sei…', 'notes': '- 10 km',
-            },
-          _ => {'instructions': 'Meglio'},
-        });
+        return _jsonResponse(request, 200, {'instructions': 'Meglio'});
       });
 
-      final proposal = await service.composeAssistant(topic: 'corsa');
       final better = await service.improveInstructions(name: 'Corsa', instructions: 'corri');
 
-      expect(bodies['/api/assistants/compose'], {'topic': 'corsa'});
-      expect((proposal.name, proposal.notes), ('Corsa', '- 10 km'));
+      expect(bodies['/api/assistants/improve'], {'name': 'Corsa', 'instructions': 'corri'});
       expect(better, 'Meglio');
     });
   });

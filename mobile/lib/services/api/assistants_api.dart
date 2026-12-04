@@ -1,20 +1,11 @@
 import '../../models/assistant.dart';
 import 'api_client.dart';
 
-/// Profile → Assistants: the user's assistants, made from a template or blank, edited,
-/// deleted.
+/// The chat side of the user's apps (routers/apps.py): read, and edited with its notes
+/// and documents.
 abstract interface class AssistantsApi {
   Future<List<Assistant>> listAssistants();
-  Future<List<AssistantTemplate>> assistantTemplates();
-  Future<Assistant> createAssistant(AssistantDraft draft);
   Future<Assistant> updateAssistant(String id, AssistantDraft draft);
-
-  /// Its chats and routines stay, with plain Echo.
-  Future<void> deleteAssistant(String id);
-
-  /// What the user described ([topic]; a [template] key as its start) made into a
-  /// proposal, to change and save.
-  Future<AssistantDraft> composeAssistant({String? template, String? topic});
 
   /// ✨ Improve: a few words of instructions made into full ones.
   Future<String> improveInstructions({required String name, required String instructions});
@@ -34,45 +25,9 @@ mixin AssistantsEndpoints on ApiClient implements AssistantsApi {
   }
 
   @override
-  Future<List<AssistantTemplate>> assistantTemplates() async {
-    final response = await get('/api/assistants/templates', shape: JsonShape.list);
-    return parse(
-        response.data,
-        (data) => [
-              for (final item in data as List<dynamic>)
-                if (item is Map<String, dynamic>) AssistantTemplate.fromJson(item),
-            ]);
-  }
-
-  @override
-  Future<Assistant> createAssistant(AssistantDraft draft) async {
-    final response = await post('/api/assistants', body: draft.toJson(), expect: const {201});
-    return parse(response.data, (data) => Assistant.fromJson(data as Map<String, dynamic>));
-  }
-
-  @override
   Future<Assistant> updateAssistant(String id, AssistantDraft draft) async {
     final response = await patch('/api/assistants/$id', body: draft.toJson());
     return parse(response.data, (data) => Assistant.fromJson(data as Map<String, dynamic>));
-  }
-
-  @override
-  Future<void> deleteAssistant(String id) => delete('/api/assistants/$id');
-
-  @override
-  Future<AssistantDraft> composeAssistant({String? template, String? topic}) async {
-    final response = await post(
-      '/api/assistants/compose',
-      body: {
-        if (template != null) 'template': template,
-        if (topic != null) 'topic': topic,
-      },
-      timeout: queryTimeout,
-    );
-    return parse(
-      response.data,
-      (data) => AssistantDraft.fromJson(data as Map<String, dynamic>),
-    );
   }
 
   @override

@@ -111,7 +111,7 @@ final class TodayStartPanel extends StatelessWidget {
           const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text('Try a routine', style: textTheme.titleMedium),
+            child: Text('Try an app', style: textTheme.titleMedium),
           ),
           const SizedBox(height: 8),
           EchoTileGrid(tiles: [

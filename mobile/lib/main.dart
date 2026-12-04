@@ -577,6 +577,8 @@ class _MainShellState extends State<MainShell> {
                       onOpenDevice: () => _openDevice(context),
                       routineRunsChanged: widget.appController.routineRunsChanged,
                       onOpenThread: widget.appController.requestOpenThread,
+                      onOpenAssistant: widget.appController.requestOpenAssistant,
+                      onAppsChanged: widget.appController.assistantsEdited,
                     ),
                     ChatScreen(
                       headerAction: pill,

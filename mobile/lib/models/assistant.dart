@@ -69,30 +69,7 @@ final class Assistant {
   ChatAssistant get forChat => ChatAssistant(id: id, name: name, emoji: emoji);
 }
 
-/// A starting point for a new assistant (work, diet, sleep), in the account's language.
-@immutable
-final class AssistantTemplate {
-  const AssistantTemplate({
-    required this.key,
-    required this.name,
-    required this.emoji,
-    required this.instructions,
-  });
-
-  factory AssistantTemplate.fromJson(Map<String, dynamic> json) => AssistantTemplate(
-        key: json['key'] as String,
-        name: json['name'] as String? ?? '',
-        emoji: json['emoji'] as String? ?? '🤖',
-        instructions: json['instructions'] as String? ?? '',
-      );
-
-  final String key;
-  final String name;
-  final String emoji;
-  final String instructions;
-}
-
-/// What the editor saves: a new assistant, or every field of one.
+/// What the editor saves: every field of an assistant.
 @immutable
 final class AssistantDraft {
   const AssistantDraft({
@@ -108,14 +85,6 @@ final class AssistantDraft {
   final String instructions;
   final String notes;
   final List<String> documentIds;
-
-  /// Echo's proposal from the answers (no documents yet).
-  factory AssistantDraft.fromJson(Map<String, dynamic> json) => AssistantDraft(
-        name: json['name'] as String? ?? '',
-        emoji: json['emoji'] as String? ?? '🤖',
-        instructions: json['instructions'] as String? ?? '',
-        notes: json['notes'] as String? ?? '',
-      );
 
   Map<String, dynamic> toJson() => {
         'name': name,
