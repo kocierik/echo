@@ -79,8 +79,7 @@ void main() {
           people: 14,
           faces: ['M', 'G'],
           openTasks: 3,
-          visitsThisWeek: 8,
-          documents: 3),
+          visitsThisWeek: 8),
     );
     expect(find.text('14 saved'), findsOneWidget);
     expect(find.text('—'), findsOneWidget);

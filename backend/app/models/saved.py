@@ -25,8 +25,15 @@ class SavedList(UUIDPrimaryKey, Base):
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     # Only its latest thing is kept: saving another replaces it (the car)
     latest_only: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    # Its things are deleted this many days after they were saved; None: kept
+    # Its things are deleted this many days after they were saved (a checklist's: after
+    # they were ticked off); None: kept
     keep_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # "notes" | "checklist": a checklist's things are ticked off
+    kind: Mapped[str] = mapped_column(String(10), nullable=False, default="notes")
+    # The folder's colour in the app ("yellow", "blue"…); None: the default
+    color: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    # Takes what the user mentions in a conversation ("we're out of milk")
+    auto_add: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
     )
@@ -73,8 +80,10 @@ class SavedItem(UUIDPrimaryKey, Base):
     )
     # The user's request as said ("its line" in the moment)
     request_text: Mapped[str | None] = mapped_column(Text, nullable=True)
-    # "chat" | "voice"
+    # "chat" | "voice" | "app" (added by hand) | "heard" (from a conversation, auto_add)
     source: Mapped[str] = mapped_column(String(10), nullable=False)
+    # A checklist's thing, ticked off
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Of the title, details and fields: memory answers find it by meaning
     embedding = mapped_column(Vector(1536), nullable=True)
     created_at: Mapped[datetime] = mapped_column(

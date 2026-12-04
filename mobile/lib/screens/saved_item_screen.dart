@@ -16,7 +16,7 @@ import 'navigation.dart';
 
 /// A saved thing and its moment: the photo, its list, what it is, when, where (if it was
 /// asked), who was there and the conversation with the request as said, what Echo read
-/// on the photo; then Ask about it, Move to… and Remove from Saved.
+/// on the photo; then Ask about it, Move to… and Remove from folder.
 final class SavedItemScreen extends StatefulWidget {
   const SavedItemScreen({
     required this.itemId,
@@ -132,7 +132,7 @@ final class _SavedItemScreenState extends State<SavedItemScreen> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Remove "$title" from Saved?'),
+        title: Text('Remove "$title" from its folder?'),
         content: const Text('Its photo and its conversation stay in your memory.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
@@ -167,7 +167,7 @@ final class _SavedItemScreenState extends State<SavedItemScreen> {
       );
     }
     return EchoLargeTitlePage(
-      title: 'Saved',
+      title: 'Folders',
       slivers: [
         _error == null
             ? const SliverFillRemaining(
@@ -264,7 +264,7 @@ final class _SavedItemScreenState extends State<SavedItemScreen> {
                     key: const Key('saved-remove'),
                     onPressed: _busy ? null : () => unawaited(_remove()),
                     style: TextButton.styleFrom(foregroundColor: palette.red),
-                    child: const Text('Remove from Saved'),
+                    child: const Text('Remove from folder'),
                   ),
                 ],
               ),

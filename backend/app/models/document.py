@@ -31,6 +31,10 @@ class Document(UUIDPrimaryKey, Base):
     )
     # The uploaded file until the worker has read it, then NULL: never kept
     raw: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
+    # The folder it is filed in (saved_lists); None: in no folder
+    list_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("saved_lists.id", ondelete="SET NULL"), nullable=True
+    )
     # When a worker took it: one that died is taken again later
     claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

@@ -3,7 +3,6 @@ import '../models/memory.dart';
 import '../models/person.dart';
 import '../models/place.dart';
 import 'api/memory_api.dart';
-import 'api/memory_items_api.dart';
 import 'api/places_api.dart';
 import 'api/saved_api.dart';
 import '../utils/formatting.dart';
@@ -16,7 +15,6 @@ final class LibraryCounts {
     this.saved,
     this.openTasks,
     this.visitsThisWeek,
-    this.documents,
   });
 
   final int? people;
@@ -26,14 +24,12 @@ final class LibraryCounts {
   final int? saved;
   final int? openTasks;
   final int? visitsThisWeek;
-  final int? documents;
 }
 
 /// Each count from its own call: one that throws leaves its field `null`, never the others.
 Future<LibraryCounts> loadLibraryCounts({
   required MemoryApi memory,
   required SavedApi saved,
-  required DocumentsApi documents,
   required PlacesApi places,
   required bool placesOn,
   DateTime? now,
@@ -47,13 +43,12 @@ Future<LibraryCounts> loadLibraryCounts({
   }
 
   final since = (now ?? DateTime.now()).subtract(const Duration(days: 7));
-  final (people, savedOverview, tasks, visits, docs) = await (
+  final (people, savedOverview, tasks, visits) = await (
     read(memory.listPeople),
     read(saved.getSaved),
     read(() => memory.listTasks(done: false)),
     // shortcut: the API has no date range, so only the first page counts, enough for a week
     placesOn ? read(places.listVisits) : Future<VisitPage?>.value(),
-    read(documents.listDocuments),
   ).wait;
   return LibraryCounts(
     people: people?.length,
@@ -64,7 +59,6 @@ Future<LibraryCounts> loadLibraryCounts({
     saved: savedOverview?.total,
     openTasks: tasks?.length,
     visitsThisWeek: visits?.visits.where((v) => !v.arrivedAt.isBefore(since)).length,
-    documents: docs?.length,
   );
 }
 

@@ -1,10 +1,8 @@
 import 'package:echo_app/models/memory.dart';
-import 'package:echo_app/models/memory_items.dart';
 import 'package:echo_app/models/person.dart';
 import 'package:echo_app/models/place.dart';
 import 'package:echo_app/models/saved.dart';
 import 'package:echo_app/models/task_item.dart';
-import 'package:echo_app/services/api/memory_items_api.dart';
 import 'package:echo_app/services/api/places_api.dart';
 import 'package:echo_app/services/api/saved_api.dart';
 import 'package:echo_app/services/library_counts.dart';
@@ -20,19 +18,6 @@ class _Saved implements SavedApi {
     if (total == null) throw StateError('down');
     return SavedOverview(total: total!, places: const [], lists: const []);
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _Docs implements DocumentsApi {
-  _Docs(this.count);
-  final int count;
-  @override
-  Future<List<UserDocument>> listDocuments() async => [
-        for (var i = 0; i < count; i++)
-          UserDocument(id: '$i', title: 'd$i', kind: 'pdf', sizeBytes: 1, status: 'ready', wordCount: 1),
-      ];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -74,7 +59,6 @@ void main() {
     final counts = await loadLibraryCounts(
       memory: memory(people: 14, tasks: 3),
       saved: _Saved(null),
-      documents: _Docs(3),
       places: _Places(8, now),
       placesOn: true,
       now: now,
@@ -84,7 +68,6 @@ void main() {
     expect(counts.saved, isNull);
     expect(counts.openTasks, 3);
     expect(counts.visitsThisWeek, 8);
-    expect(counts.documents, 3);
   });
 
   test('places off: no call, no count', () async {
@@ -92,7 +75,6 @@ void main() {
     final counts = await loadLibraryCounts(
       memory: memory(),
       saved: _Saved(0),
-      documents: _Docs(0),
       places: places,
       placesOn: false,
       now: now,

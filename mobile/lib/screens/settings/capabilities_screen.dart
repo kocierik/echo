@@ -78,9 +78,10 @@ final class CapabilitiesScreen extends StatelessWidget {
         ),
         const SettingsRow(
           icon: Icons.bookmark_outline_rounded,
-          title: 'Saved',
-          subtitle: '"Echo, save this": a wine, a book, a receipt, where you parked. Echo '
-              'keeps it with its moment in a list (Today → Saved) and finds it again.',
+          title: 'Folders',
+          subtitle: '"Echo, save this": a wine, a book, a receipt, where you parked. Or '
+              '"add milk to the shopping list". Echo keeps it in a folder (Library → Folders) '
+              'and finds it again.',
         ),
         SettingsRow(
           icon: Icons.mic_none_rounded,

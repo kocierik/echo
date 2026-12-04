@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../models/saved.dart';
 import '../services/api/api_exception.dart';
+import '../services/api/memory_items_api.dart';
 import '../services/api/saved_api.dart';
 import '../services/app/app_runtime.dart';
 import '../services/device/phone_words.dart';
@@ -14,11 +15,15 @@ import '../theme/app_theme.dart';
 import '../utils/directions.dart';
 import '../widgets/echo_grouped.dart';
 import '../widgets/echo_large_title.dart';
+import '../widgets/echo_tile.dart';
 import '../widgets/photo_thumbnail.dart';
 import '../widgets/saved_sections.dart';
 import '../widgets/sections.dart';
+import 'folder_edit_screen.dart';
+import 'folder_screen.dart';
 import 'navigation.dart';
 import 'saved_item_screen.dart';
+import 'settings/documents_screen.dart';
 
 /// Opens a link outside the app (the phone's maps); tests record it instead.
 typedef LinkOpener = Future<void> Function(Uri uri);
@@ -27,41 +32,67 @@ Future<void> openOutside(Uri uri) async {
   await launchUrl(uri, mode: LaunchMode.externalApplication);
 }
 
-/// Saved (Today → Saved): what the user asked Echo to keep, each with its moment. The
-/// "only the latest" things with a place first (the car), then each list, a list with
-/// amounts as its week's total; a search over all of them.
-final class SavedScreen extends StatefulWidget {
-  const SavedScreen({
+/// A folder's colour: its name ("yellow") on the palette; the accent when it has none.
+Color folderColor(String? name, EchoPalette palette) => switch (name) {
+      'yellow' => palette.amber,
+      'green' => palette.green,
+      'pink' => const Color(0xFFFF6B81),
+      'purple' => const Color(0xFFBF8CFF),
+      'grey' => palette.text2,
+      _ => palette.accent,
+    };
+
+IconData folderIcon(bool checklist) =>
+    checklist ? CupertinoIcons.checkmark_square : CupertinoIcons.folder;
+
+/// Library → Folders: what the user keeps. To do first (Echo's, from the conversations),
+/// the "only the latest" things with a place (the car), then every folder, of notes or a
+/// checklist, made by Echo or here; a search over all of them.
+final class FoldersScreen extends StatefulWidget {
+  const FoldersScreen({
     required this.api,
+    this.documents,
     this.loadPhoto,
     this.onAsk,
     this.openConversation,
     this.openPerson,
+    this.todo,
+    this.onOpenTodo,
     this.location,
+    this.pick = pickDocument,
     this.openLink = openOutside,
     this.clock = DateTime.now,
     super.key,
   });
 
   final SavedApi api;
+
+  /// Documents in a folder, and those in none; without it, no documents.
+  final DocumentsApi? documents;
   final PhotoSourceLoader? loadPhoto;
   final AskCallback? onAsk;
   final ConversationOpener? openConversation;
   final ConversationOpener? openPerson;
 
+  /// To do's line ("3 open"), and what opens it; no card without [onOpenTodo].
+  final String? todo;
+  final VoidCallback? onOpenTodo;
+
   /// For "650 m away" on a place card; the app's unless injected.
   final PhoneLocationService? location;
+  final Future<PickedDocument?> Function() pick;
   final LinkOpener openLink;
   final DateTime Function() clock;
 
   @override
-  State<SavedScreen> createState() => _SavedScreenState();
+  State<FoldersScreen> createState() => _FoldersScreenState();
 }
 
-final class _SavedScreenState extends State<SavedScreen> {
+final class _FoldersScreenState extends State<FoldersScreen> {
   final _search = TextEditingController();
   Timer? _debounce;
-  SavedOverview? _overview;
+  FoldersOverview? _folders;
+  List<SavedItem> _places = const [];
   String? _error;
   bool _loading = true;
   List<SavedItem>? _results;
@@ -86,10 +117,13 @@ final class _SavedScreenState extends State<SavedScreen> {
 
   Future<void> _load() async {
     try {
+      final folders = await widget.api.listFolders();
+      // The car's card and the like: "only the latest" things with a place
       final overview = await widget.api.getSaved();
       if (!mounted) return;
       setState(() {
-        _overview = overview;
+        _folders = folders;
+        _places = overview.places;
         _error = null;
         _loading = false;
       });
@@ -97,7 +131,7 @@ final class _SavedScreenState extends State<SavedScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = userMessage(error, 'Could not load Saved.');
+        _error = userMessage(error, 'Could not load your folders.');
         _loading = false;
       });
     }
@@ -126,7 +160,7 @@ final class _SavedScreenState extends State<SavedScreen> {
         final found = await widget.api.searchSaved(text.trim());
         if (mounted && _search.text.trim() == text.trim()) setState(() => _results = found);
       } catch (error) {
-        if (mounted) _snack(userMessage(error, 'Could not search Saved.'));
+        if (mounted) _snack(userMessage(error, 'Could not search your folders.'));
       }
     });
   }
@@ -158,14 +192,36 @@ final class _SavedScreenState extends State<SavedScreen> {
     if (mounted) await _load();
   }
 
-  Future<void> _openList(String listId) async {
+  Future<void> _openFolder(String id) async {
     await Navigator.of(context).push<void>(MaterialPageRoute(
-      builder: (_) => SavedListScreen(
-        listId: listId,
+      builder: (_) => FolderScreen(
+        folderId: id,
         api: widget.api,
+        documents: widget.documents,
         onOpenItem: _openItem,
+        onAsk: widget.onAsk,
+        pick: widget.pick,
         clock: widget.clock,
       ),
+    ));
+    if (mounted) await _load();
+  }
+
+  Future<void> _newFolder() async {
+    final made = await Navigator.of(context).push<Folder>(MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => FolderEditScreen(api: widget.api),
+    ));
+    if (made == null || !mounted) return;
+    await _load();
+    if (mounted) await _openFolder(made.id);
+  }
+
+  Future<void> _openDocuments() async {
+    final documents = widget.documents;
+    if (documents == null) return;
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => DocumentsScreen(api: documents, pick: widget.pick),
     ));
     if (mounted) await _load();
   }
@@ -179,20 +235,16 @@ final class _SavedScreenState extends State<SavedScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = EchoPalette.of(context);
-    final textTheme = Theme.of(context).textTheme;
     return EchoLargeTitlePage(
-      title: 'Saved',
+      title: 'Folders',
+      trailing: IconButton(
+        key: const Key('folders-new'),
+        tooltip: 'New folder',
+        icon: Icon(CupertinoIcons.add, color: palette.accent),
+        onPressed: () => unawaited(_newFolder()),
+      ),
       onRefresh: _load,
       slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Text(
-              'Things to find again, each with its moment.',
-              style: textTheme.bodyMedium?.copyWith(color: palette.text2),
-            ),
-          ),
-        ),
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -200,7 +252,7 @@ final class _SavedScreenState extends State<SavedScreen> {
               key: const Key('saved-search'),
               controller: _search,
               onChanged: _onSearch,
-              placeholder: 'Search saved things',
+              placeholder: 'Search every folder',
             ),
           ),
         ),
@@ -218,7 +270,7 @@ final class _SavedScreenState extends State<SavedScreen> {
             sliver: true,
             icon: CupertinoIcons.search,
             title: 'Nothing matches',
-            message: 'Nothing saved says "${_search.text.trim()}".',
+            message: 'Nothing in your folders says "${_search.text.trim()}".',
           ),
         ];
       }
@@ -242,13 +294,13 @@ final class _SavedScreenState extends State<SavedScreen> {
         ),
       ];
     }
-    final overview = _overview;
-    if (overview == null) {
+    final folders = _folders;
+    if (folders == null) {
       return [
         FullScreenMessage(
           sliver: true,
           icon: CupertinoIcons.cloud_bolt,
-          title: 'Could not load Saved',
+          title: 'Could not load your folders',
           message: _error ?? 'Try again.',
           actionKey: const Key('saved-retry'),
           actionLabel: 'Retry',
@@ -256,23 +308,34 @@ final class _SavedScreenState extends State<SavedScreen> {
         ),
       ];
     }
-    if (overview.total == 0) {
-      return [
-        const FullScreenMessage(
-          sliver: true,
-          icon: CupertinoIcons.bookmark,
-          title: 'Nothing saved yet',
-          message: _hint,
-        ),
-      ];
-    }
+    final palette = EchoPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
     return [
       SliverPadding(
         padding: const EdgeInsets.only(top: 4, bottom: 16),
         sliver: SliverList.list(
-          key: const Key('saved'),
+          key: const Key('folders'),
           children: [
-            for (final item in overview.places) ...[
+            if (widget.onOpenTodo case final openTodo?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Material(
+                  color: palette.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    key: const Key('folders-todo'),
+                    leading: Icon(CupertinoIcons.checkmark_circle, color: palette.green),
+                    title: const Text('To do'),
+                    subtitle: Text(
+                      ['From your conversations', if (widget.todo != null) widget.todo!].join(' · '),
+                    ),
+                    trailing: Icon(CupertinoIcons.chevron_forward, size: 18, color: palette.text2),
+                    onTap: openTodo,
+                  ),
+                ),
+              ),
+            for (final item in _places)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: SavedPlaceCard(
@@ -287,21 +350,52 @@ final class _SavedScreenState extends State<SavedScreen> {
                   ),
                 ),
               ),
-            ],
-            // The groups bring their own 16 pt margin; the page's padding is for the rest
-            for (final list in overview.lists)
-              list.weekSum != null
-                  ? SavedSumCard(list: list, onOpen: () => unawaited(_openList(list.id)))
-                  : SavedListPanel(
-                      list: list,
-                      now: now,
-                      loadPhoto: widget.loadPhoto,
-                      onOpenItem: (item) => unawaited(_openItem(item)),
-                      onAll: () => unawaited(_openList(list.id)),
-                    ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(_hint, style: Theme.of(context).textTheme.bodySmall),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: Semantics(
+                header: true,
+                child: Text('Your folders',
+                    style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              ),
+            ),
+            if (folders.folders.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                child: Text(
+                  'None yet. Make one with +, or tell Echo: "make a shopping list".',
+                  style: textTheme.bodyMedium?.copyWith(color: palette.text2),
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: EchoTileGrid(tiles: [
+                  for (final folder in folders.folders)
+                    _FolderTile(
+                      key: Key('folder-${folder.id}'),
+                      folder: folder,
+                      onTap: () => unawaited(_openFolder(folder.id)),
+                    ),
+                ]),
+              ),
+            if (widget.documents != null && folders.unfiledDocuments > 0)
+              EchoGroup(
+                children: [
+                  ListTile(
+                    key: const Key('folders-documents'),
+                    leading: Icon(CupertinoIcons.doc_text, color: palette.accent),
+                    title: const Text('Documents'),
+                    subtitle: Text(folders.unfiledDocuments == 1
+                        ? '1 in no folder'
+                        : '${folders.unfiledDocuments} in no folder'),
+                    trailing: Icon(CupertinoIcons.chevron_forward, size: 18, color: palette.text2),
+                    onTap: () => unawaited(_openDocuments()),
+                  ),
+                ],
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Text(_hint, style: textTheme.bodySmall),
             ),
           ],
         ),
@@ -310,88 +404,60 @@ final class _SavedScreenState extends State<SavedScreen> {
   }
 
   static const _hint =
-      'Say "Echo, save this", or ask in Ask. Echo picks the list, or starts a new one.';
+      'Or just say it: "Hey Echo, add milk to Shopping", "save this wine". '
+      'Echo picks the folder, or starts a new one.';
 }
 
-/// A list and every thing in it ("All N").
-final class SavedListScreen extends StatefulWidget {
-  const SavedListScreen({
-    required this.listId,
-    required this.api,
-    required this.onOpenItem,
-    this.clock = DateTime.now,
-    super.key,
-  });
+/// A folder in the grid: its icon in its colour, its name and what is in it.
+final class _FolderTile extends StatelessWidget {
+  const _FolderTile({required this.folder, required this.onTap, super.key});
 
-  final String listId;
-  final SavedApi api;
-  final Future<void> Function(SavedItem item) onOpenItem;
-  final DateTime Function() clock;
-
-  @override
-  State<SavedListScreen> createState() => _SavedListScreenState();
-}
-
-final class _SavedListScreenState extends State<SavedListScreen> {
-  SavedListDetail? _detail;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-  }
-
-  Future<void> _load() async {
-    try {
-      final detail = await widget.api.getSavedList(widget.listId);
-      if (mounted) setState(() => _detail = detail);
-    } catch (error) {
-      if (mounted) setState(() => _error = userMessage(error, 'Could not load this list.'));
-    }
-  }
+  final Folder folder;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final detail = _detail;
-    final now = widget.clock();
-    return EchoLargeTitlePage(
-      title: detail?.list.name ?? 'Saved',
-      onRefresh: detail == null ? null : _load,
-      slivers: [
-        if (detail == null)
-          _error == null
-              ? const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              : FullScreenMessage(
-                  sliver: true,
-                  icon: CupertinoIcons.cloud_bolt,
-                  title: 'Could not load this list',
-                  message: _error!,
-                  actionLabel: 'Retry',
-                  onAction: _load,
-                )
-        else
-          // shortcut: one non-lazy group, fine for a list of a few hundred things; make it lazy if lists grow large.
-          SliverToBoxAdapter(
-            child: EchoGroup(
-              key: const Key('saved-list'),
+    final palette = EchoPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final color = folderColor(folder.color, palette);
+    return Semantics(
+      label: '${folder.name}, ${folder.summary}',
+      button: true,
+      excludeSemantics: true,
+      child: Material(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final item in detail.items)
-                  SavedItemRow(
-                    item: item,
-                    now: now,
-                    onTap: () async {
-                      await widget.onOpenItem(item);
-                      if (mounted) await _load();
-                    },
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: Color.alphaBlend(color.withValues(alpha: 0.18), palette.surface),
+                    borderRadius: BorderRadius.circular(9),
                   ),
+                  child: Icon(folderIcon(folder.checklist), size: 20, color: color),
+                ),
+                const SizedBox(height: 10),
+                Text(folder.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                Text(folder.summary,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(color: palette.text2)),
               ],
             ),
           ),
-      ],
+        ),
+      ),
     );
   }
 }

@@ -3,7 +3,7 @@ user asks Echo to keep ("ricordati dove ho parcheggiato", "salvami questo vino",
 ho speso questa settimana?").
 
 They run here, in-process, like the routine and to-do tools (no app, no confirmation: a
-saved thing only concerns the user, who sees and removes it in Today → Saved). The place
+saved thing only concerns the user, who sees and removes it in Library → Folders). The place
 is read from the phone only when the save asks for it (services/phone/phone_location.py).
 """
 
@@ -106,14 +106,15 @@ _PERIOD = {
 SAVED_TOOLS = [
     _tool(
         SAVE,
-        "Keep something the user wants to find again in Saved (Today → Saved), in a list: "
-        "where the car is parked, where something was put, a wine, a book, a receipt. A "
-        "thing with the same title in the same list is updated.",
+        "Keep something the user wants to find again in a folder (Library → Folders): "
+        "where the car is parked, where something was put, a wine, a book, a receipt; or "
+        "add a thing to a checklist (shopping, packing, errands), once per thing. A thing "
+        "with the same title in the same folder is updated (in a checklist: to do again).",
         {
             "list": {
                 "type": "string",
-                "description": "The list: one of the user's lists by its exact name when it "
-                "fits, else a new short plural name in the user's language.",
+                "description": "The folder: one of the user's folders by its exact name when "
+                "it fits, else a new short name in the user's language.",
             },
             "title": {"type": "string", "description": "What it is, short."},
             **_THING_PROPERTIES,
@@ -125,18 +126,28 @@ SAVED_TOOLS = [
                 "type": "integer", "minimum": 1,
                 "description": "New list only: delete its things after these days.",
             },
+            "checklist": {
+                "type": "boolean",
+                "description": "New folder only: a checklist, of things to buy, pack or do "
+                "and tick off ('make a list for the trip: passport, charger').",
+            },
         },
         ["list", "title"],
     ),
     _tool(
         UPDATE,
         "Change a saved thing (find it first for its id): new details or fields, a photo, "
-        "the place, or another list (move).",
+        "the place, another folder (move), or tick a checklist's thing off.",
         {
             "item_id": {"type": "string"},
             "title": {"type": "string"},
             **_THING_PROPERTIES,
-            "list": {"type": "string", "description": "Move it to this list."},
+            "list": {"type": "string", "description": "Move it to this folder."},
+            "done": {
+                "type": "boolean",
+                "description": "A checklist's thing: true once bought, packed or done ('I "
+                "bought the milk'); false to have it to do again.",
+            },
         },
         ["item_id"],
     ),
@@ -358,6 +369,7 @@ async def _save(
         photo_id=photo.id if photo else None,
         latest_only=arguments.get("latest_only") is True,
         keep_days=keep_days if isinstance(keep_days, int) else None,
+        kind="checklist" if arguments.get("checklist") is True else None,
         moment=saved.Moment(
             request=request, source=source,
             conversation_id=context.conversation_id or (photo.conversation_id if photo else None),
@@ -390,6 +402,7 @@ async def _update(
         fields=_fields(arguments), list_name=_text(arguments, "list"),
         people=await saved.match_people(db, user_id, _names(arguments)),
         photo_id=photo.id if photo else None,
+        done=arguments["done"] if isinstance(arguments.get("done"), bool) else None,
         embedding_service=context.embedder(),
     )
     if arguments.get("with_place") is True:
@@ -420,6 +433,8 @@ async def saved_lists_prompt(db: AsyncSession, user_id: uuid.UUID) -> str:
     lists = []
     for lst, count in rows.all():
         settings = []
+        if lst.kind == "checklist":
+            settings.append("checklist")
         if lst.latest_only:
             settings.append("latest only")
         if lst.keep_days:
@@ -427,5 +442,5 @@ async def saved_lists_prompt(db: AsyncSession, user_id: uuid.UUID) -> str:
         settings.append("1 thing" if count == 1 else f"{count} things")
         lists.append(f'"{lst.name}" ({", ".join(settings)})')
     if not lists:
-        return "The user has no Saved lists yet."
-    return "The user's Saved lists: " + "; ".join(lists) + "."
+        return "The user has no folders yet."
+    return "The user's folders: " + "; ".join(lists) + "."

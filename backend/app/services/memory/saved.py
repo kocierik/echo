@@ -7,6 +7,11 @@ list it belongs to. Lists are made by Echo from what the user says; a list may k
 its latest thing (`latest_only`: parking again replaces the car) and keep its things for a
 few days only (`keep_days`).
 
+A list is a folder in the app (Library → Folders): of notes, or a checklist whose things
+are ticked off (`done_at`); the user can also make one there, add to it by hand, and file
+documents in it. A folder with `auto_add` takes what is mentioned in a conversation
+(services/memory/folder_mentions.py).
+
 Used by the agent's tools (actions/saved_tools.py), memory retrieval and the app's API.
 Nothing here calls a model, and nothing commits: the caller does.
 """
@@ -32,6 +37,17 @@ MAX_LIST_NAME = 80
 # A thing found by meaning only when this close
 MIN_SIMILARITY = 0.35
 DEFAULT_CURRENCY = "EUR"
+KINDS = ("notes", "checklist")
+COLORS = ("yellow", "blue", "green", "pink", "purple", "grey")
+SOURCES = ("chat", "voice", "app", "heard")
+
+
+class FolderError(ValueError):
+    """A folder that cannot be made or changed as asked (its message says why)."""
+
+    def __init__(self, message: str, status: int = 422):
+        super().__init__(message)
+        self.status = status
 
 _CURRENCIES = {"€": "EUR", "$": "USD", "£": "GBP", "eur": "EUR", "usd": "USD", "gbp": "GBP"}
 
@@ -86,6 +102,7 @@ async def _list_for(
     name: str,
     latest_only: bool | None = None,
     keep_days: int | None = None,
+    kind: str | None = None,
 ) -> SavedList:
     """The list, created with its settings when it does not exist yet (an existing list
     keeps its own)."""
@@ -98,6 +115,8 @@ async def _list_for(
         name=" ".join(name.split())[:MAX_LIST_NAME],
         latest_only=bool(latest_only),
         keep_days=keep_days if keep_days and keep_days > 0 else None,
+        kind=kind if kind in KINDS else "notes",
+        auto_add=False,
     )
     db.add(lst)
     await db.flush()
@@ -136,14 +155,16 @@ async def save_item(
     place: dict | None = None,
     latest_only: bool | None = None,
     keep_days: int | None = None,
+    kind: str | None = None,
     embedding_service=None,
 ) -> tuple[SavedItem, bool]:
     """Save a thing in `list_name` (started when new). Returns it and whether it is new.
 
     A thing with the same title in the same list is updated instead (saving the passport
-    again moves it). In a latest-only list a new thing replaces the others.
+    again moves it; added again to a checklist, it is to do again). In a latest-only list a
+    new thing replaces the others.
     """
-    lst = await _list_for(db, user_id, list_name, latest_only, keep_days)
+    lst = await _list_for(db, user_id, list_name, latest_only, keep_days, kind)
     title = " ".join(title.split())
     now = _utcnow()
     same = (
@@ -159,6 +180,7 @@ async def save_item(
         same.request_text = moment.request or same.request_text
         same.conversation_id = moment.conversation_id or same.conversation_id
         same.segment_id = moment.segment_id or same.segment_id
+        same.done_at = None
         await update_item(
             db, same, details=details, fields=fields, people=people, photo_id=photo_id,
             place=place, embedding_service=embedding_service,
@@ -178,7 +200,7 @@ async def save_item(
         conversation_id=moment.conversation_id,
         segment_id=moment.segment_id,
         request_text=moment.request,
-        source=moment.source if moment.source in ("chat", "voice") else "chat",
+        source=moment.source if moment.source in SOURCES else "chat",
         created_at=now,
         updated_at=now,
     )
@@ -215,12 +237,15 @@ async def update_item(
     people: list[dict] | None = None,
     photo_id: uuid.UUID | None = None,
     place: dict | None = None,
+    done: bool | None = None,
     embedding_service=None,
 ) -> SavedItem:
     """Change a thing: what is given replaces what it had, fields are merged (a field set
     to None is removed), the place and the photo change only when given; `list_name`
-    moves it (to a list started when new)."""
+    moves it (to a list started when new); `done` ticks it off, or back."""
     now = _utcnow()
+    if done is not None:
+        item.done_at = (item.done_at or now) if done else None
     if title and title.strip():
         item.title = " ".join(title.split())
     if details is not None and details.strip():
@@ -446,16 +471,18 @@ async def remove_item(db: AsyncSession, item: SavedItem) -> None:
 
 
 async def expire_items(db: AsyncSession, now: datetime) -> int:
-    """Delete the things older than their list's `keep_days`; the lists stay. Commits."""
+    """Delete the things older than their list's `keep_days` (a checklist's: ticked off
+    that long ago; what is still to do stays); the lists stay. Commits."""
     rows = await db.execute(
-        select(SavedItem, SavedList.keep_days)
+        select(SavedItem, SavedList.keep_days, SavedList.kind)
         .join(SavedList, SavedList.id == SavedItem.list_id)
         .where(SavedList.keep_days.isnot(None))
     )
-    expired = [
-        item for item, days in rows.unique().all()
-        if item.created_at < now - timedelta(days=days)
-    ]
+    expired = []
+    for item, days, kind in rows.unique().all():
+        since = item.done_at if kind == "checklist" else item.created_at
+        if since is not None and since < now - timedelta(days=days):
+            expired.append(item)
     for item in expired:
         await db.delete(item)
     await db.commit()
@@ -485,6 +512,8 @@ def describe_item(
         described["with"] = [p.get("name") for p in item.people]
     if include_place and item.place and item.place.get("address"):
         described["address"] = item.place["address"]
+    if item.list.kind == "checklist":
+        described["done"] = item.done_at is not None
     if item.photo_id is not None:
         described["has_photo"] = True
     if photo_text:
@@ -495,6 +524,8 @@ def describe_item(
 def item_line(item: SavedItem, *, include_place: bool = True) -> str:
     """One line of the "Saved things" context of a memory answer."""
     line = f"- [{item.list.name}] {item.title}"
+    if item.done_at is not None:
+        line += " (done)"
     if item.details:
         line += f": {item.details}"
     if item.fields:
@@ -507,3 +538,76 @@ def item_line(item: SavedItem, *, include_place: bool = True) -> str:
     if item.request_text:
         line += f'. Asked: "{item.request_text}"'
     return line
+
+
+# --- Folders, made and changed in the app ---------------------------------------------------
+
+
+def _folder_name(name: str) -> str:
+    cleaned = " ".join((name or "").split())[:MAX_LIST_NAME]
+    if not cleaned:
+        raise FolderError("Give the folder a name.")
+    return cleaned
+
+
+def _check(kind: str | None, color: str | None, keep_days: int | None) -> None:
+    if kind is not None and kind not in KINDS:
+        raise FolderError("A folder is of notes or a checklist.")
+    if color is not None and color not in COLORS:
+        raise FolderError("Unknown colour.")
+    if keep_days is not None and not 1 <= keep_days <= 3650:
+        raise FolderError("Keep things between 1 day and 10 years.")
+
+
+async def create_folder(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    *,
+    name: str,
+    kind: str = "notes",
+    color: str | None = None,
+    auto_add: bool = False,
+    latest_only: bool = False,
+    keep_days: int | None = None,
+) -> SavedList:
+    """A new folder; FolderError when one has this name already."""
+    name = _folder_name(name)
+    _check(kind, color, keep_days)
+    if await find_list(db, user_id, name) is not None:
+        raise FolderError("You have a folder with this name.", status=409)
+    lst = SavedList(
+        id=uuid.uuid4(), user_id=user_id, name=name, kind=kind, color=color,
+        auto_add=auto_add, latest_only=latest_only, keep_days=keep_days,
+    )
+    db.add(lst)
+    await db.flush()
+    return lst
+
+
+async def update_folder(db: AsyncSession, lst: SavedList, changes: dict) -> SavedList:
+    """Change what `changes` names (name, kind, color, auto_add, latest_only, keep_days;
+    keep_days None: kept for ever)."""
+    if "name" in changes:
+        name = _folder_name(changes["name"])
+        other = await find_list(db, lst.user_id, name)
+        if other is not None and other.id != lst.id:
+            raise FolderError("You have a folder with this name.", status=409)
+        lst.name = name
+    _check(changes.get("kind"), changes.get("color"), changes.get("keep_days"))
+    for key in ("kind", "color", "auto_add", "latest_only", "keep_days"):
+        if key in changes and (changes[key] is not None or key in ("color", "keep_days")):
+            setattr(lst, key, changes[key])
+    lst.updated_at = _utcnow()
+    await db.flush()
+    return lst
+
+
+async def clear_done(db: AsyncSession, lst: SavedList) -> int:
+    """Delete a checklist's ticked-off things; how many."""
+    done = list(await db.scalars(
+        select(SavedItem).where(SavedItem.list_id == lst.id, SavedItem.done_at.isnot(None))
+    ))
+    for item in done:
+        await db.delete(item)
+    await db.flush()
+    return len(done)

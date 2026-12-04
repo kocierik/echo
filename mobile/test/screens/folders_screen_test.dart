@@ -1,6 +1,8 @@
 import 'package:echo_app/models/saved.dart';
 import 'package:echo_app/screens/saved_item_screen.dart';
-import 'package:echo_app/screens/saved_screen.dart';
+import 'package:echo_app/screens/folder_edit_screen.dart';
+import 'package:echo_app/screens/folder_screen.dart';
+import 'package:echo_app/screens/folders_screen.dart';
 import 'package:echo_app/services/api/saved_api.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:echo_app/utils/directions.dart';
@@ -18,6 +20,9 @@ SavedItem _item(
   int? keepDays,
   String? details,
   List<SavedPerson> people = const [],
+  DateTime? doneAt,
+  String source = 'chat',
+  Map<String, dynamic> fields = const {},
 }) =>
     SavedItem(
       id: id,
@@ -29,6 +34,9 @@ SavedItem _item(
       people: people,
       latestOnly: latestOnly,
       keepDays: keepDays,
+      doneAt: doneAt,
+      source: source,
+      fields: fields,
       savedAt: DateTime(2026, 10, 23, 9, 40),
     );
 
@@ -38,6 +46,20 @@ final class _FakeSavedApi implements SavedApi {
   _FakeSavedApi(this.overview);
 
   SavedOverview overview;
+  var folders = const FoldersOverview(folders: [
+    Folder(id: 'list-Shopping', name: 'Shopping', kind: 'checklist', color: 'yellow', count: 3, open: 2),
+    Folder(id: 'list-Wines', name: 'Wines', count: 5, documents: 1),
+  ]);
+  List<SavedItem> shopping = [
+    _item('milk', 'Milk', list: 'Shopping', source: 'voice'),
+    _item('eggs', 'Eggs, 6', list: 'Shopping', source: 'heard'),
+    _item('bread', 'Bread', list: 'Shopping', doneAt: DateTime(2026, 10, 22)),
+  ];
+  final created = <FolderDraft>[];
+  final deletedFolders = <String>[];
+  final added = <(String, String)>[];
+  final ticks = <(String, bool)>[];
+  final cleared = <String>[];
   final deleted = <String>[];
   final moved = <(String, String)>[];
   final searches = <String>[];
@@ -78,13 +100,65 @@ final class _FakeSavedApi implements SavedApi {
   }
 
   @override
-  Future<SavedListDetail> getSavedList(String id) async => SavedListDetail(
-        list: const SavedListChoice(id: 'list-Wines', name: 'Wines', count: 5),
-        items: [for (var i = 0; i < 5; i++) _item('w$i', 'Wine $i')],
-      );
+  Future<SavedListDetail> getSavedList(String id) async => id == 'list-Shopping'
+      ? SavedListDetail(
+          list: SavedListChoice(
+            id: id, name: 'Shopping', count: shopping.length, kind: 'checklist', autoAdd: true,
+          ),
+          items: shopping,
+        )
+      : SavedListDetail(
+          list: const SavedListChoice(id: 'list-Wines', name: 'Wines', count: 5),
+          items: [for (var i = 0; i < 5; i++) _item('w$i', 'Wine $i')],
+          documents: const [FolderDocument(id: 'd1', title: 'Enoteca list.pdf', pages: 4)],
+        );
 
   @override
   Future<SavedItem> putSavedPlace(String id, SavedPlace place) async => _item(id, 'x');
+
+  @override
+  Future<FoldersOverview> listFolders() async => folders;
+
+  @override
+  Future<Folder> createFolder(FolderDraft draft) async {
+    created.add(draft);
+    return Folder(id: 'list-new', name: draft.name, kind: draft.kind);
+  }
+
+  @override
+  Future<Folder> updateFolder(String id, FolderDraft draft) async => Folder(id: id, name: draft.name);
+
+  @override
+  Future<void> deleteFolder(String id) async => deletedFolders.add(id);
+
+  @override
+  Future<SavedItem> addToFolder(String folderId, String title) async {
+    added.add((folderId, title));
+    final item = _item('new', title, list: 'Shopping', source: 'app');
+    shopping = [item, ...shopping];
+    return item;
+  }
+
+  @override
+  Future<SavedItem> setSavedDone(String id, bool done) async {
+    ticks.add((id, done));
+    shopping = [
+      for (final item in shopping)
+        item.id == id
+            ? _item(item.id, item.title, list: 'Shopping', doneAt: done ? DateTime(2026, 10, 23) : null)
+            : item,
+    ];
+    return shopping.firstWhere((item) => item.id == id);
+  }
+
+  @override
+  Future<void> clearDone(String folderId) async {
+    cleared.add(folderId);
+    shopping = [for (final item in shopping) if (!item.done) item];
+  }
+
+  @override
+  Future<void> fileDocument(String documentId, String? folderId) async {}
 }
 
 SavedOverview _overview() => SavedOverview(
@@ -115,8 +189,10 @@ Future<List<Uri>> _show(WidgetTester tester, _FakeSavedApi api) async {
   final opened = <Uri>[];
   await tester.pumpWidget(MaterialApp(
     theme: AppTheme.light,
-    home: SavedScreen(
+    home: FoldersScreen(
       api: api,
+      onOpenTodo: () {},
+      todo: '3 open',
       clock: () => _now,
       openLink: (uri) async => opened.add(uri),
     ),
@@ -126,26 +202,23 @@ Future<List<Uri>> _show(WidgetTester tester, _FakeSavedApi api) async {
 }
 
 void main() {
-  testWidgets('at 2.0 text scale Saved does not overflow', (tester) async {
+  testWidgets('at 2.0 text scale Folders does not overflow', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2.0;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await _show(tester, _FakeSavedApi(_overview()));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('places first, then the lists and a list with amounts as its total',
-      (tester) async {
+  testWidgets('To do first, the car, then every folder with what is in it', (tester) async {
     await _show(tester, _FakeSavedApi(_overview()));
 
-    expect(find.text('Things to find again, each with its moment.'), findsOneWidget);
+    expect(find.byKey(const Key('folders-todo')), findsOneWidget);
+    expect(find.text('From your conversations · 3 open'), findsOneWidget);
     expect(find.text('Your car'), findsOneWidget);
-    expect(find.text('since 09:40 today'), findsOneWidget);
     expect(find.text('Via Roma 12, Milano'), findsOneWidget);
-    expect(find.text('Kept until the next one, or for a week.'), findsOneWidget);
-    expect(find.text('Barolo 2019'), findsOneWidget);
-    expect(find.textContaining('With Marco'), findsOneWidget);
-    expect(find.text('All 5'), findsOneWidget);
-    expect(find.text('€184.30 this week · 7 things'), findsOneWidget);
+    expect(find.text('Shopping'), findsOneWidget);
+    expect(find.text('2 to do'), findsOneWidget);
+    expect(find.text('5 notes · 1 document'), findsOneWidget);
   });
 
   testWidgets('Directions open the maps, Found it removes the car', (tester) async {
@@ -174,20 +247,112 @@ void main() {
     expect(find.text('Your car'), findsNothing);
   });
 
-  testWidgets('nothing saved yet says how to save', (tester) async {
-    await _show(tester, _FakeSavedApi(const SavedOverview(total: 0, places: [], lists: [])));
+  testWidgets('no folders yet says how to make one', (tester) async {
+    final api = _FakeSavedApi(const SavedOverview(total: 0, places: [], lists: []))
+      ..folders = const FoldersOverview(folders: []);
+    await _show(tester, api);
 
-    expect(find.text('Nothing saved yet'), findsOneWidget);
-    expect(find.textContaining('Echo, save this'), findsOneWidget);
+    expect(find.textContaining('make a shopping list'), findsOneWidget);
   });
 
-  testWidgets('All N opens the whole list', (tester) async {
+  testWidgets('a folder of notes shows its things and its documents', (tester) async {
     await _show(tester, _FakeSavedApi(_overview()));
 
-    await tester.tap(find.text('All 5'));
+    await tester.tap(find.byKey(const Key('folder-list-Wines')));
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const Key('folder-name')), findsOneWidget);
     expect(find.text('Wine 4'), findsOneWidget);
+    expect(find.text('Enoteca list.pdf'), findsOneWidget);
+  });
+
+  testWidgets('a checklist: add, tick off, clear what is done', (tester) async {
+    final api = _FakeSavedApi(_overview());
+    await _show(tester, api);
+    await tester.tap(find.byKey(const Key('folder-list-Shopping')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('By voice · Today'), findsOneWidget);
+    expect(find.text('From a conversation · Today'), findsOneWidget);
+    expect(find.text('Done · 1'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('folder-add')), 'Coffee');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('check-milk')));
+    await tester.pumpAndSettle();
+
+    expect(api.added, [('list-Shopping', 'Coffee')]);
+    expect(api.ticks, [('milk', true)]);
+    expect(find.text('Done · 2'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('folder-clear-done')));
+    await tester.pumpAndSettle();
+    expect(api.cleared, ['list-Shopping']);
+    expect(find.text('Milk'), findsNothing);
+    expect(find.text('Coffee'), findsOneWidget);
+  });
+
+  testWidgets('+ makes a checklist that takes what is mentioned, then opens it', (tester) async {
+    final api = _FakeSavedApi(_overview());
+    await _show(tester, api);
+
+    await tester.tap(find.byKey(const Key('folders-new')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextButton>(find.byKey(const Key('folder-save'))).onPressed, isNull);
+    await tester.enterText(find.byKey(const Key('folder-name-field')), 'Lisbon trip');
+    await tester.tap(find.byKey(const Key('folder-color-blue')));
+    await tester.tap(find.byKey(const Key('folder-keep-7')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('folder-save')));
+    await tester.pumpAndSettle();
+
+    final draft = api.created.single;
+    expect(draft.toJson(), {
+      'name': 'Lisbon trip', 'kind': 'checklist', 'color': 'blue', 'auto_add': true,
+      'latest_only': false, 'keep_days': 7,
+    });
+    expect(find.byType(FolderScreen), findsOneWidget);
+  });
+
+  testWidgets('a folder is deleted only after asking, and closes', (tester) async {
+    final api = _FakeSavedApi(_overview());
+    await _show(tester, api);
+    await tester.tap(find.byKey(const Key('folder-list-Wines')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('folder-edit')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('folder-delete')),
+      200,
+      scrollable: find
+          .descendant(of: find.byType(FolderEditScreen), matching: find.byType(Scrollable))
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('folder-delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(api.deletedFolders, ['list-Wines']);
+    expect(find.byType(FolderEditScreen), findsNothing);
+    expect(find.byType(FolderScreen), findsNothing);
+    expect(find.byType(FoldersScreen), findsOneWidget);
+  });
+
+  test("this week's amounts add up per currency", () {
+    final items = [
+      _item('a', 'Shop', fields: const {'amount': 12.5}),
+      _item('b', 'Bar', fields: const {'amount': 3.2}),
+      SavedItem(
+        id: 'c', listId: 'l', list: 'Receipts', title: 'Old', fields: const {'amount': 50},
+        savedAt: DateTime(2026, 10, 1),
+      ),
+    ];
+    expect(weekTotal(items, _now), '€15.70');
+    expect(weekTotal(const [], _now), isNull);
   });
 
   group('a saved thing', () {

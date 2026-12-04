@@ -80,7 +80,7 @@ async def test_a_list_and_every_list(client, auth_headers, db_session):
     assert [i["title"] for i in one["items"]] == ["Etna", "Barolo"]
     assert every == [
         {"id": str(first.list_id), "name": "Vini", "count": 2, "latest_only": False,
-         "keep_days": None}
+         "keep_days": None, "kind": "notes", "color": None, "auto_add": False}
     ]
 
 

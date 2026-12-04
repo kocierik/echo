@@ -610,7 +610,6 @@ class _MainShellState extends State<MainShell> {
                       loadCounts: () => loadLibraryCounts(
                         memory: _api,
                         saved: _api,
-                        documents: _api,
                         places: _api,
                         placesOn: AppRuntime.maybeCoordinator?.placesVisited.on.value ?? false,
                       ),

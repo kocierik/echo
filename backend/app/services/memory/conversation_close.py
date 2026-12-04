@@ -1,5 +1,6 @@
 """What a conversation gets once it is closed and read whole: its title, summary, emoji
-and topics, then what the user said about themselves and the saved people's facts.
+and topics, then what the user said about themselves, what goes on their checklists and
+the saved people's facts.
 
 One place, for the summaries loop and for a conversation analysed again (a correction, the
 transcription of the whole): a reanalysed conversation used to get its summary only, never
@@ -20,6 +21,7 @@ from app.models.photo import Photo
 from app.services.ai.llm_base import LLMService
 from app.services.memory.analysis_pipeline import generate_conversation_summary
 from app.services.memory.fact_suggestions import suggest_facts
+from app.services.memory.folder_mentions import add_mentioned
 from app.services.memory.person_facts import extract_person_facts
 from app.services.memory.topics import normalize_topics
 from app.workers.retry import retry_with_backoff
@@ -91,6 +93,12 @@ async def write_summary(
             await suggest_facts(db, llm, conversation)
     except Exception:
         logger.warning("[Summaries] No fact suggestions for %s", conversation.id, exc_info=True)
+    # What was said to buy, pack or do: on the checklists that take it
+    try:
+        async with db.begin_nested():
+            await add_mentioned(db, llm, conversation, full_text)
+    except Exception:
+        logger.warning("[Summaries] No folder mentions for %s", conversation.id, exc_info=True)
     try:
         async with db.begin_nested():
             await extract_person_facts(db, llm, conversation)

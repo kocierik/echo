@@ -24,8 +24,7 @@ import 'memory_search_screen.dart';
 import 'navigation.dart';
 import 'people_screen.dart';
 import 'person_screen.dart';
-import 'saved_screen.dart';
-import 'settings/documents_screen.dart';
+import 'folders_screen.dart';
 import 'settings/places_visited_screen.dart';
 import 'tasks_screen.dart';
 
@@ -217,17 +216,24 @@ final class _LibraryScreenState extends State<LibraryScreen> {
         )),
       ),
       EchoTile(
-        icon: CupertinoIcons.bookmark,
-        title: 'Saved',
-        subtitle: count(c.saved, (n) => '$n items'),
+        key: const Key('library-folders'),
+        icon: CupertinoIcons.folder,
+        title: 'Folders',
+        subtitle: count(c.saved, (n) => n == 1 ? '1 thing' : '$n things'),
         onTap: api is SavedApi
-            ? () => _push(SavedScreen(
+            ? () => _push(FoldersScreen(
                   api: api as SavedApi,
+                  documents: api is DocumentsApi ? api as DocumentsApi : null,
                   loadPhoto:
                       api is PhotoApi ? (api as PhotoApi).photoImage : null,
                   onAsk: widget.onAsk,
                   openConversation: (context, id) => _openById(id),
                   openPerson: (context, id) => _openPerson(id),
+                  todo: count(c.openTasks, (n) => '$n open'),
+                  onOpenTodo: () => _push(TasksPage(
+                    segmentUploadedStream: widget.segmentUploadedStream,
+                    onAsk: widget.onAsk,
+                  )),
                   clock: widget.clock,
                 ))
             : null,
@@ -261,14 +267,6 @@ final class _LibraryScreenState extends State<LibraryScreen> {
         title: 'Map',
         subtitle: 'People and topics',
         onTap: _openMap,
-      ),
-      EchoTile(
-        icon: CupertinoIcons.doc_text,
-        title: 'Documents',
-        subtitle: count(c.documents, (n) => '$n'),
-        onTap: api is DocumentsApi
-            ? () => _push(DocumentsScreen(api: api as DocumentsApi))
-            : null,
       ),
     ];
 

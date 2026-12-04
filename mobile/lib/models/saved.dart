@@ -76,6 +76,7 @@ final class SavedItem {
     this.place,
     this.people = const [],
     this.source = 'chat',
+    this.doneAt,
   });
 
   factory SavedItem.fromJson(Map<String, dynamic> json) {
@@ -94,6 +95,7 @@ final class SavedItem {
       people: SavedPerson.listFrom(json['people']),
       source: json['source'] as String? ?? 'chat',
       savedAt: _time(json['saved_at']) ?? DateTime.now(),
+      doneAt: _time(json['done_at']),
     );
   }
 
@@ -110,8 +112,13 @@ final class SavedItem {
   final String? photoId;
   final SavedPlace? place;
   final List<SavedPerson> people;
+  /// "chat" | "voice" | "app" (added by hand) | "heard" (from a conversation)
   final String source;
   final DateTime savedAt;
+
+  /// A checklist's thing, ticked off.
+  final DateTime? doneAt;
+  bool get done => doneAt != null;
 
   /// Its fields in a line: "Level -2 · Column B4", "€12.50 · Shop Esselunga".
   String? get fieldsLine {
@@ -235,6 +242,9 @@ final class SavedListChoice {
     required this.count,
     this.latestOnly = false,
     this.keepDays,
+    this.kind = 'notes',
+    this.color,
+    this.autoAdd = false,
   });
 
   factory SavedListChoice.fromJson(Map<String, dynamic> json) => SavedListChoice(
@@ -243,6 +253,9 @@ final class SavedListChoice {
         count: (json['count'] as num? ?? 0).toInt(),
         latestOnly: json['latest_only'] as bool? ?? false,
         keepDays: (json['keep_days'] as num?)?.toInt(),
+        kind: json['kind'] as String? ?? 'notes',
+        color: json['color'] as String?,
+        autoAdd: json['auto_add'] as bool? ?? false,
       );
 
   final String id;
@@ -250,20 +263,165 @@ final class SavedListChoice {
   final int count;
   final bool latestOnly;
   final int? keepDays;
+
+  /// "notes" | "checklist"
+  final String kind;
+  final String? color;
+
+  /// Takes what the user mentions in a conversation.
+  final bool autoAdd;
+
+  bool get checklist => kind == 'checklist';
 }
 
 /// A list and every thing in it ("All N").
 @immutable
 final class SavedListDetail {
-  const SavedListDetail({required this.list, required this.items});
+  const SavedListDetail({required this.list, required this.items, this.documents = const []});
 
   factory SavedListDetail.fromJson(Map<String, dynamic> json) => SavedListDetail(
         list: SavedListChoice.fromJson(json['list'] as Map<String, dynamic>),
         items: _items(json['items']),
+        documents: [
+          for (final entry in json['documents'] as List<dynamic>? ?? const [])
+            if (entry is Map<String, dynamic>) FolderDocument.fromJson(entry),
+        ],
       );
 
   final SavedListChoice list;
   final List<SavedItem> items;
+  final List<FolderDocument> documents;
+}
+
+/// A document filed in a folder.
+@immutable
+final class FolderDocument {
+  const FolderDocument({required this.id, required this.title, this.pages, this.status = 'ready'});
+
+  factory FolderDocument.fromJson(Map<String, dynamic> json) => FolderDocument(
+        id: json['id'] as String,
+        title: json['title'] as String? ?? '',
+        pages: (json['pages'] as num?)?.toInt(),
+        status: json['status'] as String? ?? 'ready',
+      );
+
+  final String id;
+  final String title;
+  final int? pages;
+
+  /// "processing" | "ready" | "failed"
+  final String status;
+}
+
+/// A folder in Library → Folders (`GET /saved/folders`): Saved's list, of notes or a
+/// checklist.
+@immutable
+final class Folder {
+  const Folder({
+    required this.id,
+    required this.name,
+    this.kind = 'notes',
+    this.color,
+    this.autoAdd = false,
+    this.latestOnly = false,
+    this.keepDays,
+    this.count = 0,
+    this.open = 0,
+    this.documents = 0,
+    this.latest,
+  });
+
+  factory Folder.fromJson(Map<String, dynamic> json) => Folder(
+        id: json['id'] as String,
+        name: json['name'] as String? ?? '',
+        kind: json['kind'] as String? ?? 'notes',
+        color: json['color'] as String?,
+        autoAdd: json['auto_add'] as bool? ?? false,
+        latestOnly: json['latest_only'] as bool? ?? false,
+        keepDays: (json['keep_days'] as num?)?.toInt(),
+        count: (json['count'] as num? ?? 0).toInt(),
+        open: (json['open'] as num? ?? 0).toInt(),
+        documents: (json['documents'] as num? ?? 0).toInt(),
+        latest: json['latest'] as String?,
+      );
+
+  final String id;
+  final String name;
+  final String kind;
+  final String? color;
+  final bool autoAdd;
+  final bool latestOnly;
+  final int? keepDays;
+  final int count;
+
+  /// A checklist's things still to do.
+  final int open;
+  final int documents;
+
+  /// Its newest thing's title.
+  final String? latest;
+
+  bool get checklist => kind == 'checklist';
+
+  /// Under its name: "4 to buy", "12 notes · 1 document", "Level -2, row B".
+  String get summary {
+    if (checklist) {
+      if (count == 0) return 'Empty';
+      return open == 0 ? 'All done' : '$open to do';
+    }
+    if (latestOnly && latest != null) return latest!;
+    final parts = [
+      if (count > 0 || documents == 0) count == 1 ? '1 note' : '$count notes',
+      if (documents > 0) documents == 1 ? '1 document' : '$documents documents',
+    ];
+    return parts.join(' · ');
+  }
+}
+
+/// Every folder, and how many documents are in none.
+@immutable
+final class FoldersOverview {
+  const FoldersOverview({required this.folders, this.unfiledDocuments = 0});
+
+  factory FoldersOverview.fromJson(Map<String, dynamic> json) => FoldersOverview(
+        folders: [
+          for (final entry in json['folders'] as List<dynamic>? ?? const [])
+            if (entry is Map<String, dynamic>) Folder.fromJson(entry),
+        ],
+        unfiledDocuments: (json['unfiled_documents'] as num? ?? 0).toInt(),
+      );
+
+  final List<Folder> folders;
+  final int unfiledDocuments;
+}
+
+/// What a new folder is, or what changes in one.
+@immutable
+final class FolderDraft {
+  const FolderDraft({
+    required this.name,
+    this.kind = 'checklist',
+    this.color,
+    this.autoAdd = true,
+    this.latestOnly = false,
+    this.keepDays,
+  });
+
+  final String name;
+  final String kind;
+  final String? color;
+  final bool autoAdd;
+  final bool latestOnly;
+  final int? keepDays;
+
+  Map<String, Object?> toJson() => {
+        'name': name,
+        'kind': kind,
+        'color': color,
+        'auto_add': autoAdd,
+        'latest_only': latestOnly,
+        'keep_days': keepDays,
+      };
 }
 
 /// The conversation a thing was saved in.

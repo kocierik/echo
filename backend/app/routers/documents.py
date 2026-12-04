@@ -14,6 +14,7 @@ from app.core.auth import get_current_user_id
 from app.core.database import get_db
 from app.models.assistant import Assistant
 from app.models.document import Document
+from app.models.saved import SavedList
 from app.services.memory import documents
 from app.services.memory.documents import DocumentError
 
@@ -34,6 +35,13 @@ class DocumentOut(BaseModel):
     pages: int | None = None
     word_count: int
     created_at: datetime
+    # The folder it is filed in (Library → Folders)
+    list_id: uuid.UUID | None = None
+
+
+class DocumentFiling(BaseModel):
+    # None: in no folder
+    list_id: uuid.UUID | None
 
 
 class DocumentDetail(DocumentOut):
@@ -51,7 +59,16 @@ def _out(document: Document) -> dict:
         "size_bytes": document.size_bytes, "status": document.status,
         "error": document.error, "pages": document.pages,
         "word_count": document.word_count, "created_at": document.created_at,
+        "list_id": document.list_id,
     }
+
+
+async def _own_folder(db: AsyncSession, user_id: uuid.UUID, list_id: uuid.UUID | None) -> None:
+    if list_id is None:
+        return
+    folder = await db.get(SavedList, list_id)
+    if folder is None or folder.user_id != user_id:
+        raise HTTPException(status_code=404, detail="Folder not found")
 
 
 async def _owned(db: AsyncSession, user_id: uuid.UUID, document_id: uuid.UUID) -> Document:
@@ -79,15 +96,19 @@ async def list_documents(
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
 async def add_document(
     file: UploadFile,
+    list_id: uuid.UUID | None = None,
     user_id: uuid.UUID = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db),
 ):
+    """A file to read; with `list_id`, filed in that folder."""
+    await _own_folder(db, user_id, list_id)
     # One byte past the limit is enough to refuse it
     data = await file.read(documents.MAX_BYTES + 1)
     try:
         document = await documents.add_document(db, user_id, file.filename or "", data)
     except DocumentError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+    document.list_id = list_id
     await db.commit()
     return DocumentOut(**_out(document))
 
@@ -103,6 +124,21 @@ async def read_document(
         select(func.left(Document.text, PREVIEW_CHARS)).where(Document.id == document_id)
     )
     return DocumentDetail(**_out(document), preview=preview or "")
+
+
+@router.patch("/{document_id}", response_model=DocumentOut)
+async def file_document(
+    document_id: uuid.UUID,
+    body: DocumentFiling,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """Files the document in a folder, or in none."""
+    document = await _owned(db, user_id, document_id)
+    await _own_folder(db, user_id, body.list_id)
+    document.list_id = body.list_id
+    await db.commit()
+    return DocumentOut(**_out(document))
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
