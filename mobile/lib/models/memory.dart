@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../utils/formatting.dart';
+import 'echo_app.dart';
 import 'place.dart';
 
 /// A conversation as listed in Memories (`GET /api/conversations`, `/api/search`).
@@ -260,6 +261,7 @@ final class ConversationDetail {
     required this.lines,
     required this.entities,
     this.photos = const [],
+    this.appResults = const [],
   });
 
   factory ConversationDetail.fromJson(Map<String, dynamic> json) {
@@ -279,12 +281,19 @@ final class ConversationDetail {
         (json['photos'] as List<dynamic>? ?? const [])
             .map((item) => ConversationPhoto.fromJson(item as Map<String, dynamic>)),
       ),
+      appResults: List.unmodifiable(
+        (json['app_results'] as List<dynamic>? ?? const [])
+            .map((item) => AppResult.fromJson(item as Map<String, dynamic>)),
+      ),
     );
   }
 
   final ConversationCard card;
   final List<TranscriptLine> lines;
   final List<MemoryEntity> entities;
+
+  /// What the user's apps found in it, after it ended ("From your apps").
+  final List<AppResult> appResults;
 
   /// In the order they were taken.
   final List<ConversationPhoto> photos;

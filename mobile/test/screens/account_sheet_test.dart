@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:echo_app/models/action_models.dart';
 import 'package:echo_app/models/assistant.dart';
 import 'package:echo_app/models/device_status.dart';
+import 'package:echo_app/models/echo_app.dart';
 import 'package:echo_app/models/place.dart';
 import 'package:echo_app/models/plan.dart';
 import 'package:echo_app/models/voice.dart';
@@ -174,7 +175,7 @@ void main() {
     tester.view.physicalSize = const Size(1200, 8000); // every row built at once
     addTearDown(tester.view.reset);
     await pumpAccountSheet(tester);
-    const order = ['ECHO', 'Routines', 'Assistants', 'Apps', 'Notifications', 'Spoken answers',
+    const order = ['ECHO', 'Routines', 'Apps', 'Connections', 'Notifications', 'Spoken answers',
         'YOU', 'About you', 'Voices', 'Language', 'YOUR DATA', 'Privacy', 'Places visited',
         'Health', 'APP', 'Appearance', 'Devices', 'Plan', 'About'];
     final shown = tester
@@ -329,9 +330,9 @@ void main() {
     expect(find.text('Echo could not update the microphone.'), findsOneWidget);
   });
 
-  widgetTest('Assistants opens the list', (tester) async {
-    await openRow(tester, 'Assistants');
-    expect(find.byKey(const Key('assistants-new')), findsOneWidget);
+  widgetTest('Apps opens the store', (tester) async {
+    await openRow(tester, 'Apps');
+    expect(find.byKey(const Key('apps-make')), findsOneWidget);
   });
 
   widgetTest('WhatsApp is inside Apps, and shows among the connected apps', (tester) async {
@@ -344,7 +345,7 @@ void main() {
 
   widgetTest('the rows open their screens', (tester) async {
     for (final (label, shown) in [
-      ('Apps', 'Integrations route'),
+      ('Connections', 'Integrations route'),
       ('Devices', 'Devices route'),
       ('Privacy', '24 hours'),
     ]) {
@@ -496,6 +497,12 @@ final class _FakeApiService extends ApiService {
 
   @override
   Future<List<Assistant>> listAssistants() async => const [];
+
+  @override
+  Future<AppCatalog> appCatalog() async => const AppCatalog(categories: ['Work'], apps: []);
+
+  @override
+  Future<List<EchoApp>> listApps() async => const [];
 
   bool exampleData = false;
 

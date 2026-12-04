@@ -421,6 +421,7 @@ class _MainShellState extends State<MainShell> {
     TabNavigators.keys = tabNavigators;
     widget.appController.pendingChatSessionId.addListener(_showAskFirstPage);
     widget.appController.pendingChatQuestion.addListener(_showAskFirstPage);
+    widget.appController.pendingAssistant.addListener(_showAskFirstPage);
     widget.appController.topRequests.addListener(_showTabTop);
   }
 
@@ -430,7 +431,8 @@ class _MainShellState extends State<MainShell> {
   void _showAskFirstPage() {
     final controller = widget.appController;
     if (controller.pendingChatSessionId.value == null &&
-        controller.pendingChatQuestion.value == null) {
+        controller.pendingChatQuestion.value == null &&
+        controller.pendingAssistant.value == null) {
       return;
     }
     tabNavigators[AppController.askTab].currentState?.popUntil((route) => route.isFirst);
@@ -446,6 +448,7 @@ class _MainShellState extends State<MainShell> {
   void dispose() {
     widget.appController.pendingChatSessionId.removeListener(_showAskFirstPage);
     widget.appController.pendingChatQuestion.removeListener(_showAskFirstPage);
+    widget.appController.pendingAssistant.removeListener(_showAskFirstPage);
     widget.appController.topRequests.removeListener(_showTabTop);
     if (identical(TabNavigators.keys, tabNavigators)) TabNavigators.keys = const [];
     _memories.dispose();
@@ -590,6 +593,7 @@ class _MainShellState extends State<MainShell> {
                       segmentUploadedStream: widget.segmentUploadedStream,
                       appState: widget.appController,
                       askRequest: widget.appController.pendingChatQuestion,
+                      assistantRequest: widget.appController.pendingAssistant,
                       photoTaker: AppRuntime.maybeCoordinator?.photoService,
                     ),
                     LibraryScreen(

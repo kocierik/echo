@@ -12,6 +12,7 @@ import 'notifications_api.dart';
 import 'photo_api.dart';
 import 'places_api.dart';
 import 'plan_api.dart';
+import 'apps_api.dart';
 import 'routines_api.dart';
 import 'saved_api.dart';
 import 'speech_api.dart';
@@ -34,6 +35,7 @@ export 'notifications_api.dart';
 export 'photo_api.dart';
 export 'places_api.dart';
 export 'plan_api.dart';
+export 'apps_api.dart';
 export 'routines_api.dart';
 export 'saved_api.dart';
 export 'speech_api.dart';
@@ -55,6 +57,7 @@ class ApiService extends ApiClient
         RoutineEndpoints,
         RoutineCatalogEndpoints,
         RoutineEditEndpoints,
+        AppsEndpoints,
         SavedEndpoints,
         PlacesEndpoints,
         PlanEndpoints,

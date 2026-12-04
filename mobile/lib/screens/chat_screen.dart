@@ -43,6 +43,7 @@ final class ChatScreen extends StatefulWidget {
     this.openSessionRequest,
     this.composerFocusRequest,
     this.askRequest,
+    this.assistantRequest,
     this.memoryApi,
     this.photoTaker,
     this.headerAction,
@@ -92,6 +93,9 @@ final class ChatScreen extends StatefulWidget {
   /// A question to send in the thread with Echo (or a new chat, without one),
   /// consumed (set to null) once sent.
   final ValueNotifier<String?>? askRequest;
+
+  /// An app's chat to open (its assistant), set from Apps; cleared once opened.
+  final ValueNotifier<ChatAssistant?>? assistantRequest;
 
   /// Changes when the thread got messages from elsewhere: reloaded if it is shown.
   final ValueListenable<int>? threadUpdates;
@@ -203,6 +207,7 @@ final class _ChatScreenState extends State<ChatScreen> {
     _controller.addListener(_onControllerChanged);
     widget.openSessionRequest?.addListener(_onOpenSessionRequest);
     widget.askRequest?.addListener(_onAskRequest);
+    widget.assistantRequest?.addListener(_onAssistantRequest);
     widget.dictation?.addListener(_onDictation);
     widget.threadUpdates?.addListener(_onThreadUpdate);
     widget.assistantsChanged?.addListener(_onAssistantsChanged);
@@ -224,9 +229,12 @@ final class _ChatScreenState extends State<ChatScreen> {
     // A request made before this screen existed (cold start from a tap); else Ask
     // opens on the thread with Echo
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final opening = widget.openSessionRequest?.value != null || widget.askRequest?.value != null;
+      final opening = widget.openSessionRequest?.value != null ||
+          widget.askRequest?.value != null ||
+          widget.assistantRequest?.value != null;
       _onOpenSessionRequest();
       _onAskRequest();
+      _onAssistantRequest();
       final state = _controller.state;
       if (!opening && state.sessionId == null && state.messages.isEmpty) {
         unawaited(_controller.openThread());
@@ -261,6 +269,10 @@ final class _ChatScreenState extends State<ChatScreen> {
       oldWidget.openSessionRequest?.removeListener(_onOpenSessionRequest);
       widget.openSessionRequest?.addListener(_onOpenSessionRequest);
       _onOpenSessionRequest();
+    }
+    if (oldWidget.assistantRequest != widget.assistantRequest) {
+      oldWidget.assistantRequest?.removeListener(_onAssistantRequest);
+      widget.assistantRequest?.addListener(_onAssistantRequest);
     }
     if (oldWidget.askRequest != widget.askRequest) {
       oldWidget.askRequest?.removeListener(_onAskRequest);
@@ -323,6 +335,14 @@ final class _ChatScreenState extends State<ChatScreen> {
           _ => null,
         }),
       ));
+
+  void _onAssistantRequest() {
+    final request = widget.assistantRequest;
+    final assistant = request?.value;
+    if (!mounted || request == null || assistant == null) return;
+    request.value = null;
+    unawaited(_controller.openAssistant(assistant));
+  }
 
   void _onAskRequest() {
     final request = widget.askRequest;
@@ -556,6 +576,7 @@ final class _ChatScreenState extends State<ChatScreen> {
     widget.dictation?.removeListener(_onDictation);
     widget.threadUpdates?.removeListener(_onThreadUpdate);
     widget.assistantsChanged?.removeListener(_onAssistantsChanged);
+    widget.assistantRequest?.removeListener(_onAssistantRequest);
     _view.removeListener(_onView);
     if (_ownsView) _view.dispose();
     _filter.removeListener(_onView);

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../models/app_view_state.dart';
+import '../../models/assistant.dart';
 import '../../models/device_status.dart';
 import '../../models/session_state.dart';
 import 'app_preferences.dart';
@@ -45,6 +46,9 @@ final class AppController extends ValueNotifier<AppViewState> {
   /// A question the Ask tab should send in a new chat ("Ask about Marco").
   /// The chat screen sends it and sets it back to null.
   final ValueNotifier<String?> pendingChatQuestion = ValueNotifier(null);
+
+  /// An app's chat to open in Ask ("Ask Promises"); cleared by Ask once opened.
+  final ValueNotifier<ChatAssistant?> pendingAssistant = ValueNotifier(null);
 
   /// A person whose page should open (a briefing notification); set back to null
   /// once opened.
@@ -162,6 +166,14 @@ final class AppController extends ValueNotifier<AppViewState> {
     if (_disposed || text.isEmpty) return;
     askView.value = AskView.chat;
     pendingChatQuestion.value = text;
+    unawaited(setSelectedTab(askTab));
+  }
+
+  /// Selects the Ask tab on [assistant]'s chat (an app's "Ask").
+  void requestOpenAssistant(ChatAssistant assistant) {
+    if (_disposed) return;
+    askView.value = AskView.chat;
+    pendingAssistant.value = assistant;
     unawaited(setSelectedTab(askTab));
   }
 
@@ -299,6 +311,7 @@ final class AppController extends ValueNotifier<AppViewState> {
     pendingChatSessionId.dispose();
     pendingPersonId.dispose();
     pendingChatQuestion.dispose();
+    pendingAssistant.dispose();
     openTasksRequests.dispose();
     topRequests.dispose();
     askDictation.dispose();

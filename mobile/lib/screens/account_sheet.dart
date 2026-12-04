@@ -22,12 +22,12 @@ import '../services/phone/phone_actions.dart';
 import '../services/phone/places_visited.dart';
 import '../theme/app_theme.dart';
 import 'action_log_screen.dart';
+import 'apps/apps_screen.dart';
 import 'device_messages_screen.dart';
 import 'echo_device_screen.dart';
 import 'integrations_screen.dart';
 import 'settings/about_settings_screen.dart';
 import 'settings/appearance_settings_screen.dart';
-import 'settings/assistants_screen.dart';
 import 'settings/capabilities_screen.dart';
 import 'settings/connection_settings_screen.dart';
 import 'settings/delete_account_row.dart';
@@ -343,19 +343,21 @@ class _AccountSheetState extends State<AccountSheet> {
               )),
             ),
             SettingsRow(
-              key: const Key('account-assistants'),
-              icon: Icons.smart_toy_outlined,
-              title: 'Assistants',
-              subtitle: 'Echo for work, diet, sleep, or what you choose.',
-              onTap: () => _push(AssistantsScreen(
-                api: _api,
-                documents: _api,
+              key: const Key('account-apps'),
+              icon: Icons.apps_rounded,
+              title: 'Apps',
+              subtitle: 'Meeting notes, promises, a coach: get one or make your own.',
+              onTap: () => _push(AppsScreen(
+                apps: _api,
+                routines: _api,
+                onOpenChat: _appController.requestOpenAssistant,
                 onChanged: _appController.assistantsEdited,
+                onOpenResults: (id) => _appController.requestOpenRoutines(routineId: id),
               )),
             ),
             SettingsRow(
               icon: Icons.extension_outlined,
-              title: 'Apps',
+              title: 'Connections',
               subtitle: _appsLine == null
                   ? 'WhatsApp, Reminders, Calendar and the apps Echo can act in.'
                   : null,

@@ -17,6 +17,7 @@ import '../widgets/expandable_text.dart';
 import '../utils/formatting.dart';
 import '../widgets/memory_entity_row.dart';
 import '../widgets/panel.dart';
+import '../widgets/routine_run_sheet.dart';
 import '../widgets/sections.dart';
 import '../widgets/task_tile.dart';
 import '../widgets/photo_thumbnail.dart';
@@ -494,6 +495,28 @@ final class _ConversationDetailScreenState extends State<ConversationDetailScree
           ),
         ),
       ),
+      if (detail.appResults.isNotEmpty)
+        PanelSection(
+          key: const Key('conversation-app-results'),
+          title: 'From your apps',
+          children: [
+            for (final result in detail.appResults)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${result.appEmoji} ${result.appName}',
+                      style: textTheme.labelLarge?.copyWith(color: EchoPalette.of(context).text2),
+                    ),
+                    const SizedBox(height: 4),
+                    RoutineRunText(result.text, style: textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+          ],
+        ),
       if (detail.photos.isNotEmpty && _photoLoader != null)
         PanelSection(title: 'Photos', children: [
           for (final photo in detail.photos)

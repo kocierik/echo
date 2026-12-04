@@ -129,10 +129,18 @@ String scheduleText(Map<String, dynamic> schedule) {
 
 /// Picks when a routine runs: how often, the days of a weekly one, the time.
 final class RoutineWhenPicker extends StatelessWidget {
-  const RoutineWhenPicker({required this.schedule, required this.onChanged, super.key});
+  const RoutineWhenPicker({
+    required this.schedule,
+    required this.onChanged,
+    this.afterConversation = true,
+    super.key,
+  });
 
   final Map<String, dynamic> schedule;
   final ValueChanged<Map<String, dynamic>> onChanged;
+
+  /// Offers "After each conversation" (an app's timed part does not).
+  final bool afterConversation;
 
   String get _kind => schedule['kind'] as String? ?? 'daily';
   String get _time => schedule['time'] as String? ?? '07:00';
@@ -175,7 +183,8 @@ final class RoutineWhenPicker extends StatelessWidget {
           runSpacing: 8,
           children: [
             for (final (kind, label) in [
-              ..._kinds,
+              for (final k in _kinds)
+                if (afterConversation || k.$1 != 'after_conversation') k,
               if (_kind == 'monthly') ('monthly', 'Monthly'),
             ])
               ChoiceChip(
