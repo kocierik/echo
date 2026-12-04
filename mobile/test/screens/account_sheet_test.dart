@@ -10,6 +10,7 @@ import 'package:echo_app/models/voice.dart';
 import 'package:echo_app/models/whatsapp.dart';
 import 'package:echo_app/screens/account_sheet.dart';
 import 'package:echo_app/screens/echo_device_screen.dart';
+import 'package:echo_app/screens/settings/capabilities_screen.dart';
 import 'package:echo_app/services/api/api_service.dart';
 import 'package:echo_app/services/app/app_controller.dart';
 import 'package:echo_app/services/device/device_ble_port.dart';
@@ -175,13 +176,14 @@ void main() {
     tester.view.physicalSize = const Size(1200, 8000); // every row built at once
     addTearDown(tester.view.reset);
     await pumpAccountSheet(tester);
-    const order = ['ECHO', 'Routines', 'Apps', 'Connections', 'Notifications', 'Spoken answers',
-        'YOU', 'About you', 'Voices', 'Language', 'YOUR DATA', 'Privacy', 'Places visited',
-        'Health', 'APP', 'Appearance', 'Devices', 'Plan', 'About'];
+    const order = ['ECHO', 'Connections', 'Notifications', 'Spoken answers',
+        'YOU', 'About you', 'Language', 'YOUR DATA', 'Privacy',
+        'APP', 'Appearance', 'Devices', 'Plan', 'What Echo can do', 'About'];
     final shown = tester
         .widgetList<Text>(find.descendant(of: find.byType(AccountSheet), matching: find.byType(Text)))
         .map((t) => t.data)
-        .where([...order, 'WhatsApp', 'Activity', 'Server connection', 'Diagnostics'].contains)
+        .where([...order, 'Routines', 'Apps', 'Voices', 'Places visited', 'Health', 'WhatsApp',
+            'Activity', 'Server connection', 'Diagnostics'].contains)
         .toList();
     expect(shown, order);
     expect(find.byKey(const Key('account-pendant')), findsOneWidget); // the pendant card, first
@@ -243,12 +245,10 @@ void main() {
   widgetTest('Places visited: off by default, in Settings', (tester) async {
     final places = defaultPlaces();
     await pumpAccountSheet(tester, placesVisited: places);
+    expect(find.text('Places visited'), findsNothing);
 
+    await tapRow(tester, find.text('Privacy'));
     expect(find.text('Off. Echo can note where you stay.'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('Places visited')).dy,
-      greaterThan(tester.getTopLeft(find.text('Privacy')).dy),
-    );
     await tapRow(tester, find.byKey(const Key('account-places')));
     expect(find.byKey(const Key('places-switch')), findsOneWidget);
   });
@@ -272,10 +272,11 @@ void main() {
     expect(tester.widget<Switch>(find.byKey(const Key('example-data-switch'))).value, isTrue);
   });
 
-  widgetTest('About you opens About you and Documents', (tester) async {
+  widgetTest('About you opens About you and Voices (documents are in Folders)', (tester) async {
     await openRow(tester, 'About you');
     expect(find.byKey(const Key('memory-about-you')), findsOneWidget);
-    expect(find.byKey(const Key('memory-documents')), findsOneWidget);
+    expect(find.byKey(const Key('memory-voices')), findsOneWidget);
+    expect(find.byKey(const Key('memory-documents')), findsNothing);
   });
 
   widgetTest('Instructions, in the memory page, opens the editor', (tester) async {
@@ -330,9 +331,9 @@ void main() {
     expect(find.text('Echo could not update the microphone.'), findsOneWidget);
   });
 
-  widgetTest('Apps opens the store', (tester) async {
-    await openRow(tester, 'Apps');
-    expect(find.byKey(const Key('apps-make')), findsOneWidget);
+  widgetTest('What Echo can do is a row of its own', (tester) async {
+    await openRow(tester, 'What Echo can do');
+    expect(find.byType(CapabilitiesScreen), findsOneWidget);
   });
 
   widgetTest('WhatsApp is inside Apps, and shows among the connected apps', (tester) async {
@@ -356,7 +357,7 @@ void main() {
 
   widgetTest('About keeps the pages opened once in a while', (tester) async {
     await openAbout(tester);
-    for (final label in ['What Echo can do', 'Example data', 'Diagnostics', 'Server connection']) {
+    for (final label in ['Example data', 'Diagnostics', 'Server connection']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     await tapRow(tester, find.text('Diagnostics'));

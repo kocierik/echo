@@ -22,7 +22,6 @@ import '../services/phone/phone_actions.dart';
 import '../services/phone/places_visited.dart';
 import '../theme/app_theme.dart';
 import 'action_log_screen.dart';
-import 'apps/apps_screen.dart';
 import 'device_messages_screen.dart';
 import 'echo_device_screen.dart';
 import 'integrations_screen.dart';
@@ -41,7 +40,6 @@ import 'settings/phone_apps_screen.dart';
 import 'settings/places_visited_screen.dart';
 import 'settings/plan_screen.dart';
 import 'settings/privacy_settings_screen.dart';
-import 'settings/routines_screen.dart';
 import 'settings/settings_components.dart';
 import 'settings/spoken_answers_screen.dart';
 import 'settings/voice_settings_screen.dart';
@@ -332,30 +330,6 @@ class _AccountSheetState extends State<AccountSheet> {
           const SettingsSection('ECHO'),
           SettingsGroup(children: [
             SettingsRow(
-              key: const Key('account-routines'),
-              icon: Icons.schedule_rounded,
-              title: 'Routines',
-              subtitle: 'What Echo does on its own, and when.',
-              onTap: () => _push(RoutinesScreen(
-                onOpenResults: (id) =>
-                    _appController.requestOpenRoutines(routineId: id),
-                onOpenThread: _appController.requestOpenThread,
-              )),
-            ),
-            SettingsRow(
-              key: const Key('account-apps'),
-              icon: Icons.apps_rounded,
-              title: 'Apps',
-              subtitle: 'Meeting notes, promises, a coach: get one or make your own.',
-              onTap: () => _push(AppsScreen(
-                apps: _api,
-                routines: _api,
-                onOpenChat: _appController.requestOpenAssistant,
-                onChanged: _appController.assistantsEdited,
-                onOpenResults: (id) => _appController.requestOpenRoutines(routineId: id),
-              )),
-            ),
-            SettingsRow(
               icon: Icons.extension_outlined,
               title: 'Connections',
               subtitle: _appsLine == null
@@ -420,22 +394,15 @@ class _AccountSheetState extends State<AccountSheet> {
               key: const Key('account-about-you'),
               icon: Icons.psychology_outlined,
               title: 'About you',
-              subtitle:
-                  'What Echo knows about you, how it talks to you, your documents.',
+              subtitle: 'What Echo knows about you, how it talks to you, your voice.',
               onTap: () => _push(MemoryScreen(
                 facts: _api,
-                documents: _api,
                 instructions: _api,
                 account: _api,
                 knownAccount: _account,
-              )),
-            ),
-            SettingsRow(
-              icon: Icons.record_voice_over_outlined,
-              title: 'Voices',
-              subtitle: 'Your voice, and the people Echo recognises.',
-              onTap: () => _push(VoiceSettingsScreen(
-                language: _preferences.getString(SpokenLanguageStore.key),
+                onOpenVoices: () => _pushOnPage(VoiceSettingsScreen(
+                  language: _preferences.getString(SpokenLanguageStore.key),
+                )),
               )),
             ),
             SettingsRow(
@@ -455,32 +422,34 @@ class _AccountSheetState extends State<AccountSheet> {
             SettingsRow(
               icon: Icons.shield_outlined,
               title: 'Privacy',
-              subtitle: 'What Echo keeps, and for how long.',
+              subtitle: 'What Echo keeps, places visited, health.',
               onTap: () => _push(PrivacySettingsScreen(
                 appController: _appController,
                 onOpenTranscripts: widget.onOpenTranscripts,
+                collecting: [
+                  if (places != null)
+                    ValueListenableBuilder<bool>(
+                      valueListenable: places.on,
+                      builder: (context, on, _) => SettingsRow(
+                        key: const Key('account-places'),
+                        icon: Icons.place_outlined,
+                        title: 'Places visited',
+                        subtitle: on
+                            ? 'On: where you stayed, kept for 90 days.'
+                            : 'Off. Echo can note where you stay.',
+                        onTap: () =>
+                            _push(PlacesVisitedScreen(places: places, api: _api)),
+                      ),
+                    ),
+                  SettingsRow(
+                    key: const Key('account-health'),
+                    icon: Icons.favorite_border_rounded,
+                    title: 'Health',
+                    subtitle: 'Sleep, steps and workouts, from the Health app.',
+                    onTap: () => _push(HealthScreen(api: _api)),
+                  ),
+                ],
               )),
-            ),
-            if (places != null)
-              ValueListenableBuilder<bool>(
-                valueListenable: places.on,
-                builder: (context, on, _) => SettingsRow(
-                  key: const Key('account-places'),
-                  icon: Icons.place_outlined,
-                  title: 'Places visited',
-                  subtitle: on
-                      ? 'On: where you stayed, kept for 90 days.'
-                      : 'Off. Echo can note where you stay.',
-                  onTap: () =>
-                      _push(PlacesVisitedScreen(places: places, api: _api)),
-                ),
-              ),
-            SettingsRow(
-              key: const Key('account-health'),
-              icon: Icons.favorite_border_rounded,
-              title: 'Health',
-              subtitle: 'Sleep, steps and workouts, from the Health app.',
-              onTap: () => _push(HealthScreen(api: _api)),
             ),
           ]),
           const SettingsSection('APP'),
@@ -517,6 +486,16 @@ class _AccountSheetState extends State<AccountSheet> {
                 onTap: () => _push(PlanScreen(api: _api, initial: plan)),
               ),
             SettingsRow(
+              key: const Key('account-capabilities'),
+              icon: Icons.auto_awesome_outlined,
+              title: 'What Echo can do',
+              subtitle: 'Examples to try, by chat and by voice.',
+              onTap: () => _push(CapabilitiesScreen(
+                onAsk: _appController.requestAsk,
+                onOpenVoices: () => _pushOnPage(const VoiceSettingsScreen()),
+              )),
+            ),
+            SettingsRow(
               icon: Icons.info_outline_rounded,
               title: 'About',
               subtitle: switch (_account?.email) {
@@ -529,15 +508,6 @@ class _AccountSheetState extends State<AccountSheet> {
                 onLoggedOut: widget.onRequireOnboarding ?? () {},
                 deleteWithGoogle: _account?.hasPassword == false,
                 more: [
-                  SettingsRow(
-                    icon: Icons.auto_awesome_outlined,
-                    title: 'What Echo can do',
-                    subtitle: 'Examples to try, by chat and by voice.',
-                    onTap: () => _pushOnPage(CapabilitiesScreen(
-                      onAsk: _appController.requestAsk,
-                      onOpenVoices: () => _pushOnPage(const VoiceSettingsScreen()),
-                    )),
-                  ),
                   SettingsRow(
                     key: const Key('account-example-data'),
                     icon: Icons.auto_awesome_motion_outlined,

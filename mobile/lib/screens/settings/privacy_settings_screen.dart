@@ -15,6 +15,7 @@ class PrivacySettingsScreen extends StatelessWidget {
     this.exportData,
     this.sharing = const SystemSharing(),
     this.clock = DateTime.now,
+    this.collecting = const [],
     super.key,
   });
 
@@ -25,6 +26,9 @@ class PrivacySettingsScreen extends StatelessWidget {
   final Future<List<int>> Function()? exportData;
   final Sharing sharing;
   final DateTime Function() clock;
+
+  /// What Echo may note besides the conversations (places visited, health), on top.
+  final List<Widget> collecting;
 
   Future<void> _export(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -59,6 +63,10 @@ class PrivacySettingsScreen extends StatelessWidget {
         return SettingsPageScaffold(
           title: 'Privacy',
           children: [
+            if (collecting.isNotEmpty) ...[
+              const SettingsSection('WHAT ECHO NOTES'),
+              ...collecting,
+            ],
             const SettingsSection('RETENTION'),
             const SettingsRow(
               icon: Icons.check_circle_outline_rounded,

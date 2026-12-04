@@ -175,7 +175,7 @@ final class _RoutineRunsViewState extends State<RoutineRunsView> {
             onRetry: () => unawaited(_load()),
           )
         else if (_runs.isEmpty) ...[
-          const SectionEmpty(message: "Your routines' results show up here."),
+          const SectionEmpty(message: 'What your apps find shows up here.'),
           if (widget.onBrowseCatalog case final browse?)
             Center(
               child: FilledButton.tonal(

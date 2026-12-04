@@ -193,7 +193,7 @@ void main() {
       await pump(tester);
       expect(find.byKey(const Key('chat-history')), findsOneWidget);
 
-      await tester.tap(find.text('Routines'));
+      await tester.tap(find.text('From your apps'));
       await tester.pumpAndSettle();
 
       expect(view.value, AskView.routines);

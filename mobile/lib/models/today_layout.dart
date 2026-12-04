@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart';
 enum TodaySection {
   comingUp('Coming up today'),
   todo('To do today'),
-  routines('From your routines'),
+  routines('From your apps'),
   yourDay('Your day');
 
   const TodaySection(this.label);

@@ -79,13 +79,16 @@ void main() {
           people: 14,
           faces: ['M', 'G'],
           openTasks: 3,
-          visitsThisWeek: 8),
+          visitsThisWeek: 8,
+          apps: 2),
     );
     expect(find.text('14 saved'), findsOneWidget);
-    expect(find.text('—'), findsOneWidget);
-    expect(find.text('3 open'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget); // Folders: its count could not be read
     expect(find.text('8 this week'), findsOneWidget);
-    expect(find.text('People and topics'), findsOneWidget);
+    expect(find.text('2 installed'), findsOneWidget);
+    // To do is in Folders, the map in People
+    expect(find.text('3 open'), findsNothing);
+    expect(find.text('People and topics'), findsNothing);
   });
 
   testWidgets('places off says Off', (tester) async {

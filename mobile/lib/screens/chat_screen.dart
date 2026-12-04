@@ -704,7 +704,7 @@ final class _ChatScreenState extends State<ChatScreen> {
                     showSelectedIcon: false,
                     segments: const [
                       ButtonSegment(value: AskView.chat, label: Text('Chat')),
-                      ButtonSegment(value: AskView.routines, label: Text('Routines')),
+                      ButtonSegment(value: AskView.routines, label: Text('From your apps')),
                     ],
                     selected: {_view.value},
                     onSelectionChanged: (selected) => _view.value = selected.first,

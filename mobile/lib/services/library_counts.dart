@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart' show StringCharacters;
 import '../models/memory.dart';
 import '../models/person.dart';
 import '../models/place.dart';
+import '../models/echo_app.dart';
+import 'api/apps_api.dart';
 import 'api/memory_api.dart';
 import 'api/places_api.dart';
 import 'api/saved_api.dart';
@@ -15,6 +17,7 @@ final class LibraryCounts {
     this.saved,
     this.openTasks,
     this.visitsThisWeek,
+    this.apps,
   });
 
   final int? people;
@@ -24,12 +27,16 @@ final class LibraryCounts {
   final int? saved;
   final int? openTasks;
   final int? visitsThisWeek;
+
+  /// The apps installed or made.
+  final int? apps;
 }
 
 /// Each count from its own call: one that throws leaves its field `null`, never the others.
 Future<LibraryCounts> loadLibraryCounts({
   required MemoryApi memory,
   required SavedApi saved,
+  AppsApi? apps,
   required PlacesApi places,
   required bool placesOn,
   DateTime? now,
@@ -43,12 +50,13 @@ Future<LibraryCounts> loadLibraryCounts({
   }
 
   final since = (now ?? DateTime.now()).subtract(const Duration(days: 7));
-  final (people, savedOverview, tasks, visits) = await (
+  final (people, savedOverview, tasks, visits, installed) = await (
     read(memory.listPeople),
     read(saved.getSaved),
     read(() => memory.listTasks(done: false)),
     // shortcut: the API has no date range, so only the first page counts, enough for a week
     placesOn ? read(places.listVisits) : Future<VisitPage?>.value(),
+    apps == null ? Future<List<EchoApp>?>.value() : read(apps.listApps),
   ).wait;
   return LibraryCounts(
     people: people?.length,
@@ -59,6 +67,7 @@ Future<LibraryCounts> loadLibraryCounts({
     saved: savedOverview?.total,
     openTasks: tasks?.length,
     visitsThisWeek: visits?.visits.where((v) => !v.arrivedAt.isBefore(since)).length,
+    apps: installed?.length,
   );
 }
 

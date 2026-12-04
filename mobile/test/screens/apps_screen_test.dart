@@ -4,9 +4,11 @@ import 'package:echo_app/models/memory.dart';
 import 'package:echo_app/models/memory_items.dart';
 import 'package:echo_app/models/routine.dart';
 import 'package:echo_app/models/routine_run.dart';
+import 'package:echo_app/screens/apps/apps_for_you.dart';
 import 'package:echo_app/screens/apps/apps_screen.dart';
 import 'package:echo_app/screens/apps/installed_app_screen.dart';
 import 'package:echo_app/screens/apps/make_app_screen.dart';
+import 'package:echo_app/screens/apps/your_apps_screen.dart';
 import 'package:echo_app/screens/settings/assistant_editor_screen.dart';
 import 'package:echo_app/services/api/apps_api.dart';
 import 'package:echo_app/services/api/assistants_api.dart';
@@ -16,8 +18,10 @@ import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Routine _routine(String id, Map<String, dynamic> schedule, {bool active = true, String instruction = 'x'}) =>
+Routine _routine(String id, Map<String, dynamic> schedule,
+        {bool active = true, String instruction = 'x', String? app}) =>
     Routine.fromJson({
+      if (app != null) ...{'assistant_id': app, 'assistant_name': 'Promises'},
       'id': id,
       'instruction': instruction,
       'schedule': schedule,
@@ -36,8 +40,8 @@ EchoApp _promises({bool timedActive = true}) => EchoApp(
       instructions: 'You keep track of my promises.',
       catalogKey: 'promises',
       routines: [
-        _routine('r1', const {'kind': 'after_conversation'}, instruction: 'List what I promised.'),
-        _routine('r2', const {'kind': 'daily', 'time': '18:00'}, active: timedActive),
+        _routine('r1', const {'kind': 'after_conversation'}, instruction: 'List what I promised.', app: 'a1'),
+        _routine('r2', const {'kind': 'daily', 'time': '18:00'}, active: timedActive, app: 'a1'),
       ],
     );
 
@@ -69,6 +73,7 @@ const _catalog = AppCatalog(categories: ['Work', 'Memory', 'Health', 'Learn'], a
 
 final class _FakeApi implements AppsApi, RoutinesApi, AssistantsApi, DocumentsApi {
   List<EchoApp> mine = [];
+  List<Routine> byVoice = [];
   final installed = <String>[];
   final created = <Map<String, Object?>>[];
   final updated = <Map<String, Object?>>[];
@@ -129,11 +134,15 @@ final class _FakeApi implements AppsApi, RoutinesApi, AssistantsApi, DocumentsAp
   Future<void> removeApp(String id) async => removed.add(id);
 
   @override
-  Future<List<Routine>> listRoutines() async => [for (final a in mine) ...a.routines];
+  Future<List<Routine>> listRoutines() async => [for (final a in mine) ...a.routines, ...byVoice];
 
   @override
   Future<Routine> setRoutineActive(String id, bool on) async {
     active.add((id, on));
+    if (id.startsWith('v')) {
+      byVoice = [for (final r in byVoice) r.id == id ? _routine(id, r.schedule, active: on, instruction: r.instruction) : r];
+      return byVoice.firstWhere((r) => r.id == id);
+    }
     mine = [_promises(timedActive: on)];
     return mine.first.routines.last;
   }
@@ -368,5 +377,53 @@ void main() {
       ],
     });
     expect(detail.appResults.single.appName, 'Promises');
+  });
+
+  testWidgets('Your apps: the installed ones, then the routines made by voice', (tester) async {
+    _tall(tester);
+    final api = _FakeApi()
+      ..mine = [_promises()]
+      ..byVoice = [
+        _routine('v1', const {'kind': 'daily', 'time': '07:00'}, instruction: 'Weather in Milan'),
+      ];
+    await tester.pumpWidget(_app(YourAppsScreen(apps: api, routines: api)));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('your-app-a1')), findsOneWidget);
+    expect(find.text('On · 2 of 2 running'), findsOneWidget);
+    // The app's own routines are not "made by voice"
+    expect(find.byKey(const Key('voice-routine-r1')), findsNothing);
+    expect(find.text('Weather in Milan'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('voice-routine-switch-v1')));
+    await tester.pumpAndSettle();
+    expect(api.active, [('v1', false)]);
+
+    await tester.tap(find.byKey(const Key('your-apps-store')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppsScreen), findsOneWidget);
+  });
+
+  testWidgets('Apps for you offers only what is not installed, and Get installs it', (tester) async {
+    _tall(tester);
+    final api = _FakeApi()..mine = [_promises()];
+    await tester.pumpWidget(_app(Scaffold(body: AppsForYou(apps: api, routines: api))));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('apps-for-you-meeting_notes')), findsOneWidget);
+    expect(find.byKey(const Key('apps-for-you-promises')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('apps-for-you-get-meeting_notes')));
+    await tester.pumpAndSettle();
+    expect(api.installed, ['meeting_notes']);
+    expect(find.byType(InstalledAppScreen), findsOneWidget);
+  });
+
+  testWidgets('Apps for you shows nothing when every app is installed', (tester) async {
+    final api = _FakeApi()..mine = [_promises(), const EchoApp(id: 'm', name: 'Meeting notes', emoji: '📝', catalogKey: 'meeting_notes')];
+    await tester.pumpWidget(_app(Scaffold(body: AppsForYou(apps: api, routines: api))));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('apps-for-you')), findsNothing);
   });
 }

@@ -5,28 +5,30 @@ import 'package:flutter/material.dart';
 import '../../services/api/memory_items_api.dart';
 import '../../services/app/spoken_language.dart';
 import 'about_you_screen.dart';
-import 'documents_screen.dart';
 import 'instructions_screen.dart';
 import 'settings_components.dart';
 
-/// Account sheet → About you: how Echo talks to you, what it knows about you, your documents.
+/// Account sheet → About you: how Echo talks to you, what it knows about you, your voice.
+/// (Documents are in Library → Folders.)
 final class MemoryScreen extends StatefulWidget {
   const MemoryScreen({
     required this.facts,
-    required this.documents,
     required this.instructions,
     required this.account,
     this.knownAccount,
+    this.onOpenVoices,
     super.key,
   });
 
   final AboutYouApi facts;
-  final DocumentsApi documents;
   final InstructionsApi instructions;
   final AccountApi account;
 
   /// The account the caller already has; fetched here when null.
   final AccountInfo? knownAccount;
+
+  /// Your voice, and the people Echo recognises; no row without it.
+  final VoidCallback? onOpenVoices;
 
   @override
   State<MemoryScreen> createState() => _MemoryScreenState();
@@ -67,7 +69,6 @@ final class _MemoryScreenState extends State<MemoryScreen> {
   @override
   Widget build(BuildContext context) {
     final facts = widget.facts;
-    final documents = widget.documents;
     return SettingsPageScaffold(
       title: 'About you',
       children: [
@@ -96,17 +97,14 @@ final class _MemoryScreenState extends State<MemoryScreen> {
             MaterialPageRoute<void>(builder: (_) => AboutYouScreen(api: facts)),
           ),
         ),
-        SettingsRow(
-          key: const Key('memory-documents'),
-          icon: Icons.description_outlined,
-          title: 'Documents',
-          subtitle: 'Files Echo searches when it answers you.',
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-                builder: (_) => DocumentsScreen(api: documents)),
+        if (widget.onOpenVoices case final open?)
+          SettingsRow(
+            key: const Key('memory-voices'),
+            icon: Icons.record_voice_over_outlined,
+            title: 'Voices',
+            subtitle: 'Your voice, and the people Echo recognises.',
+            onTap: open,
           ),
-        ),
       ],
     );
   }

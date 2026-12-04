@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../models/assistant.dart';
 import '../models/memory.dart';
 import '../models/today_insights.dart';
 import '../services/api/api_service.dart';
@@ -17,6 +18,7 @@ import '../widgets/echo_large_title.dart';
 import '../widgets/echo_tile.dart';
 import '../widgets/memory_sections.dart';
 import '../widgets/summary_sections.dart' show weekLabel;
+import 'apps/your_apps_screen.dart';
 import 'conversation_detail_screen.dart';
 import 'day_screen.dart';
 import 'memory_graph_screen.dart';
@@ -41,6 +43,10 @@ final class LibraryScreen extends StatefulWidget {
     this.onAsk,
     this.openConversation,
     this.segmentUploadedStream,
+    this.onOpenAssistant,
+    this.onAppsChanged,
+    this.onOpenResults,
+    this.onOpenThread,
     this.clock = DateTime.now,
     super.key,
   });
@@ -63,6 +69,12 @@ final class LibraryScreen extends StatefulWidget {
   final AskCallback? onAsk;
   final ConversationOpener? openConversation;
   final Stream<Object?>? segmentUploadedStream;
+
+  /// For Apps: Ask on an app's chat, an app changed, Ask → From your apps, a thread.
+  final void Function(ChatAssistant assistant)? onOpenAssistant;
+  final VoidCallback? onAppsChanged;
+  final void Function(String routineId)? onOpenResults;
+  final void Function(String sessionId)? onOpenThread;
   final DateTime Function() clock;
 
   @override
@@ -238,15 +250,6 @@ final class _LibraryScreenState extends State<LibraryScreen> {
                 ))
             : null,
       ),
-      EchoTile(
-        icon: CupertinoIcons.checkmark_circle,
-        title: 'To do',
-        subtitle: count(c.openTasks, (n) => '$n open'),
-        onTap: () => _push(TasksPage(
-          segmentUploadedStream: widget.segmentUploadedStream,
-          onAsk: widget.onAsk,
-        )),
-      ),
       ListenableBuilder(
         listenable: widget.placesOn ?? const AlwaysStoppedAnimation(true),
         builder: (context, _) => EchoTile(
@@ -263,10 +266,21 @@ final class _LibraryScreenState extends State<LibraryScreen> {
         ),
       ),
       EchoTile(
-        icon: CupertinoIcons.graph_circle,
-        title: 'Map',
-        subtitle: 'People and topics',
-        onTap: _openMap,
+        key: const Key('library-apps'),
+        icon: CupertinoIcons.square_grid_2x2,
+        title: 'Apps',
+        subtitle: count(c.apps, (n) => n == 0 ? 'Get one' : n == 1 ? '1 installed' : '$n installed'),
+        onTap: api is AppsApi && api is RoutinesApi
+            ? () => _push(YourAppsScreen(
+                  apps: api as AppsApi,
+                  routines: api as RoutinesApi,
+                  onOpenChat: widget.onOpenAssistant,
+                  onChanged: widget.onAppsChanged,
+                  onOpenResults: widget.onOpenResults,
+                  onOpenThread: widget.onOpenThread,
+                  clock: widget.clock,
+                ))
+            : null,
       ),
     ];
 

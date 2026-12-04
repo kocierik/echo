@@ -2,7 +2,6 @@ import 'package:echo_app/models/routine.dart';
 import 'package:echo_app/models/routine_run.dart';
 import 'package:echo_app/screens/settings/new_routine_screen.dart';
 import 'package:echo_app/screens/settings/routine_detail_screen.dart';
-import 'package:echo_app/screens/settings/routines_screen.dart';
 import 'package:echo_app/services/api/routines_api.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -116,18 +115,6 @@ void _tall(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-Future<void> _show(WidgetTester tester, RoutinesApi api) async {
-  _tall(tester);
-  _opened.clear();
-  await tester.pumpWidget(_app(RoutinesScreen(
-    api: api,
-    clock: () => _now,
-    onOpenResults: (id) => _opened.add('results $id'),
-    onOpenThread: (id) => _opened.add('thread $id'),
-  )));
-  await tester.pumpAndSettle();
-}
-
 Future<void> _detail(WidgetTester tester, _FakeRoutinesApi api, {Routine? routine}) async {
   _tall(tester);
   _opened.clear();
@@ -143,86 +130,6 @@ Future<void> _detail(WidgetTester tester, _FakeRoutinesApi api, {Routine? routin
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  group('the list', () {
-    testWidgets('groups routines by when, one short row each', (tester) async {
-      await _show(tester, _FakeRoutinesApi([
-        _routine(lastStatus: 'reported', lastAnswer: 'Oggi a Milano sole, 19 °C.'),
-        _routine(id: 'r2', instruction: 'ricordami cosa ho promesso',
-            schedule: const {'kind': 'after_conversation'}, lastStatus: 'failed'),
-        _routine(id: 'r3', instruction: 'notizie di tecnologia', active: false),
-      ]));
-
-      expect(find.text('Mornings'), findsOneWidget);
-      expect(find.text('After each conversation'), findsWidgets);
-      expect(find.text('Paused'), findsOneWidget);
-      expect(find.text('dimmi che tempo fa a Milano'), findsOneWidget);
-      expect(find.text('Every day at 07:00 · next tomorrow 07:00'), findsOneWidget);
-      expect(find.text('Oggi a Milano sole, 19 °C.'), findsOneWidget);
-      expect(find.text('Could not run'), findsOneWidget);
-      // Switches and bins live in the routine, not in the list
-      expect(find.byType(Switch), findsNothing);
-    });
-
-    testWidgets('explains a routine once, and remembers it was closed', (tester) async {
-      await _show(tester, _FakeRoutinesApi([_routine()]));
-      expect(find.byKey(const Key('routines-explanation')), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('routines-explanation-close')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('routines-explanation')), findsNothing);
-
-      await tester.pumpWidget(const SizedBox());
-      await _show(tester, _FakeRoutinesApi([_routine()]));
-      expect(find.byKey(const Key('routines-explanation')), findsNothing);
-    });
-
-    testWidgets('with none, it explains them and says how to ask for one', (tester) async {
-      await _show(tester, _FakeRoutinesApi([]));
-
-      expect(find.byKey(const Key('routines-explanation')), findsOneWidget);
-      expect(find.textContaining('Hey Echo, every morning at 7'), findsOneWidget);
-    });
-
-    testWidgets('a row opens the routine in full', (tester) async {
-      await _show(tester, _FakeRoutinesApi([_routine()]));
-
-      await tester.tap(find.byKey(const Key('routine-r1')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('routine-instruction')), findsOneWidget);
-      expect(find.text('How it tells you'), findsOneWidget);
-    });
-
-    testWidgets('New makes a routine in three choices, then opens it', (tester) async {
-      final api = _FakeRoutinesApi([]);
-      await _show(tester, api);
-
-      await tester.tap(find.byKey(const Key('routines-new')));
-      await tester.pumpAndSettle();
-      expect(tester.widget<FilledButton>(find.byKey(const Key('new-create'))).onPressed, isNull);
-
-      await tester.tap(find.byKey(const Key('new-idea-Promises I made')));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('new-mode-only_new')));
-      await tester.tap(find.byKey(const Key('new-mode-only_new')));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('After each conversation, Echo will: “Remind me of what I promised and what I '
-            'was asked”. It tells you only what is new.'),
-        findsOneWidget,
-      );
-
-      await tester.tap(find.byKey(const Key('new-create')));
-      await tester.pumpAndSettle();
-
-      final (what, schedule, how) = api.created.single;
-      expect(what, 'Remind me of what I promised and what I was asked');
-      expect(schedule, {'kind': 'after_conversation'});
-      expect(how, 'only_new');
-      expect(find.byKey(const Key('routine-instruction')), findsOneWidget);
-    });
-  });
 
   group('one routine', () {
     testWidgets('says when it runs next and as whom', (tester) async {

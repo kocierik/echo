@@ -232,6 +232,6 @@ void main() {
   testWidgets('with no results it says where they will show up', (tester) async {
     await pump(tester, _Api([const RoutineRunPage(items: [])]));
 
-    expect(find.text("Your routines' results show up here."), findsOneWidget);
+    expect(find.text('What your apps find shows up here.'), findsOneWidget);
   });
 }

@@ -607,9 +607,15 @@ class _MainShellState extends State<MainShell> {
                       placesOn: AppRuntime.maybeCoordinator?.placesVisited.on,
                       onAsk: widget.appController.requestAsk,
                       segmentUploadedStream: widget.segmentUploadedStream,
+                      onOpenAssistant: widget.appController.requestOpenAssistant,
+                      onAppsChanged: widget.appController.assistantsEdited,
+                      onOpenResults: (id) =>
+                          widget.appController.requestOpenRoutines(routineId: id),
+                      onOpenThread: widget.appController.requestOpenThread,
                       loadCounts: () => loadLibraryCounts(
                         memory: _api,
                         saved: _api,
+                        apps: _api,
                         places: _api,
                         placesOn: AppRuntime.maybeCoordinator?.placesVisited.on.value ?? false,
                       ),

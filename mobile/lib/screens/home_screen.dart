@@ -31,6 +31,7 @@ import '../widgets/your_day_panel.dart';
 import '../widgets/today_top_card.dart';
 import '../utils/formatting.dart';
 import '../services/memory/memories_controller.dart';
+import 'apps/apps_for_you.dart';
 import 'apps/apps_screen.dart';
 import 'conversation_detail_screen.dart';
 import 'day_screen.dart';
@@ -111,7 +112,7 @@ final class HomeScreen extends StatefulWidget {
   /// The memory (every conversation by day); its own unless injected.
   final MemoriesController? memories;
 
-  /// Counts up when new routine runs arrive: "From your routines" reloads.
+  /// Counts up when new routine runs arrive: "From your apps" reloads.
   final ValueListenable<int>? routineRunsChanged;
 
   /// Opens Ask on the thread with Echo (its session id), where "Ask about this" just put
@@ -194,7 +195,7 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
   /// The plan, for the line near and past the speech budget.
   PlanInfo? _plan;
 
-  /// Today's routine runs, for "From your routines".
+  /// Today's routine runs, for "From your apps".
   List<RoutineRun> _runs = const [];
 
   @override
@@ -699,8 +700,8 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
       _openTasks.isEmpty &&
       !_events.any((event) => event.isLeftOn(now));
 
-  /// Under the timeline, in the style of Library: to do and routines, in the user's order,
-  /// then Apps (who was there and the day's totals are on the timeline already).
+  /// Under the timeline, in the style of Library: to do and what the apps found, in the
+  /// user's order (who was there and the day's totals are on the timeline already).
   List<Widget> _tiles(List<TaskItem> todo) {
     Widget? tileFor(TodaySection section) => switch (section) {
           TodaySection.todo => EchoTile(
@@ -717,7 +718,7 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
           TodaySection.routines => EchoTile(
               key: const Key('tile-routines'),
               icon: CupertinoIcons.sparkles,
-              title: 'Routines',
+              title: 'From your apps',
               subtitle: _runs.isEmpty
                   ? 'Nothing new today'
                   : _runs.length == 1
@@ -730,14 +731,6 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
     return [
       for (final section in _layout.visible)
         if (tileFor(section) case final tile?) tile,
-      if (_browseCatalog case final browse?)
-        EchoTile(
-          key: const Key('tile-apps'),
-          icon: CupertinoIcons.square_grid_2x2,
-          title: 'Apps',
-          subtitle: 'Get one, or make your own',
-          onTap: browse,
-        ),
     ];
   }
 
@@ -869,6 +862,15 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
           if (_layoutReady && !nothingYet)
             if (_tiles(todo) case final tiles when tiles.isNotEmpty)
               inset(EchoTileGrid(tiles: tiles), vertical: 8),
+          // The catalog's apps not got yet; the first days have their own "Try an app"
+          if (_layoutReady && !firstDays)
+            if (_api case final AppsApi apps when apps is RoutinesApi)
+              AppsForYou(
+                apps: apps,
+                routines: apps as RoutinesApi,
+                onOpenChat: widget.onOpenAssistant,
+                onChanged: widget.onAppsChanged,
+              ),
           if (nothingYet && !firstDays)
             inset(Panel(
               key: const Key('today-quiet'),

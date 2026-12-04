@@ -11,7 +11,7 @@ import 'app_page_screen.dart';
 import 'app_tile.dart';
 import 'installed_app_screen.dart';
 import 'make_app_screen.dart';
-import 'my_apps_screen.dart';
+import 'your_apps_screen.dart';
 
 /// Apps, as a store: one app featured, the categories, then the apps of the chosen one
 /// with Get (Open once installed). + makes an app; the grid opens the user's own.
@@ -139,8 +139,15 @@ class _AppsScreenState extends State<AppsScreen> {
 
   Future<void> _openMine() async {
     await Navigator.of(context).push<void>(MaterialPageRoute(
-      builder: (_) => MyAppsScreen(apps: _mine, onOpen: _openInstalled),
+      builder: (_) => YourAppsScreen(
+        apps: _apps,
+        routines: _routines,
+        onOpenChat: widget.onOpenChat,
+        onChanged: widget.onChanged,
+        onOpenResults: widget.onOpenResults,
+      ),
     ));
+    if (mounted) await _load();
   }
 
   void _say(String message) => ScaffoldMessenger.of(context)
