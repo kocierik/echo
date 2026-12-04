@@ -69,6 +69,7 @@ final class HomeScreen extends StatefulWidget {
     this.onOpenThread,
     this.onOpenAssistant,
     this.onAppsChanged,
+    this.onOpenAppResults,
     this.layoutStore,
     super.key,
   });
@@ -125,6 +126,9 @@ final class HomeScreen extends StatefulWidget {
 
   /// An app was got, made, changed or removed in the store.
   final VoidCallback? onAppsChanged;
+
+  /// Ask → From your apps: every result, as short cards.
+  final VoidCallback? onOpenAppResults;
 
   final TodayLayoutStore? layoutStore;
 
@@ -724,7 +728,9 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
                   : _runs.length == 1
                       ? '1 new today'
                       : '${_runs.length} new today',
-              onTap: _runs.isNotEmpty ? () => unawaited(_openRun(_runs.first)) : _browseCatalog,
+              onTap: _runs.isEmpty
+                  ? _browseCatalog
+                  : widget.onOpenAppResults ?? () => unawaited(_openRun(_runs.first)),
             ),
           _ => null,
         };

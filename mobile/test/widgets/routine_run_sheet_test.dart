@@ -56,9 +56,25 @@ void main() {
     // Markdown drops the trailing space
     expect(find.text(long.trim()), findsOneWidget);
     expect(tester.widget<Text>(find.text(long.trim())).maxLines, isNull);
+    // A routine made by voice: what it does is its title
     expect(find.text('dimmi se piove domani'), findsOneWidget);
-    expect(find.textContaining('Tells you only when its condition holds'), findsOneWidget);
-    expect(find.textContaining('07:00'), findsOneWidget);
+    expect(find.textContaining('07:00'), findsWidgets);
+  });
+
+  testWidgets('a first sentence is the headline; the app is the title', (tester) async {
+    await open(
+      tester,
+      RoutineRun.fromJson(const {
+        'id': 'r9', 'routine_id': 'rt', 'instruction': 'List my open to-dos', 'mode': 'always',
+        'schedule_text': 'Fridays at 17:00', 'ran_at': '2026-12-04T16:00:00Z',
+        'status': 'reported', 'text': 'Two to-dos are still open.\n- The quote\n- The dentist',
+        'app_name': 'Meeting notes', 'app_emoji': '📝',
+      }),
+    );
+
+    expect(find.text('Meeting notes'), findsOneWidget);
+    expect(find.text('Two to-dos are still open.'), findsOneWidget);
+    expect(find.text('List my open to-dos'), findsOneWidget); // under "What it does"
   });
 
   testWidgets('a link in what it found opens; each found thing on its own line',

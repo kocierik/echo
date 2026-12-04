@@ -25,6 +25,7 @@ async def _routine(user_id=TEST_USER_ID, **values) -> Routine:
         next_run_at=NOW + timedelta(hours=3),
         source="voice",
         mode=values.get("mode", "only_if"),
+        assistant_id=values.get("assistant_id"),
     )
     async with test_session() as db:
         db.add(routine)
@@ -69,6 +70,23 @@ async def test_runs_are_the_users_own_newest_first_with_their_routine(client, au
     assert first["sources"] == [{"title": "Meteo", "url": "https://meteo.it"}]
     assert body["items"][1]["text"] is None
     assert body["next_before"] is None
+    # Made by voice: no app
+    assert (first["app_name"], first["app_emoji"]) == (None, None)
+
+
+async def test_a_run_says_the_app_it_ran_as(client, auth_headers):
+    from app.models.assistant import Assistant
+
+    async with test_session() as db:
+        app = Assistant(id=uuid.uuid4(), user_id=TEST_USER_ID, name="Promises", emoji="🤝",
+                        instructions="x")
+        db.add(app)
+        await db.commit()
+    await _run(await _routine(assistant_id=app.id))
+
+    [item] = (await client.get("/api/routine-runs", headers=auth_headers)).json()["items"]
+
+    assert (item["app_name"], item["app_emoji"]) == ("Promises", "🤝")
 
 
 async def test_runs_filter_by_routine_and_since_and_page_with_before(client, auth_headers):

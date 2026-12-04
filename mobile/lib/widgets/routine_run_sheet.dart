@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../models/routine.dart';
 import '../models/routine_run.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatting.dart';
@@ -75,7 +74,21 @@ final class RoutineRunSheet extends StatelessWidget {
         Text('Checked, nothing new', style: textTheme.bodyLarge?.copyWith(color: palette.text2)),
       'failed' =>
         Text(run.text ?? 'Could not run', style: textTheme.bodyLarge?.copyWith(color: palette.red)),
-      _ => RoutineRunText(run.text ?? '', style: textTheme.bodyLarge, openLink: openLink),
+      _ => switch (splitHeadline(run.text ?? '')) {
+          (final head?, final rest) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                RoutineRunText(head,
+                    style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.3),
+                    openLink: openLink),
+                if (rest.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  RoutineRunText(rest, style: textTheme.bodyLarge, openLink: openLink),
+                ],
+              ],
+            ),
+          (null, final rest) => RoutineRunText(rest, style: textTheme.bodyLarge, openLink: openLink),
+        },
     };
     return ConstrainedBox(
       constraints: BoxConstraints(
@@ -86,11 +99,22 @@ final class RoutineRunSheet extends StatelessWidget {
         shrinkWrap: controller == null,
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
-          Text(run.instruction, style: textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(
-            '${routineModeText(run.mode)} · $day${formatTime(run.ranAt)}',
-            style: textTheme.bodySmall?.copyWith(color: palette.text2),
+          Row(
+            children: [
+              RunAppIcon(run),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(run.title,
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.titleSmall),
+                    Text('$day${formatTime(run.ranAt)}',
+                        style: textTheme.bodySmall?.copyWith(color: palette.text2)),
+                  ],
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           body,
@@ -99,6 +123,15 @@ final class RoutineRunSheet extends StatelessWidget {
             Text('Sources', style: textTheme.labelLarge?.copyWith(color: palette.text2)),
             const SizedBox(height: 4),
             for (final source in run.sources) RoutineSourceRow(source),
+          ],
+          const SizedBox(height: 24),
+          Text(
+            run.appName == null ? run.scheduleText : 'What it does · ${run.scheduleText}',
+            style: textTheme.labelMedium?.copyWith(color: palette.text2),
+          ),
+          if (run.appName != null) ...[
+            const SizedBox(height: 2),
+            Text(run.instruction, style: textTheme.bodySmall?.copyWith(color: palette.text2)),
           ],
           if (onAskAbout != null && run.status == 'reported' && run.hasText) ...[
             const SizedBox(height: 20),
@@ -177,6 +210,43 @@ final class RoutineSourceRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A result's first line, when it is a sentence (not a list): shown big, the rest under it.
+(String?, String) splitHeadline(String text) {
+  final trimmed = text.trim();
+  final lines = trimmed.split('\n');
+  final first = lines.first.trim();
+  if (lines.length < 2 || first.isEmpty || RegExp(r'^([-*•#]|\d+[.)])').hasMatch(first)) {
+    return (null, trimmed);
+  }
+  return (first, lines.skip(1).join('\n').trim());
+}
+
+/// The app a result is from, as its emoji in a rounded square; a sparkle for a routine made
+/// by voice.
+final class RunAppIcon extends StatelessWidget {
+  const RunAppIcon(this.run, {this.size = 36, super.key});
+
+  final RoutineRun run;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = EchoPalette.of(context);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: palette.accentSoft,
+        borderRadius: BorderRadius.circular(size * 0.28),
+      ),
+      child: run.appEmoji != null
+          ? Text(run.appEmoji!, style: TextStyle(fontSize: size * 0.5))
+          : Icon(Icons.auto_awesome_rounded, size: size * 0.5, color: palette.onAccentSoft),
     );
   }
 }

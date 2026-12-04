@@ -2,6 +2,7 @@
 items an only_new routine already reported, and the text shown to the user."""
 
 from app.services.agents.routine_results import (
+    BRIEF,
     CONVERT_PROMPT,
     MODES,
     SEEN_IN_PROMPT,
@@ -18,10 +19,15 @@ def test_the_modes():
     assert MODES == ("always", "only_if", "only_new")
 
 
-def test_always_is_the_instruction_unchanged():
+def test_always_is_the_instruction_asked_briefly():
     assert framed_request("dimmi che tempo fa a Milano", "always", []) == (
-        "dimmi che tempo fa a Milano"
+        f"dimmi che tempo fa a Milano\n\n{BRIEF}"
     )
+
+
+def test_every_mode_asks_for_a_short_answer_without_a_preamble():
+    for mode in MODES:
+        assert "No preamble" in framed_request("x", mode, [])
 
 
 def test_only_if_asks_for_json_with_report_only_when_the_condition_holds():

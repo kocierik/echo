@@ -36,6 +36,8 @@ final class RoutineRun {
     required this.status,
     this.text,
     this.sources = const [],
+    this.appName,
+    this.appEmoji,
   });
 
   factory RoutineRun.fromJson(Map<String, dynamic> json) {
@@ -55,7 +57,28 @@ final class RoutineRun {
                 if (source is Map<String, dynamic>) RoutineSource.fromJson(source),
             ])
           : const [],
+      appName: json['app_name'] as String?,
+      appEmoji: json['app_emoji'] as String?,
     );
+  }
+
+  /// The app it ran as; null: a routine made by voice.
+  final String? appName;
+  final String? appEmoji;
+
+  /// Who it is from, in a few words: the app, or what a voice routine does.
+  String get title => appName ?? instruction;
+
+  /// Its answer's first point, plain, for a card or a tile: "You promised Marco the quote".
+  String get preview {
+    for (final line in (text ?? '').split('\n')) {
+      final plain = line
+          .replaceAll(RegExp(r'\*\*|__|`'), '')
+          .replaceFirst(RegExp(r'^\s*(#+|[-*•]|\d+[.)])\s*'), '')
+          .trim();
+      if (plain.isNotEmpty) return plain;
+    }
+    return '';
   }
 
   final String id;

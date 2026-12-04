@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:echo_app/models/assistant.dart';
 import 'package:echo_app/models/action_models.dart';
 import 'package:echo_app/models/chat_message.dart';
 import 'package:echo_app/models/routine.dart';
@@ -23,6 +24,43 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('one button says who answers; a tap lists Echo, the apps and Get more apps',
+      (tester) async {
+    final chosen = <String?>[];
+    var browsed = 0;
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      home: Scaffold(
+        body: AssistantPicker(
+          assistants: const [
+            ChatAssistant(id: 'a1', name: 'Promises', emoji: '🤝'),
+            ChatAssistant(id: 'a2', name: 'Meeting notes', emoji: '📝'),
+          ],
+          selected: 'a1',
+          onSelected: (a) => chosen.add(a?.id),
+          onBrowse: () => browsed++,
+        ),
+      ),
+    ));
+
+    // Only the one chatted with, not a row of every app
+    expect(find.text('Promises'), findsOneWidget);
+    expect(find.text('Meeting notes'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('ask-assistant-picker')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ask-assistant-echo')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ask-assistant-a2')));
+    await tester.pumpAndSettle();
+    expect(chosen, ['a2']);
+
+    await tester.tap(find.byKey(const Key('ask-assistant-picker')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ask-assistant-add')));
+    await tester.pumpAndSettle();
+    expect(browsed, 1);
+  });
+
   testWidgets('does not dispose an injected controller', (tester) async {
     final controller = ChatController(
       api: _FakeChatApi(),
@@ -216,7 +254,9 @@ void main() {
       view.value = AskView.routines;
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('ask-about-r1')));
+      await tester.tap(find.byKey(const Key('routine-entry-r1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('run-ask-about')));
       await tester.pumpAndSettle();
 
       expect(routines.asked, ['r1']);

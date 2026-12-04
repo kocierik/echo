@@ -713,7 +713,7 @@ final class _ChatScreenState extends State<ChatScreen> {
               ),
             // Echo and each assistant, one tap away; each with its own history
             if (!routines && (_assistants.isNotEmpty || _canBrowse))
-              _AssistantSwitcher(
+              AssistantPicker(
                 assistants: _assistants,
                 selected: state.assistant?.id,
                 onSelected: (choice) => unawaited(_controller.openAssistant(choice)),
@@ -928,12 +928,15 @@ List<({int? message, DateTime? day})> _threadRows(List<ChatMessage> messages) {
 
 /// Under Ask's header: Echo and the user's assistants, one tap each (the selected one
 /// answers here). One row, scrolling sideways: ten assistants never push the page down.
-final class _AssistantSwitcher extends StatelessWidget {
-  const _AssistantSwitcher({
+/// Ask's "who answers": one button with the app chatted with; a tap lists Echo, the
+/// apps and Get more apps.
+final class AssistantPicker extends StatelessWidget {
+  const AssistantPicker({
     required this.assistants,
     required this.selected,
     required this.onSelected,
     this.onBrowse,
+    super.key,
   });
 
   final List<ChatAssistant> assistants;
@@ -945,40 +948,113 @@ final class _AssistantSwitcher extends StatelessWidget {
   final String? selected;
   final ValueChanged<ChatAssistant?> onSelected;
 
+  Future<void> _pick(BuildContext context) async {
+    final palette = EchoPalette.of(context);
+    Widget row({
+      required Key key,
+      required Widget leading,
+      required String title,
+      required bool on,
+      required VoidCallback onTap,
+    }) =>
+        ListTile(
+          key: key,
+          leading: SizedBox.square(dimension: 36, child: Center(child: leading)),
+          title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: on ? Icon(Icons.check_rounded, color: palette.accent) : null,
+          onTap: () {
+            Navigator.pop(context);
+            onTap();
+          },
+        );
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.only(bottom: 8),
+            children: [
+              row(
+                key: const Key('ask-assistant-echo'),
+                leading: Icon(Icons.graphic_eq_rounded, color: palette.accent),
+                title: 'Echo',
+                on: selected == null,
+                onTap: () => onSelected(null),
+              ),
+              for (final choice in assistants)
+                row(
+                  key: Key('ask-assistant-${choice.id}'),
+                  leading: Text(choice.emoji, style: const TextStyle(fontSize: 22)),
+                  title: choice.name,
+                  on: selected == choice.id,
+                  onTap: () => onSelected(choice),
+                ),
+              if (onBrowse case final browse?)
+                row(
+                  key: const Key('ask-assistant-add'),
+                  leading: Icon(Icons.add_rounded, color: palette.accent),
+                  title: 'Get more apps',
+                  on: false,
+                  onTap: browse,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    final palette = EchoPalette.of(context);
+    final current = assistants.where((a) => a.id == selected).firstOrNull;
+    return Padding(
       key: const Key('ask-assistants'),
-      scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Row(
-        spacing: 8,
-        children: [
-          ChoiceChip(
-            key: const Key('ask-assistant-echo'),
-            avatar: const Icon(Icons.graphic_eq_rounded, size: 18),
-            label: const Text('Echo'),
-            selected: selected == null,
-            showCheckmark: false,
-            onSelected: (_) => onSelected(null),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Semantics(
+          button: true,
+          label: 'Chatting with ${current?.name ?? 'Echo'}. Change',
+          excludeSemantics: true,
+          child: Material(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(20),
+            child: InkWell(
+              key: const Key('ask-assistant-picker'),
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => unawaited(_pick(context)),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 40, maxWidth: 260),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (current == null)
+                        Icon(Icons.graphic_eq_rounded, size: 18, color: palette.accent)
+                      else
+                        Text(current.emoji, style: const TextStyle(fontSize: 16)),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(current?.name ?? 'Echo',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleSmall),
+                      ),
+                      Icon(Icons.expand_more_rounded, size: 20, color: palette.text2),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-          for (final choice in assistants)
-            ChoiceChip(
-              key: Key('ask-assistant-${choice.id}'),
-              label: Text(choice.label),
-              selected: selected == choice.id,
-              showCheckmark: false,
-              onSelected: (_) => onSelected(choice),
-            ),
-          if (onBrowse case final browse?)
-            ActionChip(
-              key: const Key('ask-assistant-add'),
-              avatar: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('More'),
-              tooltip: 'Apps',
-              onPressed: browse,
-            ),
-        ],
+        ),
       ),
     );
   }

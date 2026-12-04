@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.actions.voice import get_or_create_voice_session
 from app.core.auth import get_current_user_id
 from app.core.database import get_db
+from app.models.assistant import Assistant
 from app.models.chat_session import ChatSession
 from app.models.routine import Routine
 from app.models.routine_run import RoutineRun
@@ -33,6 +34,9 @@ class RunOut(BaseModel):
     status: str
     text: str | None
     sources: list[dict]
+    # The app it ran as; None: a routine made by voice
+    app_name: str | None = None
+    app_emoji: str | None = None
 
 
 class RunPage(BaseModel):
@@ -47,7 +51,7 @@ def _utc(when: datetime | None) -> datetime | None:
     return when
 
 
-def _out(run: RoutineRun, routine: Routine) -> RunOut:
+def _out(run: RoutineRun, routine: Routine, app: Assistant | None = None) -> RunOut:
     return RunOut(
         id=run.id,
         routine_id=run.routine_id,
@@ -58,6 +62,8 @@ def _out(run: RoutineRun, routine: Routine) -> RunOut:
         status=run.status,
         text=run.text,
         sources=run.sources or [],
+        app_name=app.name if app else None,
+        app_emoji=app.emoji if app else None,
     )
 
 
@@ -92,7 +98,11 @@ async def list_runs(
         rows += (await db.execute(
             query.where(RoutineRun.ran_at == last.ran_at, RoutineRun.id < last.id)
         )).all()
-    items = [_out(run, routine) for run, routine in rows]
+    ids = {routine.assistant_id for _, routine in rows if routine.assistant_id is not None}
+    apps = {
+        a.id: a for a in await db.scalars(select(Assistant).where(Assistant.id.in_(ids)))
+    } if ids else {}
+    items = [_out(run, routine, apps.get(routine.assistant_id)) for run, routine in rows]
     return RunPage(items=items, next_before=items[-1].ran_at if full else None)
 
 

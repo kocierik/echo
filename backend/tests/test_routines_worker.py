@@ -14,7 +14,7 @@ from app.actions.agent import NO_APPS
 from app.models.chat_session import ChatSession
 from app.models.routine import Routine
 from app.models.routine_run import RoutineRun
-from app.services.agents.routine_results import compose_text, item_key
+from app.services.agents.routine_results import BRIEF, compose_text, item_key
 from app.services.ai import usage
 from app.services.ai.llm_base import LLMResponse, LLMToolCall
 from app.services.device.device_commands import DEVICE_COMMANDS_KEY
@@ -194,13 +194,13 @@ async def test_an_always_routine_reports_its_answer_as_a_run_not_in_the_thread()
     assert _nudges(redis) == ["voice_update"]
 
 
-async def test_the_agent_gets_an_always_instruction_unchanged():
+async def test_the_agent_gets_an_always_instruction_asked_briefly():
     await _routine()
     llm = _LLM()
 
     await _run(llm)
 
-    assert llm.call_log[0][-1].content == "dimmi che tempo fa a Milano"
+    assert llm.call_log[0][-1].content == f"dimmi che tempo fa a Milano\n\n{BRIEF}"
 
 
 async def test_web_sources_are_kept_with_the_run(monkeypatch):

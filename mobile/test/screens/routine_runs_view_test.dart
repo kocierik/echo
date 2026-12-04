@@ -121,19 +121,21 @@ void main() {
       ]),
     );
 
+    await tester.tap(find.byKey(const Key('routine-entry-a')));
+    await tester.pumpAndSettle();
     await tester.tapOnText(find.textRange.ofSubstring('https://x.io/2'));
 
     expect(opened, [Uri.parse('https://x.io/2')]);
   });
 
-  testWidgets('runs by day, newest first, with their full text and sources', (tester) async {
+  testWidgets('runs by day, newest first, as short cards that open in full', (tester) async {
     await pump(
       tester,
       _Api([
         RoutineRunPage(items: [
           _run('a',
               at: today,
-              text: long,
+              text: '**Two new jobs** in Milan\n- Job 1\n- Job 2\n$long',
               routineId: 'rt2',
               instruction: 'nuove posizioni',
               sources: [RoutineSource(title: 'Jobs', url: Uri.parse('https://jobs.example/1'))]),
@@ -145,34 +147,21 @@ void main() {
     );
 
     expect(find.text('Today'), findsOneWidget);
-    expect(find.text(long.trim()), findsOneWidget); // markdown drops the trailing space
-    expect(tester.widget<Text>(find.text(long.trim())).maxLines, isNull);
-    // Ask about this only where there is a result
-    expect(find.byKey(const Key('ask-about-a')), findsOneWidget);
-    expect(find.text('Jobs'), findsOneWidget);
-    expect(find.textContaining('checked, nothing new'), findsOneWidget);
+    // The card: its first point, plain, never the whole text
+    expect(find.text('Two new jobs in Milan'), findsOneWidget);
+    expect(find.textContaining('Nuove posizioni backend'), findsNothing);
+    expect(find.textContaining('nothing new'), findsOneWidget);
     expect(find.text('Yesterday'), findsOneWidget);
     expect(
       tester.widget<Text>(find.text('Non riuscito.')).style?.color,
       AppTheme.light.extension<EchoPalette>()!.red,
     );
     expect(find.textContaining('Missed at'), findsOneWidget);
-    expect(find.byKey(const Key('ask-about-c')), findsNothing);
-  });
 
-  testWidgets('a chip filters on one routine', (tester) async {
-    final api = _Api([
-      RoutineRunPage(items: [
-        _run('a', at: today),
-        _run('b', at: today, routineId: 'rt2', instruction: 'nuove posizioni'),
-      ]),
-    ]);
-    await pump(tester, api);
-
-    await tester.tap(find.byKey(const Key('routines-filter-rt2')));
+    await tester.tap(find.byKey(const Key('routine-entry-a')));
     await tester.pumpAndSettle();
-
-    expect(filters, ['rt2']);
+    expect(find.text('Jobs'), findsOneWidget);
+    expect(find.byKey(const Key('run-ask-about')), findsOneWidget);
   });
 
   testWidgets('a routine given from outside is the one shown', (tester) async {
@@ -194,7 +183,7 @@ void main() {
       ..routines = [_routine('rt1', 'dimmi se piove domani')];
     await pump(tester, api, routineId: 'gone');
 
-    await tester.tap(find.byKey(const Key('routines-filter-all')));
+    await tester.tap(find.byKey(const Key('routines-filter')));
     await tester.pumpAndSettle();
 
     expect(filters, [null]);
@@ -207,7 +196,9 @@ void main() {
           RoutineRunPage(items: [_run('a', at: today)])
         ]));
 
-    await tester.tap(find.byKey(const Key('ask-about-a')));
+    await tester.tap(find.byKey(const Key('routine-entry-a')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('run-ask-about')));
     await tester.pumpAndSettle();
 
     expect(asked, ['a']);

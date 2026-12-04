@@ -8,7 +8,6 @@ import '../models/routine_run.dart';
 import '../services/api/routines_api.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatting.dart';
-import '../widgets/panel.dart';
 import '../widgets/routine_run_sheet.dart';
 import '../widgets/sections.dart';
 
@@ -137,6 +136,13 @@ final class _RoutineRunsViewState extends State<RoutineRunsView> {
     }
   }
 
+  /// A routine in a few words: its app, or what it does.
+  String _label(String id) {
+    final routine = _routines.where((r) => r.id == id).firstOrNull;
+    if (routine == null) return 'one routine';
+    return routine.assistant?.label ?? routine.instruction;
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
@@ -150,8 +156,12 @@ final class _RoutineRunsViewState extends State<RoutineRunsView> {
       }
       rows.add(_RunEntry(
         run: run,
-        onAskAbout: () => widget.onAskAbout(run),
-        openLink: widget.openLink,
+        onOpen: () => unawaited(showRoutineRunSheet(
+          context,
+          run,
+          onAskAbout: () => widget.onAskAbout(run),
+          openLink: widget.openLink,
+        )),
       ));
     }
     return ListView(
@@ -159,12 +169,11 @@ final class _RoutineRunsViewState extends State<RoutineRunsView> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         // A filter set from elsewhere can always be cleared, even on a routine now gone
-        if (_routines.length > 1 || widget.routineId != null || widget.onBrowseCatalog != null)
-          _Filters(
-            routines: _routines.length > 1 || widget.routineId != null ? _routines : const [],
-            selected: widget.routineId,
-            onSelected: widget.onFilter,
-            onAdd: widget.onBrowseCatalog,
+        // Filtered from a routine's page: one chip says on what, and clears it
+        if (widget.routineId case final id?)
+          _Filter(
+            label: _label(id),
+            onClear: () => widget.onFilter(null),
           ),
         if (_loading)
           const SectionLoading(label: 'Loading results')
@@ -201,54 +210,28 @@ final class _RoutineRunsViewState extends State<RoutineRunsView> {
   }
 }
 
-final class _Filters extends StatelessWidget {
-  const _Filters({
-    required this.routines,
-    required this.selected,
-    required this.onSelected,
-    this.onAdd,
-  });
+final class _Filter extends StatelessWidget {
+  const _Filter({required this.label, required this.onClear});
 
-  /// Empty: only "+ Add" (one routine needs no filter).
-  final List<Routine> routines;
-  final String? selected;
-  final ValueChanged<String?> onSelected;
-  final VoidCallback? onAdd;
+  final String label;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
-    // Each chip says its routine in full: the row scrolls instead of cutting it
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          if (onAdd case final add?) ...[
-            ActionChip(
-              key: const Key('routines-add'),
-              avatar: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Add'),
-              onPressed: add,
-            ),
-            if (routines.isNotEmpty) const SizedBox(width: 8),
-          ],
-          if (routines.isNotEmpty)
-            ChoiceChip(
-              key: const Key('routines-filter-all'),
-              label: const Text('All'),
-              selected: selected == null,
-              onSelected: (_) => onSelected(null),
-            ),
-          for (final routine in routines) ...[
-            const SizedBox(width: 8),
-            ChoiceChip(
-              key: Key('routines-filter-${routine.id}'),
-              label: Text(routine.instruction),
-              selected: selected == routine.id,
-              onSelected: (_) => onSelected(routine.id),
-            ),
-          ],
-        ],
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: InputChip(
+          key: const Key('routines-filter'),
+          label: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 240),
+            child: Text('Only $label', maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          onDeleted: onClear,
+          deleteButtonTooltipMessage: 'Show all',
+          onPressed: onClear,
+        ),
       ),
     );
   }
@@ -273,12 +256,12 @@ final class _DayLabel extends StatelessWidget {
   }
 }
 
+/// A result as a card: the app it is from, when, and its first point; a tap opens it all.
 final class _RunEntry extends StatelessWidget {
-  const _RunEntry({required this.run, required this.onAskAbout, this.openLink});
+  const _RunEntry({required this.run, required this.onOpen});
 
   final RoutineRun run;
-  final Future<void> Function() onAskAbout;
-  final Future<void> Function(Uri)? openLink;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -289,49 +272,61 @@ final class _RunEntry extends StatelessWidget {
     if (run.status == 'nothing') {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-        child: Text('$time · ${run.instruction}: checked, nothing new', style: muted),
+        child: Text('$time · ${run.title}: nothing new', style: muted),
       );
     }
     if (run.status == 'skipped') {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-        child: Text('${routineMissedLine(run)} (${run.instruction})', style: muted),
+        child: Text('${routineMissedLine(run)} (${run.title})', style: muted),
       );
     }
     final failed = run.status == 'failed';
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Panel(
-        key: Key('routine-entry-${run.id}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(run.instruction, style: textTheme.titleSmall),
-            const SizedBox(height: 2),
-            Text('$time · ${routineModeText(run.mode)}', style: muted),
-            const SizedBox(height: 10),
-            if (failed)
-              Text(
-                run.text ?? 'Could not run',
-                style: textTheme.bodyMedium?.copyWith(color: palette.red),
-              )
-            else
-              RoutineRunText(run.text ?? '', style: textTheme.bodyMedium, openLink: openLink),
-            if (run.sources.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              for (final source in run.sources) RoutineSourceRow(source),
-            ],
-            if (!failed && run.hasText)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  key: Key('ask-about-${run.id}'),
-                  onPressed: () => unawaited(onAskAbout()),
-                  icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                  label: const Text('Ask about this'),
+      child: Material(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('routine-entry-${run.id}'),
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                RunAppIcon(run, size: 32),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(run.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleSmall),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(time, style: muted),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        failed ? run.text ?? 'Could not run' : run.preview,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyMedium?.copyWith(color: failed ? palette.red : null),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );

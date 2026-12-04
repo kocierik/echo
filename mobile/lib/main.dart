@@ -579,6 +579,7 @@ class _MainShellState extends State<MainShell> {
                       onOpenThread: widget.appController.requestOpenThread,
                       onOpenAssistant: widget.appController.requestOpenAssistant,
                       onAppsChanged: widget.appController.assistantsEdited,
+                      onOpenAppResults: widget.appController.requestOpenRoutines,
                     ),
                     ChatScreen(
                       headerAction: pill,

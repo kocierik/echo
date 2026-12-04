@@ -21,6 +21,13 @@ _TRACKING = re.compile(
     r"^(utm|utm_.*|gclid|fbclid|msclkid|mc_cid|mc_eid|ref|refid|trk|trackingid)$", re.IGNORECASE
 )
 
+# Read on a phone at a glance (Today, a notification): the answer first, then a few points
+BRIEF = (
+    "This is read on a phone at a glance. Start with one short sentence that answers; then, "
+    "only if needed, at most 5 points of one line each. No preamble (\"Here is…\", \"Ecco "
+    "il riepilogo…\"), no headings, no closing remarks."
+)
+
 _COULD_NOT = (
     'If you could not check (no web search, an app failed), set "report" to true and say '
     "what you could not check."
@@ -31,7 +38,7 @@ _CONTRACT = (
     '{"report": true or false, "intro": "...", "text": "...", '
     '"items": [{"title": "...", "line": "...", "url": "..."}]}. '
     "Write intro, text and items in the language of the request above, not in English "
-    "unless it is in English."
+    "unless it is in English. " + BRIEF
 )
 
 _ONLY_IF = (
@@ -80,7 +87,7 @@ def framed_request(instruction: str, mode: str, seen: list[dict]) -> str:
             )
             request += f"\n\nAlready reported, leave these out:\n{lines}"
         return request
-    return instruction
+    return f"{instruction}\n\n{BRIEF}"
 
 
 def parse_result(answer: str, mode: str) -> RoutineResult | None:
