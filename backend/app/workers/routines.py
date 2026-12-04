@@ -88,6 +88,8 @@ class _Due:
     assistant_id: uuid.UUID | None = None
     # A routine run by conversations: the conversation that just ended, for the agent
     conversation: str | None = None
+    # ...and which one it was, so the run shows in it
+    conversation_id: uuid.UUID | None = None
 
 
 @dataclass
@@ -210,6 +212,7 @@ async def _run_one(session_factory, redis_client, llm, provider, routine: _Due) 
                 await record_run(
                     db, row, status=result.status, ran_at=datetime.now(timezone.utc),
                     text=result.text, sources=result.sources, items=result.items,
+                    conversation_id=routine.conversation_id,
                 )
             await db.commit()
     if redis_client is not None and result.status in NOTIFIED:
@@ -296,6 +299,7 @@ async def _claim_conversations(session_factory) -> list[_Due]:
             due.append(_Due(
                 routine.id, routine.user_id, routine.instruction, routine.mode,
                 routine.assistant_id, await _conversation_text(db, conversation),
+                conversation.id,
             ))
         await db.commit()
     return due

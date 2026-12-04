@@ -565,11 +565,12 @@ async def test_a_routine_run_by_conversations_runs_once_on_each_new_one():
             ended_at=ended, title=title, summary=summary, analysis_status="completed",
         )
 
+    atlas = conversation(10, "Riunione Atlas", "Demo il 2 dicembre.")
     async with test_session() as db:
         db.add_all([
             routine,
             conversation(-30, "Vecchia", "Prima della routine."),
-            conversation(10, "Riunione Atlas", "Demo il 2 dicembre."),
+            atlas,
             conversation(20, "Non ancora riassunta", None),
         ])
         await db.commit()
@@ -589,5 +590,7 @@ async def test_a_routine_run_by_conversations_runs_once_on_each_new_one():
     assert "Vecchia" not in request
     [run] = await _runs(routine)
     assert run.status == "reported"
+    # Remembered with its conversation, which shows it under "From your apps"
+    assert run.conversation_id == atlas.id
     # Never picked by the clock
     assert await _run(llm, now=NOW) == 0

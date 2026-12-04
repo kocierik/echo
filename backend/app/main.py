@@ -25,6 +25,7 @@ from app.mcp.server import mcp_endpoint
 from app.routers import (
     actions,
     admin,
+    apps,
     assistants,
     auth,
     beta,
@@ -155,6 +156,7 @@ app.include_router(voices.router, prefix=settings.api_prefix)
 app.include_router(firmware.router, prefix=settings.api_prefix)
 app.include_router(device.router, prefix=settings.api_prefix)
 app.include_router(routines.router, prefix=settings.api_prefix)
+app.include_router(apps.router, prefix=settings.api_prefix)
 app.include_router(routine_runs.router, prefix=settings.api_prefix)
 app.include_router(saved.router, prefix=settings.api_prefix)
 app.include_router(places.router, prefix=settings.api_prefix)

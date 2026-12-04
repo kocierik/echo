@@ -23,6 +23,9 @@ class Assistant(UUIDPrimaryKey, Base):
     name: Mapped[str] = mapped_column(String(40), nullable=False)
     emoji: Mapped[str] = mapped_column(String(16), nullable=False)
     instructions: Mapped[str] = mapped_column(Text, nullable=False)
+    # As an app (Apps): what it does, in a line; the catalog entry it was installed from
+    summary: Mapped[str] = mapped_column(String(120), nullable=False, server_default="", default="")
+    catalog_key: Mapped[str | None] = mapped_column(String(40), nullable=True)
     # What it keeps about its topic: shown, editable, updated by the assistant
     notes: Mapped[str] = mapped_column(Text, nullable=False, server_default="", default="")
     # Its documents; empty: all of the user's

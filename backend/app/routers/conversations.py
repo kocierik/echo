@@ -13,10 +13,13 @@ from sqlalchemy.orm import aliased
 from app.core.auth import get_current_user_id
 from app.core.config import settings
 from app.core.database import get_db
+from app.models.assistant import Assistant
 from app.models.conversation import Conversation
 from app.models.entity import Entity
 from app.models.entity_mention import EntityMention
 from app.models.photo import Photo
+from app.models.routine import Routine
+from app.models.routine_run import RoutineRun
 from app.models.segment import Segment
 from app.models.transcription import Transcription
 from app.models.voice_profile import VoiceProfile
@@ -120,6 +123,14 @@ class PhotoOut(BaseModel):
     description: str | None
 
 
+class AppResultOut(BaseModel):
+    run_id: uuid.UUID
+    app_id: uuid.UUID
+    app_name: str
+    app_emoji: str
+    text: str
+
+
 class ConversationDetail(BaseModel):
     id: uuid.UUID
     title: str | None
@@ -134,6 +145,8 @@ class ConversationDetail(BaseModel):
     entities: list[EntityOut]
     photos: list[PhotoOut] = []
     place: dict | None = None
+    # What the user's apps found in it, after it ended ("From your apps")
+    app_results: list[AppResultOut] = []
 
     model_config = {"from_attributes": True}
 
@@ -427,6 +440,22 @@ async def get_conversation(
         for p in photo_rows.scalars().all()
     ]
 
+    app_rows = await db.execute(
+        select(RoutineRun, Assistant)
+        .join(Routine, Routine.id == RoutineRun.routine_id)
+        .join(Assistant, Assistant.id == Routine.assistant_id)
+        .where(RoutineRun.conversation_id == conversation_id)
+        .where(RoutineRun.user_id == user_id)
+        .where(RoutineRun.status == "reported", RoutineRun.text.isnot(None))
+        .order_by(RoutineRun.ran_at)
+    )
+    app_results = [
+        AppResultOut(
+            run_id=run.id, app_id=app.id, app_name=app.name, app_emoji=app.emoji, text=run.text
+        )
+        for run, app in app_rows.all()
+    ]
+
     return ConversationDetail(
         id=conversation.id,
         title=conversation.title,
@@ -440,6 +469,7 @@ async def get_conversation(
         transcriptions=transcriptions,
         entities=entities,
         photos=photos,
+        app_results=app_results,
         place=(await conversation_places(db, [conversation], datetime.now(timezone.utc))).get(
             conversation.id
         ),

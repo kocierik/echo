@@ -54,6 +54,7 @@ async def record_run(
     text: str | None = None,
     sources: list[dict] | None = None,
     items: list[dict] | None = None,
+    conversation_id: uuid.UUID | None = None,
 ) -> RoutineRun:
     """Add the run and make it the routine's latest. Does not commit."""
     run = RoutineRun(
@@ -64,6 +65,7 @@ async def record_run(
         text=text,
         sources=sources or [],
         items=items or [],
+        conversation_id=conversation_id,
     )
     db.add(run)
     routine.last_run_at = ran_at

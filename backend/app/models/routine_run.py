@@ -38,3 +38,10 @@ class RoutineRun(UUIDPrimaryKey, Base):
     # only_new: what this run reported, [{"key", "title", "url"}]
     # (services/agents/routine_results.py)
     items: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    # Run on a conversation (after_conversation): shown in it, under "From your apps"
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("conversations.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
