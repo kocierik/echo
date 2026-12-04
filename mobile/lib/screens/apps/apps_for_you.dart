@@ -50,10 +50,12 @@ class _AppsForYouState extends State<AppsForYou> {
     try {
       final catalog = await widget.apps.appCatalog();
       final mine = await widget.apps.listApps();
-      final have = {for (final app in mine) app.catalogKey, for (final app in mine) app.id};
+      // An app made by the user has no catalog key: it hides nothing
+      final keys = {for (final app in mine) if (app.catalogKey case final key?) key};
+      final ids = {for (final app in mine) app.id};
       final offered = [
         for (final entry in catalog.apps)
-          if (!have.contains(entry.key) && !have.contains(entry.appId)) entry,
+          if (!keys.contains(entry.key) && !ids.contains(entry.appId)) entry,
       ]..sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
       if (mounted) setState(() => _offered = offered);
     } catch (_) {

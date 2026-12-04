@@ -406,7 +406,8 @@ void main() {
 
   testWidgets('Apps for you offers only what is not installed, and Get installs it', (tester) async {
     _tall(tester);
-    final api = _FakeApi()..mine = [_promises()];
+    // An app the user made has no catalog key: it hides no catalog app
+    final api = _FakeApi()..mine = [_promises(), const EchoApp(id: 'own', name: 'Workout log', emoji: '🏋️')];
     await tester.pumpWidget(_app(Scaffold(body: AppsForYou(apps: api, routines: api))));
     await tester.pumpAndSettle();
 
