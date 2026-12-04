@@ -25,7 +25,7 @@ from app.models.segment import Segment
 from app.models.transcription import Transcription
 from app.services.ai.llm_openai import get_llm_analysis_service
 from app.services.ai.usage import usage_owner
-from app.services.memory.conversation_close import with_photos, write_summary
+from app.services.memory.conversation_close import with_photos, words_as_title, write_summary
 from app.services.transcription.retranscription import (
     conversations_to_retranscribe,
     mark_reanalysis,
@@ -89,6 +89,7 @@ async def summarize_closed_conversations(
 
             if len(full_text.split()) <= settings.summary_min_words:
                 conversation.summary = ""  # nothing to summarize: don't pick it again
+                conversation.title = conversation.title or words_as_title(full_text)
                 continue
 
             try:

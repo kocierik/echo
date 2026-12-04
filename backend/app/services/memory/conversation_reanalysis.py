@@ -25,7 +25,7 @@ from app.services.memory.analysis_pipeline import (
     save_entities,
 )
 from app.services.memory.chunking import chunk_text
-from app.services.memory.conversation_close import with_photos, write_summary
+from app.services.memory.conversation_close import with_photos, words_as_title, write_summary
 from app.services.memory.entity_mentions import record_mentions, release_conversation
 from app.services.transcription.transcription_enhancer import text_by_turn
 from app.workers.retry import RetryExhaustedError, retry_with_backoff
@@ -164,7 +164,9 @@ async def reanalyse_conversation(
                     )
                 )
 
-        if len(full_text.split()) > settings.summary_min_words:
+        if len(full_text.split()) <= settings.summary_min_words:
+            conversation.title = words_as_title(full_text)
+        else:
             try:
                 # Summary, topics, and the facts: as for any closed conversation
                 await write_summary(

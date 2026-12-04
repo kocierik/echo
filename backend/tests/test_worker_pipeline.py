@@ -182,7 +182,7 @@ async def _run_pipeline(monkeypatch, text=_DEFAULT_TEXT, captured=None):
         recorded_at=datetime(2026, 10, 13, 22, 30, tzinfo=timezone.utc),
     )
 
-    async def fake_assign(_db, _segment):
+    async def fake_assign(_db, _segment, said=True):
         events.append("assign")
         return conversation
 

@@ -124,7 +124,8 @@ async def test_short_conversation_is_marked_without_calling_the_llm(monkeypatch)
     assert count == 0
     assert llm.calls == 0
     assert conversation.summary == ""
-    assert conversation.title is None
+    # Its own words as its title, never "Untitled conversation"
+    assert conversation.title == "Ok, a dopo."
 
 
 @pytest.mark.asyncio
@@ -199,3 +200,13 @@ async def test_a_photo_taken_during_it_reaches_the_summary_where_it_was_taken(db
         "Allora, i tempi. [Photo the user took: Lavagna: rilascio 2 dicembre, Sara fa il "
         "login] Ok, ci siamo."
     )
+
+
+def test_a_short_conversation_is_titled_with_its_words():
+    from app.services.memory.conversation_close import words_as_title
+
+    assert words_as_title("[You] Ok, quindi questo sarebbe") == "Ok, quindi questo sarebbe"
+    assert words_as_title("[Others] uno due tre quattro cinque sei sette otto nove") == (
+        "uno due tre quattro cinque sei sette…"
+    )
+    assert words_as_title("[Others]   ") is None

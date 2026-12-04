@@ -122,7 +122,7 @@ async def test_analysis_runs_as_the_segment_owner(monkeypatch):
     class _StopError(Exception):
         pass
 
-    async def assign(_db, _segment):
+    async def assign(_db, _segment, said=True):
         seen.append(usage_owner.get())
         raise _StopError
 

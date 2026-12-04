@@ -1,5 +1,6 @@
 """Shared orchestration for segment analysis."""
 
+import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
@@ -47,7 +48,10 @@ class AnalysisPipeline:
             return AnalysisResult(0, 0, 0)
 
         # --- Conversation grouping ---
-        conversation = await assign_to_conversation(db, segment)
+        said = bool(_SPEAKER_TAG.sub("", transcription.text or "").strip())
+        conversation = await assign_to_conversation(db, segment, said=said)
+        if conversation is None:
+            return AnalysisResult(0, 0, 0)  # noise on its own: no conversation
         if conversation.retranscribed_at is not None:
             # Speech that arrives after its conversation was read whole (the card's
             # backlog): the conversation is read again, with it
@@ -194,8 +198,12 @@ def starts_new_conversation(latest: Conversation | None, segment: Segment) -> bo
     return segment.recorded_at - latest.started_at >= max_duration
 
 
-async def assign_to_conversation(db: AsyncSession, segment: Segment) -> Conversation:
-    """Assign a segment to the latest conversation or open a new one."""
+async def assign_to_conversation(
+    db: AsyncSession, segment: Segment, said: bool = True
+) -> Conversation | None:
+    """Assign a segment to the latest conversation or open a new one. A segment with no
+    words (`said` False: noise, nobody talking) only joins one already going: alone it
+    opened an "Untitled conversation" each time Echo heard a door."""
     user_id = segment.user_id
 
     # Find the latest conversation for this user
@@ -222,6 +230,8 @@ async def assign_to_conversation(db: AsyncSession, segment: Segment) -> Conversa
 
     segment_end = _segment_end(segment)
     if starts_new_conversation(latest_conversation, segment):
+        if not said:
+            return None
         conversation = Conversation(
             user_id=user_id,
             started_at=segment.recorded_at,
@@ -239,6 +249,10 @@ async def assign_to_conversation(db: AsyncSession, segment: Segment) -> Conversa
     # Link segment to conversation
     segment.conversation_id = conversation.id
     return conversation
+
+
+# "[You] " / "[Others] " before a transcription's words
+_SPEAKER_TAG = re.compile(r"^\s*\[[^\]]*\]\s*")
 
 
 GIORNI_SETTIMANA = [

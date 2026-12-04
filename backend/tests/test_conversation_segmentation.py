@@ -148,3 +148,19 @@ async def test_late_speech_joins_the_conversation_of_its_time(db_session):
 
 def test_segment_end_tolerates_missing_duration():
     assert analysis_pipeline._segment_end(_segment(START, duration_ms=None)) == START
+
+
+@pytest.mark.asyncio
+async def test_a_segment_without_words_never_opens_a_conversation():
+    # 3 Dec: Echo on, nobody talking: noise opened four "Untitled conversation"s
+    db = _FakeDb(None)
+    segment = _segment(START)
+
+    assert await assign_to_conversation(db, segment, said=False) is None
+    assert segment.conversation_id is None and db.added == []
+
+    # Inside a conversation already going, it stays part of it
+    latest = _conversation(ended_at=START + timedelta(seconds=30))
+    inside = _segment(START + timedelta(seconds=40), duration_ms=5000)
+    assert await assign_to_conversation(_FakeDb(latest), inside, said=False) is latest
+    assert inside.conversation_id == latest.id

@@ -7,6 +7,7 @@ its topics or its facts.
 """
 
 import logging
+import re
 from datetime import datetime
 
 from sqlalchemy import select
@@ -45,6 +46,19 @@ async def with_photos(
     ]
     items.sort(key=lambda item: item[0])
     return " ".join(text for _, text in items)
+
+
+_TAGS = re.compile(r"\[[^\]]*\]\s*")
+TITLE_WORDS = 7
+
+
+def words_as_title(full_text: str) -> str | None:
+    """A conversation too short to summarize, titled with what was said in it ("Ok, a
+    dopo."), never "Untitled conversation"; None when nothing was."""
+    words = _TAGS.sub("", full_text).split()
+    if not words:
+        return None
+    return " ".join(words[:TITLE_WORDS]) + ("…" if len(words) > TITLE_WORDS else "")
 
 
 async def write_summary(
