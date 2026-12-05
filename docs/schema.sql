@@ -632,3 +632,17 @@ CREATE TABLE person_facts (
     rejected_at TIMESTAMPTZ
 );
 CREATE INDEX idx_person_facts_person_status ON person_facts (person_id, status);
+
+-- 054: a day of the wearable's buffers, as the phone reports them (PUT /api/device/buffer)
+CREATE TABLE device_buffer_days (
+    user_id UUID NOT NULL,
+    day DATE NOT NULL,
+    max_memory_kb INTEGER NOT NULL DEFAULT 0,  -- speech waiting in PSRAM, at its fullest
+    max_dropped INTEGER NOT NULL DEFAULT 0,    -- the lost-segment counter (restarts with the wearable)
+    card_total_mb INTEGER,                     -- the microSD: null all day without one
+    min_card_free_mb INTEGER,
+    max_card_pending_kb INTEGER,
+    reports INTEGER NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (user_id, day)
+);
