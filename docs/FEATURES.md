@@ -13,6 +13,8 @@
   quando il telefono non c'è; con una microSD il resto va sulla scheda (circa 75 ore per GB, Opus a 32 kbit/s) invece di andare
   perso, cifrato con una chiave che non lascia il dispositivo. Today mostra quanti minuti aspettano di essere
   inviati; Account → Echo mostra la scheda (spazio libero, parlato in attesa). Con la scheda il LED resta spento.
+  L'app manda al server, ogni 15 minuti al massimo, quanto si sono riempite memoria e scheda: ogni giorno ne
+  tiene i picchi, per capire se la scheda serve davvero.
 - Invia l'audio al telefono via Bluetooth cifrato, con conferma: niente si cancella prima che il server l'abbia.
 - Pulsante: pressione breve = foto, lunga = muto/riattiva. Quando arriva la foto il telefono vibra (app aperta)
   o mostra "📷 Photo taken" (app in background).
@@ -28,7 +30,7 @@
 
 ## Ricordare
 
-- Trascrizione (ElevenLabs Scribe; anche Deepgram, Gladia o OpenAI), divisione in conversazioni, titolo, riassunto ed emoji per ognuna. Le
+- Trascrizione (Deepgram Nova-3 dal 05/12; anche ElevenLabs Scribe, Gladia o OpenAI), divisione in conversazioni, titolo, riassunto ed emoji per ognuna. Le
   registrazioni senza parlato (rumore, TV) non vengono mandate alla trascrizione: Silero VAD sul server.
 - Dalle conversazioni: persone, promesse fatte da te (con la frase d'origine), eventi, idee, note.
 - Date e orari relativi risolti ("giovedì alle 3" → la data giusta).
@@ -172,7 +174,7 @@
   lingua, voce, abbinamento.
 - Una chiave per telefono, revocabile (Account → Devices); password Argon2, tentativi limitati.
 - Condividere una conversazione (testo o Markdown); export di tutti i tuoi dati in JSON (Account → Privacy).
-- Audio cancellato dopo l'elaborazione (24 h; 7 giorni se incompleto).
+- Audio cancellato dopo l'elaborazione (24 h; 7 giorni se incompleto). Su questo server, finché siamo in prova, un anno.
 - Tema chiaro, scuro o di sistema.
 
 ## Fuori da Echo

@@ -1,5 +1,10 @@
 # ElevenLabs Scribe for transcription
 
+**Update 05/12:** production is back on Deepgram Nova-3 (`STT_PROVIDER=deepgram`). The account was on
+ElevenLabs' free plan: its 10,000 credits ran out on 04/12, every request came back 401
+`quota_exceeded`, and 309 segments failed until they were retried on Deepgram. Scribe stays the
+choice on quality; going back needs a paid plan, then the one `.env` line.
+
 Echo transcribed with Deepgram Nova-3 since October: fast, with word times and speakers, and
 known names as keyterms. On 28/11 its multilingual mode wrote Italian as Croatian and Persian,
 and the providers had never been compared on Italian.

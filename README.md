@@ -11,7 +11,7 @@ each person has their own memory; the Android app builds from the same code but 
 ## What Echo does
 
 - **Remembers.** The wearable records speech (voice activity detection, no wake word), the phone relays
-  it over BLE, the backend transcribes it ([ElevenLabs Scribe](docs/adr/0012-elevenlabs-scribe-transcription.md); silence is
+  it over BLE, the backend transcribes it (Deepgram Nova-3 since 05/12; [ElevenLabs Scribe](docs/adr/0012-elevenlabs-scribe-transcription.md) when paid for; silence is
   dropped first by Silero VAD), groups it into conversations, extracts people, your
   promises, ideas, events and notes, and writes a daily digest. Other to-dos are the ones you ask
   Echo for ("Ehi Echo, segnami di comprare il latte"): they go to Echo's list, or to the app you name.
@@ -490,7 +490,10 @@ All `/api` endpoints require the `X-API-Key` header, except signing in and creat
   check `/api/actions/voice-updates`, which also returns new `routine_runs`, and notify), `person_brief` (`person_id`, `title`, `body`: a known voice started talking, shown at
   once, valid 2 minutes) and `phone_action` (Reminders or Calendar, run by the app,
   which answers with `POST /api/device/commands/{id}/result`). `PUT /api/device/phone-apps`
-  (`{reminders, calendar}`) — which of them the app has turned on.
+  (`{reminders, calendar}`) — which of them the app has turned on. `PUT /api/device/buffer`
+  (`{memory_kb, dropped, card?: {total_mb, free_mb, pending_kb}}`) — the wearable's buffers at their
+  fullest since the last report (the app sends it at most every 15 minutes); each day keeps the
+  peaks in `device_buffer_days`, to learn whether the microSD is ever needed.
 - `PUT /api/photos/{id}/image` — the JPEG (multipart `image`, header `X-Captured-At`); idempotent.
 - `POST /api/photos/{id}/failure` (`{"reason": "muted|not_connected|no_camera|capture_failed|busy"}`).
 - `GET /api/photos/{id}` (status, answer), `GET /api/photos/{id}/image` (the JPEG).
@@ -505,7 +508,8 @@ All `/api` endpoints require the `X-API-Key` header, except signing in and creat
 ### Operations
 - `GET /api/admin/dead-letter`, `POST /api/admin/dead-letter/retry` — STT, analysis and reanalysis
   failures of every user: the operator's only, with `X-Admin-Token` (`ADMIN_TOKEN`; without it set,
-  404).
+  404). The retry sets failed STT segments back to pending first, or the worker would skip them.
+  A provider out of credit shows first as a growing `dead_letter` in `/health`.
 - `GET /health` (no auth), `GET /api/stats` (the caller's counts),
   `GET /metrics` (Prometheus; `Authorization: Bearer $METRICS_TOKEN` or an API key).
 
@@ -518,8 +522,8 @@ All `/api` endpoints require the `X-API-Key` header, except signing in and creat
 | `OPENAI_API_KEY` | — | OpenAI API key (required) |
 | `COMPOSIO_API_KEY` | — | Composio API key; enables actions on connected apps |
 | `AUDIO_STORAGE_PATH` | `/data/audio` | Audio file storage |
-| `COMPLETED_AUDIO_RETENTION_HOURS` | `24` | Hours to keep audio after transcription completes |
-| `INCOMPLETE_AUDIO_RETENTION_DAYS` | `7` | Days to keep pending, processing, failed, or unknown-status audio (deferred speech, past the plan's budget, is kept until transcribed) |
+| `COMPLETED_AUDIO_RETENTION_HOURS` | `24` | Hours to keep audio after transcription completes (this server, while testing: `8760`, a year) |
+| `INCOMPLETE_AUDIO_RETENTION_DAYS` | `7` | Days to keep pending, processing, failed, or unknown-status audio (deferred speech, past the plan's budget, is kept until transcribed; this server, while testing: `365`) |
 | `STT_PROVIDER` / `STT_MODEL` | `openai` / `gpt-4o-transcribe` | STT provider (`openai`, `deepgram`, `elevenlabs` or `gladia`) and OpenAI's model |
 | `STT_LANGUAGE` | `it` | Primary language for STT |
 | `WHATSAPP_BRIDGE_URL` / `WHATSAPP_BRIDGE_TOKEN` | `http://whatsapp:3100` / a default token (compose) | The WhatsApp bridge (`whatsapp/`) and the token shared with it; set your own token, or an empty URL to turn WhatsApp off |

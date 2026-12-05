@@ -6,7 +6,7 @@ changing a model in `.env`: they call the real APIs (a few cents per run).
 ```bash
 make eval-llm MODEL=gpt-6-luna EFFORT=low SUITE=all              # every suite, chat completions
 make eval-llm MODEL=gpt-6-luna EFFORT=low API=responses SUITE=tools
-make eval-stt-collect                                          # save recent clips (audio lives COMPLETED_AUDIO_RETENTION_HOURS)
+make eval-stt-collect                                          # save recent clips (audio lives COMPLETED_AUDIO_RETENTION_HOURS: a year while testing)
 make eval-stt-collect CORRECTED=1                              # only the lines corrected in the app, however old
 make eval-stt PROVIDERS=elevenlabs:scribe_v2,deepgram:nova-3,gladia:solaria-1
 # a public set instead of your clips (wav + .ref.txt + .json per clip), without your names as hints:
@@ -28,7 +28,8 @@ docker compose run --rm -v /path/to/clips:/clips:ro dev python -m evals.stt run 
 - **stt**: word error rate of each service on clips saved from your own use, against
   references you correct by hand in `backend/evals/data/stt/*.ref.txt` (git-ignored). A
   correction made in the app becomes a verified reference; `CORRECTED=1` collects only those. Completed audio is deleted after
-  `COMPLETED_AUDIO_RETENTION_HOURS` (24): collect within a day of recording. Every run keeps what each
+  `COMPLETED_AUDIO_RETENTION_HOURS`: a year on this server while testing (it applies from 05/12;
+  before, docker-compose.yml forced 24 h, so there is no pendant audio from before 04/12). Every run keeps what each
   service heard, clip by clip, in `backend/evals/data/stt-runs/<time>.jsonl`: wrong references show up
   there (every service far off) without paying for the run again.
 
@@ -37,7 +38,7 @@ docker compose run --rm -v /path/to/clips:/clips:ro dev python -m evals.stt run 
 | Model | Used for | Shut down | Replacement |
 |---|---|---|---|
 | `gpt-4o`, `gpt-4o-mini` | every LLM call | 2027-01-14 | `gpt-6-luna` |
-| `gpt-4o-transcribe` | STT when `STT_PROVIDER=openai` (this server uses ElevenLabs) | 2027-02-26 | `gpt-transcribe` |
+| `gpt-4o-transcribe` | STT when `STT_PROVIDER=openai` (this server uses Deepgram) | 2027-02-26 | `gpt-transcribe` |
 
 ## Results, 2026-10-14
 
@@ -108,6 +109,10 @@ Decision (2026-11-30): **ElevenLabs Scribe v2** transcribes (`STT_PROVIDER=eleve
 the fewest errors on the two sets with references said word for word, is the fastest and the
 cheapest. Not yet measured on the pendant's audio: the comparison on corrected pendant lines decides
 whether it stays.
+
+Since 2026-12-05 the server is back on **Deepgram Nova-3**: ElevenLabs' free credits ran out
+([ADR 0012](adr/0012-elevenlabs-scribe-transcription.md)). The pendant's audio is now kept a year, so
+the comparison on corrected pendant lines can run on Scribe, Deepgram and Gladia alike.
 
 Findings:
 - **Gladia translates.** Asked for Italian, it wrote English speech as Italian sentences; Scribe

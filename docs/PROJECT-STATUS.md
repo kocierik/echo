@@ -1,6 +1,24 @@
-# Echo — Stato del progetto (30/11/2026)
+# Echo — Stato del progetto (05/12/2026)
 
 Analisi della codebase: cosa c'è, cosa funziona, cosa è rotto e cosa manca.
+
+**Aggiornamento 05/12:**
+- **Trascrizione di nuovo con Deepgram Nova-3** (`STT_PROVIDER=deepgram`, 05/12). ElevenLabs era sul piano
+  gratuito: i 10.000 crediti sono finiti il 04/12, ogni richiesta tornava 401 `quota_exceeded` e 309 segmenti
+  del 03–04/12 sono falliti. Ritrascritti tutti con Deepgram, in italiano. Per tornare a Scribe serve un piano a
+  pagamento ([ADR 0012](adr/0012-elevenlabs-scribe-transcription.md)).
+- **Il retry dell'admin funziona** (`POST /api/admin/dead-letter/retry`): prima rimetteva in coda i segmenti
+  falliti ancora segnati `failed`, e il worker li saltava tutti. Ora tornano `pending` prima.
+- **Audio tenuto un anno, davvero:** `docker-compose.yml` imponeva 24 h e 7 giorni sopra il `.env`, quindi
+  l'anno deciso il 30/11 non valeva: dell'audio trascritto prima del 04/12 non resta niente. Ora valgono i
+  valori del `.env` (8760 h per il trascritto, 365 giorni per il resto).
+- **Quanto si riempiono memoria e microSD** (migrazione 054): l'app manda ogni 15 minuti al massimo i picchi del
+  buffer del ciondolo a `PUT /api/device/buffer`, e il server ne tiene uno per giorno (`device_buffer_days`).
+  Fra qualche settimana dice se la scheda serve: in memoria stanno ~27 minuti di parlato, e l'audio lascia
+  il ciondolo solo quando il server l'ha (`UPLOAD_OK`). Parte con la prossima build dell'app.
+- **Uso:** 62 conversazioni in tutto, ~17 ore negli ultimi 30 giorni, un solo account attivo nelle ultime due
+  settimane, 4 conversazioni nella settimana del 30/11; 2 fatti su persone, troppo pochi per il consolidamento
+  notturno.
 
 **Aggiornamento 30/11** (lavoro del 28–30/11, tutto su `main`):
 - **Trascrizione con ElevenLabs Scribe v2** (`STT_PROVIDER=elevenlabs`, 30/11) al posto di Deepgram Nova-3: su
@@ -440,7 +458,7 @@ Aperti dal lavoro del 17–23/11:
 - **Ricerca web sulle foto:** conosce solo il fuso orario, non la posizione; ogni foto storta costa una seconda
   chiamata al modello.
 
-- **Trascrizione:** dal 30/11 questo server usa ElevenLabs Scribe v2 (`STT_PROVIDER=elevenlabs`): sull'italiano
+- **Trascrizione:** dal 05/12 questo server usa Deepgram Nova-3, finiti i crediti gratuiti di ElevenLabs. Dal 30/11 al 04/12 ha usato ElevenLabs Scribe v2 (`STT_PROVIDER=elevenlabs`): sull'italiano
   sbaglia meno di Deepgram Nova-3 (11,0% contro 17,5% su YODAS, 9,6% contro 11,5% su podcast, 22,3% contro 23,7%
   su VoxPopuli) e costa meno (0,20 contro 0,26 $/ora). Gladia Solaria-1 traduce l'inglese; OpenAI non dà
   l'orario delle parole. Mai provato sull'audio del ciondolo: da riguardare i primi giorni. Non toccato dalle deprecazioni OpenAI. Solo con `STT_PROVIDER=openai` conta lo spegnimento di `gpt-4o-transcribe` (26/2/2027,
@@ -539,6 +557,16 @@ Aperti dal lavoro del 17–23/11:
 ---
 
 ## 6. Prossimi passi consigliati
+
+**Per te** (al 05/12):
+
+1. **`make deploy`** per `PUT /api/device/buffer` (la migrazione 054 è già sul database), poi **una build
+   iOS**: senza il deploy, l'app nuova riceve 404 a ogni invio.
+2. **Deepgram o ElevenLabs a pagamento:** Deepgram costa ~$0,26 l'ora a consumo; Scribe sbaglia meno
+   sull'italiano ma serve un piano. La chiave Deepgram non legge il credito rimasto: controllarlo dalla console.
+3. **Fra 2–3 settimane, `device_buffer_days`:** se la scheda non si riempie mai, toglierla (torna il LED).
+4. **Correggere 20–30 righe nell'app:** ora l'audio resta un anno e il confronto STT sull'audio del ciondolo si
+   può fare.
 
 **Per te** (al 30/11):
 
