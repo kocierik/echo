@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/device_status.dart';
 import '../api/api_service.dart';
 import 'app_controller.dart';
+import '../device/buffer_report.dart';
 import '../device/ble_service.dart';
 import '../device/device_controller.dart';
 import '../device/device_identity_store.dart';
@@ -62,12 +63,14 @@ final class AppLifecycleCoordinator {
     required ApiService credentialApiService,
     required AppLifecycleBinding binding,
     required StreamSubscription<DeviceStatus> firmwareSubscription,
+    required BufferReport bufferReport,
   })  : _credentialApiService = credentialApiService,
         _speakerSubscription = speakerSubscription,
         _onDictation = onDictation,
         _commandLoop = commandLoop,
         _binding = binding,
-        _firmwareSubscription = firmwareSubscription;
+        _firmwareSubscription = firmwareSubscription,
+        _bufferReport = bufferReport;
 
   final BleService bleService;
   final DeviceController deviceController;
@@ -107,6 +110,7 @@ final class AppLifecycleCoordinator {
   /// New wearable firmware from the server, installed over Bluetooth when the user asks.
   final FirmwareUpdateController firmwareUpdate;
   final StreamSubscription<DeviceStatus> _firmwareSubscription;
+  final BufferReport _bufferReport;
   final ApiService _credentialApiService;
   final AppLifecycleBinding _binding;
   bool _disposed = false;
@@ -272,6 +276,11 @@ final class AppLifecycleCoordinator {
     final firmwareSubscription = deviceController.stateStream
         .listen((_) => firmwareUpdate.deviceChanged());
     if (!kIsWeb) unawaited(firmwareUpdate.check());
+    // Whether the wearable's microSD is ever needed: its fullest, every 15 minutes
+    final bufferReport = BufferReport(
+      api: credentialApiService,
+      statuses: deviceController.stateStream,
+    );
     final spokenAnswers = SpokenAnswersStore(preferences);
     // The account's language on this phone at once: answers are read and dictation heard
     // in it, also before the user first dictates or opens Language
@@ -363,6 +372,7 @@ final class AppLifecycleCoordinator {
       credentialApiService: credentialApiService,
       binding: binding,
       firmwareSubscription: firmwareSubscription,
+      bufferReport: bufferReport,
     );
   }
 
@@ -410,6 +420,7 @@ final class AppLifecycleCoordinator {
     placesVisited.dispose();
     await liveActivity.dispose();
     await _firmwareSubscription.cancel();
+    await _bufferReport.dispose();
     firmwareUpdate.dispose();
     appController.dispose();
     await _binding.dispose();

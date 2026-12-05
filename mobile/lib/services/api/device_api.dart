@@ -1,4 +1,5 @@
 import '../../models/device_command.dart';
+import '../../models/device_status.dart';
 import 'api_client.dart';
 
 /// What the server asks of this phone and its wearable, and the answers.
@@ -16,7 +17,13 @@ abstract interface class PhoneAppsApi {
   Future<void> reportPhoneApps({required bool reminders, required bool calendar});
 }
 
-mixin DeviceEndpoints on ApiClient implements DeviceCommandsApi, PhoneAppsApi {
+/// How full the wearable's buffers got, so the server learns whether its microSD is needed.
+abstract interface class BufferReportApi {
+  Future<void> reportBuffer({required int memoryKb, required int dropped, MicroSd? card});
+}
+
+mixin DeviceEndpoints on ApiClient
+    implements DeviceCommandsApi, PhoneAppsApi, BufferReportApi {
   @override
   Future<List<DeviceCommand>> getDeviceCommands({
     Duration wait = const Duration(seconds: 20),
@@ -62,6 +69,29 @@ mixin DeviceEndpoints on ApiClient implements DeviceCommandsApi, PhoneAppsApi {
     await put(
       '/api/device/phone-apps',
       body: {'reminders': reminders, 'calendar': calendar},
+      decode: false,
+    );
+  }
+
+  @override
+  Future<void> reportBuffer({
+    required int memoryKb,
+    required int dropped,
+    MicroSd? card,
+  }) async {
+    await put(
+      '/api/device/buffer',
+      body: {
+        'memory_kb': memoryKb,
+        'dropped': dropped,
+        if (card != null)
+          'card': {
+            'total_mb': card.totalMb,
+            'free_mb': card.freeMb,
+            'pending_kb': card.pendingKb,
+          },
+      },
+      expect: const {204},
       decode: false,
     );
   }
