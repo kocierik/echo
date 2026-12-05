@@ -394,6 +394,7 @@ CREATE TABLE routines (
     id UUID PRIMARY KEY,
     user_id UUID NOT NULL,
     instruction TEXT NOT NULL,         -- the request in the user's words
+    title VARCHAR(60),                 -- its short name, "Meteo Milano" (Migration 053)
     schedule JSONB NOT NULL,           -- {kind, time, days?, day_of_month?}
     timezone VARCHAR(64) NOT NULL,     -- the schedule's wall times are read here
     active BOOLEAN NOT NULL,
@@ -403,7 +404,7 @@ CREATE TABLE routines (
     last_status VARCHAR(10),           -- reported | nothing | failed | skipped
     last_answer TEXT,
     source VARCHAR(10) NOT NULL,       -- chat | voice | catalog
-    catalog_key VARCHAR(40),           -- the catalog entry it was added from (Migration 045)
+    catalog_key VARCHAR(40),           -- the old routine catalog's entry it was added from (Migration 045)
     last_conversation_at TIMESTAMPTZ,  -- after_conversation: the last conversation run on (046)
     created_at TIMESTAMPTZ NOT NULL
 );

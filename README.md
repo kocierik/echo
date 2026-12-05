@@ -21,10 +21,10 @@ each person has their own memory; the Android app builds from the same code but 
   today's prices) is looked up on the web, with the sites named; up to 30 searches a day per user.
   Each day and each week get a summary on Today.
 - **Three tabs.** Today (your day), Ask (the chat with Echo) and Library (everything Echo keeps:
-  days, conversations, people, to-dos, Saved, places). The settings and the pendant are behind
+  days, conversations, people, folders, places, and your apps). The settings and the pendant are behind
   the person icon at the top, called Account below.
-- **Today, your way.** What needs you on top, then your sections in your order: what routines
-  found, to do today, the appointments still to come, your day's conversations, people, Saved,
+- **Today, your way.** What needs you on top, then your sections in your order: what your apps
+  found, to do today, the appointments still to come, your day's conversations, people,
   where you've been (with Places visited on) and earlier days. Edit Today hides and moves them;
   search is the icon on top.
 - **Answers out loud.** With Spoken answers on (Account), the phone reads the answer to an
@@ -35,15 +35,19 @@ each person has their own memory; the Android app builds from the same code but 
   then picks among yours only, segment by segment).
   Echo recognises which one each segment is in, and a conversation's lines in another language
   are tagged and can be translated into yours, under the originals.
-- **Knows you, and your documents.** Account → Memory: About you holds short facts about you, used
+- **Knows you, and your documents.** Account → About you: short facts about you, used
   in every answer; Echo suggests new ones from what you say (used only once you keep them) and
   remembers or forgets one when you ask ("Echo, ricordati che sono vegetariano"). Documents (PDF,
-  Word, text, Markdown) are searched when Echo answers, naming the document; only their text is
-  kept, never the file.
-- **Assistants.** Account → Assistants: Echo focused on one part of your life, started from work,
-  diet or sleep or from scratch, with its own instructions, notes it keeps itself ("a colazione
-  yogurt e frutta") and, if you choose, only some of your documents. Start a chat with one in Ask;
-  routines made in its chat run as it. Diet and sleep are coaches, never medical advice.
+  Word, text, Markdown), filed in a folder, are searched when Echo answers, naming the document;
+  only their text is kept, never the file.
+- **Folders.** Library → Folders: notes or checklists ("Spesa", "Da leggere"), each with a colour
+  and its documents. Echo fills them when you ask ("salvami questo vino", "aggiungi il latte alla
+  spesa") and, if a folder says so, with what you mention in a conversation; a checklist's things
+  are ticked off.
+- **Apps.** An app is a chat with its own instructions, notes it keeps itself ("a colazione yogurt
+  e frutta") and documents, plus the routines that run as it. Get one from the store (Meeting
+  notes, Promises, a coach…: Library → Apps, or Apps for you on Today) or make your own from one
+  sentence; pick who answers in Ask with the button at the top. Coaches never give medical advice.
 - **Reads WhatsApp (optional, unofficial).** Link your number in Account → WhatsApp and ask "cosa mi
   ha scritto Marco?", or make a routine of it. Private chats only, read-only, held in the bridge's
   memory for 7 days and never written to disk; the connection is not official and WhatsApp may
@@ -61,13 +65,12 @@ Reminders and Calendar through the app ([ADR 0010](docs/adr/0010-iphone-reminder
 - **Does things on its own.** "Ehi Echo, ogni mattina alle 7 dimmi che tempo fa a Milano": a
   routine, run by the server at its time (daily, weekdays, weekly or monthly, at most 10). It
   always reports, only when its condition holds ("dimmi se piove"), or only what is new ("nuove
-  posizioni di lavoro"), and stays quiet otherwise. What it found shows on Today ("From your
-  routines"), in Ask → Routines by day, in full with its sources, and as a notification; "Ask about
-  this" brings a result into the chat. A routine can also run after each conversation, on what
+  posizioni di lavoro"), and stays quiet otherwise. What it found, in a sentence and at most five
+  points, shows on Today and in Ask → From your apps, opens in full with its sources, and comes as a
+  notification; "Ask about this" brings a result into the chat. A routine can also run after each conversation, on what
   was just said ("dopo ogni riunione scrivimi chi fa cosa"), with no code: the instruction is the
-  whole routine. A catalog of ready-made routines and assistants adds one with a tap (Ask →
-  Routines → Add, the "More" of Ask's assistant switcher, or Account → Routines). Paused and
-  deleted in Account → Routines.
+  whole routine. Each gets a short name ("Meteo Milano"); the ones made by voice are in Library →
+  Apps → Made by voice, switched off or deleted there.
 - **Comes to you, rarely.** Promises you make ("ti mando il preventivo") are tracked and reminded on
   their day; 10 minutes before a meeting, a briefing on the person if there is something to know.
   When someone whose voice you named starts talking, the phone says at once what you promised
@@ -230,11 +233,11 @@ curl -X POST http://localhost:8000/api/segments \
 
 ### 6. Connect your apps (optional)
 
-With `COMPOSIO_API_KEY` set, open **Account → Apps** in the app and tap
+With `COMPOSIO_API_KEY` set, open **Account → Connections** in the app and tap
 **Connect** next to Gmail, Google Calendar, Slack, Telegram, Todoist or Notion (or search for other
 apps). You log in with the provider in the browser; Composio keeps the account tokens. See
 [Actions](#actions-composio). The iPhone's Reminders and Calendar need no Composio: turn them on in
-**Account → Apps → On this iPhone**.
+**Account → Connections → On this iPhone**.
 
 ## Actions (Composio)
 
@@ -261,7 +264,7 @@ check the app before trying again.
 
 **Privacy and audit.** Composio receives only the tool arguments (never audio or full transcripts) and
 holds the account tokens; email or message contents that Echo reads are sent to OpenAI to write the
-answer and are not stored in Echo's memory. Every executed call is recorded in **Account → Activity**
+answer and are not stored in Echo's memory. Every executed call is recorded in **Account → Connections → Activity**
 with a short, redacted argument summary.
 
 **Endpoints** (all under `/api/actions`, `X-API-Key` required):
@@ -322,7 +325,7 @@ echo/
 │   │   ├── services/     # by area:
 │   │   │   ├── transcription/  # audio to text: speech check, STT services, re-reading, diarization
 │   │   │   ├── voices/         # who is speaking: fingerprints, known voices
-│   │   │   ├── memory/         # analysis, conversations, people, facts, documents, Saved, retrieval
+│   │   │   ├── memory/         # analysis, conversations, people, facts, documents, folders, retrieval
 │   │   │   ├── ai/             # LLM, embeddings, spoken voices, web search, usage and cost
 │   │   │   ├── agents/         # assistants and routines
 │   │   │   ├── device/         # the wearable: commands, firmware, photos
@@ -406,10 +409,10 @@ All `/api` endpoints require the `X-API-Key` header, except signing in and creat
 - `POST /api/query/feedback` — rate an answer (re-ranks future sources).
 
 ### Assistants
-- `GET /api/assistants/templates` — work, diet and sleep, in the account's language.
-- `GET/POST /api/assistants`, `PATCH/DELETE /api/assistants/{id}` — name (40), emoji,
-  instructions (2,000), notes (3,000), `document_ids` (none: all documents); 10 at most. POST
-  takes `{"template": "diet"}` or the fields. A question with `assistant_id` (and every later one
+- Each app's chat (see Apps). `GET/POST /api/assistants`, `PATCH/DELETE /api/assistants/{id}` —
+  name (40), emoji, instructions (2,000), notes (3,000), `document_ids` (none: all documents); 10
+  at most. `POST /api/assistants/improve` (`{name?, instructions}`) turns a few words of
+  instructions into full ones. A question with `assistant_id` (and every later one
   in its chat) goes to the agent with the assistant's instructions and notes, a tool to update
   the notes, memory search limited to its documents; routines made there run with it. Deleting
   one leaves its chats and routines with plain Echo.
@@ -445,14 +448,32 @@ All `/api` endpoints require the `X-API-Key` header, except signing in and creat
 ### Actions
 - See [Actions (Composio)](#actions-composio) for the `/api/actions` endpoints.
 
+### Apps
+- `GET /api/apps/catalog` — the store: `categories` and `apps` (name, emoji, summary, what each
+  part does and when, `needs`, an example result), with `app_id` once installed.
+  `POST /api/apps/catalog/{key}` installs one (its assistant and routines; again, the same app).
+- `GET /api/apps` — the user's apps, each with its routines. `POST /api/apps/draft`
+  (`{description}`) writes an app from one sentence for the user to check; `POST /api/apps` saves
+  it; `PATCH/DELETE /api/apps/{id}` (deleting removes its routines).
+
+### Folders
+- `GET /api/saved/folders` — the folders (notes or checklist, colour, `auto_add`) with a summary;
+  `POST`, `PATCH`, `DELETE /api/saved/folders/{id}` (its things go, its documents stay unfiled).
+  `POST /api/saved/folders/{id}/items` adds a thing, `POST /api/saved/folders/{id}/clear-done`
+  removes the ticked ones. `GET /api/saved/lists/{id}` has its things and documents;
+  `PATCH /api/saved/items/{id}` moves, renames or ticks one (`{list, title, done}`).
+  `POST /api/documents?list_id=` files an upload, `PATCH /api/documents/{id}` (`{list_id}`) moves it.
+
 ### Routines
-- Created by asking Echo (chat or voice), never by REST. `GET /api/routines` — newest first, with
-  `instruction`, `schedule` and `schedule_text` ("Every day at 07:00"), `mode` (`always`,
+- Created by asking Echo (chat or voice), in the app (`POST /api/routines`: `{instruction,
+  schedule, mode}`) or with an app. `GET /api/routines` — newest first, with `title` (a short
+  name; none for routines made before 053), `instruction`, `schedule` and `schedule_text` ("Every day at 07:00"), `mode` (`always`,
   `only_if`, `only_new`), `next_run_at`, `last_status` (`reported`, `nothing`, `failed`,
-  `skipped`) and `last_answer`. `PATCH /api/routines/{id}` (`{active}`; resuming counts from
-  now), `DELETE /api/routines/{id}`.
+  `skipped`) and `last_answer`. `PATCH /api/routines/{id}` (`{active, schedule, mode}`;
+  resuming counts from now), `DELETE /api/routines/{id}`.
 - `GET /api/routine-runs?routine_id=&since=&before=&limit=` — the runs, newest first (30 by
-  default, at most 100), each with its routine's `instruction`, `mode` and `schedule_text`, its
+  default, at most 100), each with its routine's `instruction`, `mode` and `schedule_text`, the
+  app it ran as (`app_name`, `app_emoji`), its
   `status`, full `text` and `sources`; `next_before` asks for the next page. Kept 90 days.
 - `POST /api/routine-runs/{id}/ask` — "Ask about this": adds the run to the thread with Echo
   once, so the next question has it; returns the thread's `session_id` (409 for a run with

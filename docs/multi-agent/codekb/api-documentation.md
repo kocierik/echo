@@ -21,13 +21,14 @@
 | feedback (`routers/feedback.py`) | `POST /query/feedback` |
 | chat_sessions | `GET /chat-sessions`, `GET /chat-sessions/thread`, `GET/DELETE /chat-sessions/{id}` |
 | actions (`routers/actions.py`) | `GET /actions/toolkits?query=`, `POST /actions/toolkits/{slug}/connect`, `DELETE /actions/toolkits/{slug}`, `GET /actions/pending`, `POST /actions/pending/{id}/confirm` (404/409/410; `status`: `executed`\|`failed`\|`unknown`), `POST /actions/pending/{id}/cancel`, `GET /actions/log`, `GET /actions/voice-updates?since=`, `GET /actions/voice-working`. Senza `COMPOSIO_API_KEY` → 503 |
+| apps | `GET /apps/catalog`, `POST /apps/catalog/{key}` (installa), `GET/POST /apps`, `POST /apps/draft` (da una frase), `PATCH/DELETE /apps/{id}` |
 | assistants | `GET/POST /assistants`, `POST /assistants/improve`, `PATCH/DELETE /assistants/{id}` (max 10; nome 40, istruzioni 2.000, note 3.000, `document_ids`) |
-| routines, routine_runs | `GET /routines`, `PATCH/DELETE /routines/{id}`; `GET /routine-runs`, `POST /routine-runs/{id}/ask` (creazione solo via agente) |
+| routines, routine_runs | `GET /routines`, `POST /routines`, `PATCH/DELETE /routines/{id}`; `GET /routine-runs`, `POST /routine-runs/{id}/ask` (anche via agente o con un'app) |
 | conversations | `GET /conversations`, `GET /conversations/{id}`, `POST /conversations/{id}/translate`, `DELETE /conversations/{id}` |
 | entities, people, search | `GET /entities`, `/entities/stats`, `/entities/people`, `/entities/tasks`, `PATCH/DELETE /entities/{id}`, `POST /entities/{id}/merge`, `POST /entities/deduplicate`; `GET /people`, `GET /people/{id}`; `GET /search?q=` |
 | digest | `GET /digest`, `GET/POST /digest/{date}`, `GET /digest/weekly`, `POST /digest/weekly/{monday}` |
 | facts, documents | `GET/POST /facts`, `PATCH/DELETE /facts/{id}`, `POST /facts/{id}/keep`; `GET/POST /documents`, `GET/DELETE /documents/{id}` |
-| saved, places | `GET /saved`, `/saved/lists`, `/saved/lists/{id}`, `/saved/items/{id}` (+ PATCH, PUT place, DELETE); `POST/GET/DELETE /places/visits`, `DELETE /places/days/{day}` |
+| saved (cartelle), places | `GET /saved`, `/saved/lists`, `/saved/lists/{id}`, `/saved/items/{id}` (+ PATCH, PUT place, DELETE); `GET/POST /saved/folders`, `PATCH/DELETE /saved/folders/{id}`, `POST /saved/folders/{id}/items`, `POST /saved/folders/{id}/clear-done`; `POST/GET/DELETE /places/visits`, `DELETE /places/days/{day}` |
 | photos | `POST /photos`, `GET /photos/{id}`, `PUT /photos/{id}/image`, `POST /photos/{id}/failure`, `POST /photos/{id}/ask`, `GET /photos/{id}/image` |
 | device | `GET /device/commands?wait=0..25` (long poll), `POST /device/commands/{id}/result`, `PUT /device/phone-apps` |
 | voices | `GET /voice-profiles`, `POST /voice-profiles/self/enroll`, `DELETE /voice-profiles/{id}`, `POST /segments/{id}/voice`, `POST /segments/{id}/voice/reject` |

@@ -1,10 +1,10 @@
 # Echo — Cosa fa oggi
 
-> Resoconto al 30/11/2026 di tutto ciò che è implementato e su `main`. Quello che manca è in
+> Resoconto al 05/12/2026 di tutto ciò che è implementato e su `main`. Quello che manca è in
 > [ROADMAP.md](ROADMAP.md); i dettagli tecnici e i problemi aperti in [PROJECT-STATUS.md](PROJECT-STATUS.md).
 >
 > L'app ha tre schede: **Today**, **Ask** e **Library** (tutto quello che Echo tiene: giorni, conversazioni,
-> persone, to-do, Saved, posti). Impostazioni e dispositivo stanno dietro l'icona della persona in alto,
+> persone, cartelle, posti e le tue app). Impostazioni e dispositivo stanno dietro l'icona della persona in alto,
 > qui chiamata **Account**.
 
 ## Il dispositivo
@@ -51,7 +51,7 @@
 - Ricerca web per ciò che è attuale (meteo, notizie, prezzi), con i siti citati; 30 ricerche al giorno.
 - Un unico thread con Echo (domande, richieste a voce, foto, risultati degli incarichi portati con "Ask
   about this"), più chat a parte con "New chat" e la cronologia.
-- Ask → Routines: i risultati degli incarichi per giorno e per incarico.
+- Ask → From your apps: i risultati delle app e degli incarichi per giorno, come card corte.
 - Il "+" a sinistra del campo: fotocamera e galleria del telefono, file, app collegate; a destra il
   microfono per dettare.
 - Ritentare non esegue due volte: la risposta già pronta torna indietro.
@@ -61,9 +61,10 @@
 - In cima solo le azioni da confermare; poi la giornata su **una linea del tempo** (29/11): conversazioni e foto
   (quella in corso dal vivo) e i prossimi impegni del calendario con "Last time: …", in uno spazio fisso che
   scorre da sé senza spingere giù il resto.
-- Sotto, due riquadri nello stile di Library: **To do** ("2 due today") e **Routines** (apre l'ultimo risultato,
-  o il catalogo). "Edit Today" sposta e nasconde linea del tempo e riquadri; nascosta la linea del tempo, i
-  prossimi impegni tornano un pannello a sé. Saved, posti e giorni passati sono in Library.
+- Sotto, due riquadri nello stile di Library: **To do** ("2 due today") e **From your apps** ("2 new today",
+  apre i risultati). "Edit Today" sposta e nasconde linea del tempo e riquadri; nascosta la linea del tempo, i
+  prossimi impegni tornano un pannello a sé. Cartelle, posti e giorni passati sono in Library.
+- **Apps for you**: una fila che scorre, stile App Store, con le app che non hai ancora; Get le installa.
 - Il primo giorno, quando non c'è ancora niente: "Getting started" con la barra di avanzamento (registra la tua
   voce → collega Echo → prima conversazione), qualche routine da provare e un pannello per chiedere.
 - Funziona anche offline dalla copia sul telefono ("Offline · updated 14:32").
@@ -100,25 +101,28 @@
 - Descrizione nella memoria; foto agganciata alla conversazione in corso (lavagne, slide).
 - Task ed eventi dalle foto (una locandina → un evento); biglietto da visita → persona in People.
 
-## Saved e posti
+## Cartelle e posti
 
-- Saved: cose da ritrovare, non da fare. Esempi:
+- Cartelle (Library → Folders), solo tue: di note o checklist, ognuna con un colore e i suoi documenti.
+  Una checklist si spunta; "Clear done" toglie le cose fatte.
+- Una cartella può prendere da sola quello che nomini in una conversazione ("aggiungi il latte alla spesa").
+- Cose da ritrovare, non da fare. Esempi:
   - "ricordati dove ho parcheggiato" (con la foto del posto e la posizione del telefono; un nuovo
     parcheggio sostituisce il vecchio); "salva questo posto" salva solo la posizione, senza foto;
   - "il passaporto è qui" (con la foto e il posto);
   - "salvami questo vino";
   - gli scontrini, e "quanto ho speso questa settimana?" fa la somma.
-- Liste create da Echo da quello che dici; in Today → Saved e nei chip delle risposte.
+- Cartelle create da Echo da quello che dici, o da te con il +; nei chip delle risposte.
 - La posizione del telefono si legge solo quando chiedi di salvare qualcosa; indirizzo e link alla mappa.
 - Places visited (Account, spento di default, 90 giorni): i posti di oggi in Today e il posto di una
   conversazione.
 
 ## Agire sulle app
 
-- Gmail, Google Calendar, Slack, Telegram, Todoist, Notion e altre app cercabili, via Composio (Account → Apps).
+- Gmail, Google Calendar, Slack, Telegram, Todoist, Notion e altre app cercabili, via Composio (Account → Connections; le già collegate in cima).
 - Promemoria e Calendario dell'iPhone senza Composio.
 - Leggere e creare subito; mandare ad altri, modificare e cancellare aspettano il tuo **Confirm**.
-- Registro di ogni azione (Account → Activity).
+- Registro di ogni azione (Account → Connections → Activity).
 - To-do: dalle conversazioni nascono solo le tue promesse esplicite; gli altri li chiedi tu ("segnami…").
 
 ## Richieste e risposte a voce
@@ -134,24 +138,29 @@
 - Tre modi: dice sempre, solo se vale la condizione ("dimmi se piove"), solo le novità.
 - Anche dopo ogni conversazione, sul testo appena detto ("dopo ogni riunione scrivimi chi fa cosa"): basta
   l'istruzione, senza codice.
-- Catalogo di incarichi e assistenti pronti, aggiunti con un tocco: Ask → Routines → Add, il "More" degli
-  assistenti in Ask, Account → Routines.
-- Risultati in Today, in Ask → Routines e come notifica; pausa e cancellazione in Account → Routines.
+- Ognuno ha un nome breve ("Meteo Milano"), scritto da Echo quando lo crea.
+- Quelli creati a voce sono in Library → Apps → Made by voice: si spengono o si cancellano lì.
+- Risultati brevi (una frase, al massimo 5 punti) in Today, in Ask → From your apps (card con l'app e la
+  prima riga; un tocco apre tutto) e come notifica.
+
+## App
+
+- Un'app è una chat con istruzioni, note che aggiorna da sola e documenti, più gli incarichi che girano come lei.
+- Lo store (Library → Apps → Get more apps, o Apps for you in Today): Meeting notes, Promises, coach e altre,
+  per categoria; o creane una tua da una frase (il +).
+- In Ask un solo pulsante in alto sceglie chi risponde: Echo o una delle tue app.
+- Your apps dice cosa fa ognuna: "On · new today", "On · next tomorrow 07:00", "Off", "Chat only".
+- Mai consigli medici.
 
 ## Echo per te
 
-- Istruzioni (Account → Instructions): come deve risponderti, in ogni risposta in chat e a voce.
-- About you (Account → Memory):
+- Istruzioni (Account → About you): come deve risponderti, in ogni risposta in chat e a voce.
+- About you (Account → About you):
   - frasi su di te usate in ogni risposta;
   - Echo ne propone dalle conversazioni e le usa solo se le tieni;
   - "ricordati che…" / "dimentica che…" le cambiano a voce.
-- Documenti (Account → Memory): PDF, Word, testo, Markdown cercati quando Echo risponde, nominando il
+- Documenti (in una cartella): PDF, Word, testo, Markdown cercati quando Echo risponde, nominando il
   documento; si tiene solo il testo.
-- Assistenti (Account → Assistants):
-  - Lavoro, Dieta, Sonno o creati da zero;
-  - ognuno con istruzioni, note che aggiorna da solo e documenti scelti;
-  - una chat con loro in Ask, e gli incarichi creati nella loro chat girano come loro;
-  - mai consigli medici.
 
 ## WhatsApp (in lettura, non ufficiale)
 

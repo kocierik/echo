@@ -16,6 +16,16 @@ Analisi della codebase: cosa c'è, cosa funziona, cosa è rotto e cosa manca.
   buffer del ciondolo a `PUT /api/device/buffer`, e il server ne tiene uno per giorno (`device_buffer_days`).
   Fra qualche settimana dice se la scheda serve: in memoria stanno ~27 minuti di parlato, e l'audio lascia
   il ciondolo solo quando il server l'ha (`UPLOAD_OK`). Parte con la prossima build dell'app.
+- **App e cartelle (04–05/12, migrazioni 051–053):**
+  - Le **Apps** sostituiscono assistenti e catalogo di routine: un'app è una chat (l'assistente) più le sue
+    routine. Store in Library → Apps e "Apps for you" su Today; "Make an app" da una frase.
+  - Le **cartelle** sostituiscono Saved e Documenti in Library: di note o checklist, con colore, documenti e
+    aggiunta automatica di ciò che nomini.
+  - **Menu più corto:** Library ha People, Folders, Places e Apps; il Profilo è solo impostazioni, con
+    Connections per le app collegate e l'attività.
+  - **Risultati brevi** (una frase, al massimo 5 punti) con il nome dell'app; in Ask un solo pulsante sceglie
+    chi risponde. Ogni routine ha un nome breve (`routines.title`, 053), scritto dal modello quando la crea.
+  - **Tolti dal server** il catalogo di routine (`/routines/catalog`), i template e il compose degli assistenti.
 - **Uso:** 62 conversazioni in tutto, ~17 ore negli ultimi 30 giorni, un solo account attivo nelle ultime due
   settimane, 4 conversazioni nella settimana del 30/11; 2 fatti su persone, troppo pochi per il consolidamento
   notturno.
