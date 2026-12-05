@@ -54,7 +54,7 @@ Il testo prodotto da persone è sempre dentro `{"quoted": …}`; gli errori sono
 
 ## Contratti interni (Python)
 
-### `LLMService` (`services/llm_base.py`)
+### `LLMService` (`services/ai/llm_base.py`)
 
 ```python
 class LLMService(ABC):

@@ -6,20 +6,20 @@
 
 Echo è composto da quattro parti eseguibili più l'infrastruttura:
 
-- **Wearable** (`firmware/`, ESP32-S3, Arduino + NimBLE): VAD, buffer PSRAM, codifica ADPCM, invio dei Segment al telefono via BLE con ACK; OTA firmata.
-- **App mobile** (`mobile/`, Flutter): relay BLE → HTTPS, UI, long poll dei comandi del server, esecuzione di `phone_action` (EventKit su iPhone).
+- **Wearable** (`firmware/`, ESP32-S3, Arduino + NimBLE): VAD, buffer PSRAM e microSD, codifica Opus (ADR 0011; prima ADPCM), invio dei Segment al telefono via BLE con ACK; OTA firmata.
+- **App mobile** (`mobile/`, Flutter): relay BLE → HTTPS, UI a tre schede (Today, Ask, Library), long poll dei comandi del server, esecuzione di `phone_action` (EventKit su iPhone).
 - **Backend** (`backend/`, Python 3.11): un'unica immagine Docker avviata in due processi:
   - **`api`** — FastAPI/uvicorn (`app.main:app`): REST sotto `/api`, SSE, server MCP su `/mcp`, `/health`, `/metrics`.
-  - **`worker`** — `python -m app.workers.main`: 13 loop asyncio nello stesso processo (STT, analisi, rianalisi, voce, foto, routine, riassunti, digest, documenti, retention, saved, places, deferred).
+  - **`worker`** — `python -m app.workers.main`: 17 task asyncio nello stesso processo (3 STT, recupero STT, analisi, rianalisi, voce, foto, routine, riassunti, digest, documenti, retention, cartelle, luoghi, differiti, run interrotti, preload Composio).
 - **Bridge WhatsApp** (`whatsapp/`, Node 22 + Baileys): servizio interno in sola lettura sulla rete compose.
-- **Infrastruttura**: PostgreSQL 16 + pgvector (dati e vettori), Redis 7 (code, idempotenza, cache, comandi dispositivo, contesto chat), Cloudflare Tunnel (esposizione), OpenAI/Deepgram/Composio (servizi esterni).
+- **Infrastruttura**: PostgreSQL 16 + pgvector (dati e vettori, con un servizio `backup`), Redis 7 (code, idempotenza, cache, comandi dispositivo, contesto chat, correlation ID), Cloudflare Tunnel (esposizione), OpenAI/Deepgram/pyannoteAI/Composio (servizi esterni; ElevenLabs e Gladia come STT alternativi).
 
 ### Architectural Style
 
 **Monolite modulare con worker asincrono** ("store-then-analyze", ADR 0003). Evidenze:
 - Un solo package Python `app` condiviso da `api` e `worker`; i moduli si importano direttamente (nessuna RPC interna).
-- Disaccoppiamento temporale tramite **liste Redis** usate come code FIFO (`lpush`/`brpop`), con dead letter queue (`queue:dead-letter`) e retry con backoff (`workers/retry.py`).
-- **Layer di astrazione dei provider** (ADR 0004): `LLMService`, `EmbeddingService`, `STTService`, `ActionProvider`, `WebSearchProvider` con implementazioni concrete (oggi solo OpenAI/Deepgram/Composio).
+- Disaccoppiamento temporale tramite **liste Redis** usate come code FIFO, con una lista `:working` per non perdere un elemento se il processo muore (`workers/queue.py`), dead letter queue (`queue:dead-letter`) e retry con backoff (`workers/retry.py`).
+- **Layer di astrazione dei provider** (ADR 0004): `LLMService`, `EmbeddingService`, `STTService`, `ActionProvider`, `WebSearchProvider` con implementazioni concrete (LLM solo OpenAI; STT OpenAI, Deepgram, ElevenLabs, Gladia; azioni Composio, telefono, WhatsApp).
 - Microservizio separato solo dove serve un runtime diverso (bridge WhatsApp in Node).
 - Deploy single-host con Docker Compose; porte su `127.0.0.1`, accesso pubblico solo via tunnel.
 
@@ -44,7 +44,7 @@ flowchart LR
     PROV -- "phone_action via Redis" --> R
     M -- "long poll device commands" --> API
     WK --> LLM
-    WK --> STT["STT OpenAI o Deepgram"]
+    WK --> STT["STT Deepgram, OpenAI, ElevenLabs o Gladia"]
     API --> LLM
 ```
 <!-- Text fallback: Wearable invia audio via BLE all'app; l'app chiama l'api via HTTPS con X-API-Key; le app collegate chiamano il server MCP con una chiave read, che gira dentro l'api; l'api scrive su Postgres e mette i Segment in coda su Redis; il worker consuma le code Redis, scrive su Postgres e chiama STT e LLM; api e worker usano l'agente delle azioni, che chiama il layer LLM e i provider di azioni (Composio, bridge WhatsApp, azioni del telefono via comandi Redis che l'app preleva con long poll). -->
@@ -55,21 +55,26 @@ flowchart LR
 flowchart TD
     A["POST /api/segments"] --> B["Segment + file audio"]
     B --> C["queue:stt"]
-    C --> D["STT worker: ADPCM to WAV, STT, impronta vocale, speaker"]
+    C --> S{"Silero: c'è parlato?"}
+    S -- "no" --> Z["segmento senza testo, STT non pagato"]
+    S -- "si" --> D["STT worker: Opus o ADPCM to WAV, STT, impronta vocale, speaker"]
     D --> E["Transcription"]
     E --> F{"Trascrizione significativa?"}
     F -- "si" --> G["queue:analysis"]
     F -- "si e wake word" --> H["queue:voice"]
     G --> I["AnalysisPipeline: conversazione, entita, chunk, embedding"]
     I --> J[("chunks, entities, conversations")]
-    J --> K["summaries worker: titolo e riassunto"]
+    J --> K["summaries worker: conversazione chiusa"]
+    K --> RT["ritrascrizione intera e diarizzazione pyannoteAI"]
+    K --> CC["conversation_close: titolo, riassunto, argomenti, fatti, cartelle auto_add"]
+    K --> RA["routines worker: le routine dopo ogni conversazione leggono quella chiusa"]
     K --> L["digest worker: digest giornaliero e settimanale"]
     H --> V["voice worker: comando, intent, memoria o agente"]
     D -- "budget del piano esaurito" --> X["queue:stt:deferred"]
     D -- "fallimento dopo retry" --> DLQ["queue:dead-letter"]
     I -- "fallimento dopo retry" --> DLQ
 ```
-<!-- Text fallback: un Segment caricato va in queue:stt; il worker STT lo trascrive (con impronta vocale e speaker) e, se il testo è significativo, lo mette in queue:analysis e, se contiene la wake word, anche in queue:voice; l'analisi assegna la conversazione, estrae entità e crea chunk con embedding; i riassunti e i digest vengono dopo; oltre il budget del piano la trascrizione va in queue:stt:deferred; i fallimenti dopo i retry finiscono in queue:dead-letter. -->
+<!-- Text fallback: un Segment caricato va in queue:stt; se Silero non trova parlato non viene trascritto; altrimenti il worker STT lo trascrive (con impronta vocale e speaker) e, se il testo è significativo, lo mette in queue:analysis e, se contiene la wake word, anche in queue:voice; l'analisi assegna la conversazione, estrae entità e crea chunk con embedding; a conversazione chiusa l'audio viene ritrascritto intero e diarizzato, e conversation_close scrive titolo, riassunto, argomenti, fatti e cose per le cartelle, e il worker delle routine fa girare quelle "dopo ogni conversazione" sulla conversazione chiusa; i digest vengono dopo; oltre il budget del piano la trascrizione va in queue:stt:deferred; i fallimenti dopo i retry finiscono in queue:dead-letter. -->
 
 Isolamento per utente: ogni tabella di dominio ha `user_id` e ogni query lo filtra (es. `memory_retrieval.retrieve_memory_context`, `chat_history.context_key`, `pending._load_locked`). Non ci sono FK verso `users` né RLS: l'isolamento è applicativo.
 
@@ -77,21 +82,23 @@ Isolamento per utente: ogni tabella di dominio ha `user_id` e ogni query lo filt
 
 | Decisione | Dove | Implicazione per un'architettura multi-agente |
 |---|---|---|
-| Un solo motore agente, parametrizzato per contesto | `actions/agent.run_action_agent` (parametri `source`, `routine_tools`, `allow_confirm`, `assistant`, `connected_toolkits`, `language`) | Base naturale per un coordinatore: i "sotto-agenti" esistono già come profili (Assistant) e come configurazioni dello stesso loop |
+| Un solo motore agente, parametrizzato per contesto | `actions/agent.run_action_agent` (parametri `source`, `routine_tools`, `allow_confirm`, `assistant`, `connected_toolkits`, `language`) | Base naturale per un coordinatore: i "sotto-agenti" esistono già come profili (le **app**: un assistente più le sue routine) e come configurazioni dello stesso loop |
 | Instradamento a una chiamata LLM | `actions/availability.route_request` → `Route(kind="memory"\|"notice"\|"agent"\|"photo")` | È già un dispatcher; oggi sceglie tra percorsi, non tra agenti |
 | Conferme come regole nel codice | `actions/policy.classify_tool` / `classify_call`, `actions/pending.py` | Il confine di sicurezza va preservato in qualsiasi delega |
 | Difesa da prompt injection | flag `untrusted` e `_LASTING_OWN` in `actions/agent.py`, campi `quoted` in `mcp/tools.py` | Va propagata ai sotto-agenti (contenuti letti = dati, non istruzioni) |
 | Provider componibili | `WithPhoneApps`, `WithWhatsApp`, `NO_APPS` | Modello di "registro di strumenti" per utente già esistente, ma statico nel codice |
-| Proprietario dei costi in ContextVar | `services/usage.usage_owner`, `owned_by()` | Ogni attività delegata deve impostarlo, altrimenti costi "unowned" |
+| Proprietario dei costi in ContextVar | `services/ai/usage.usage_owner`, `owned_by()` | Ogni attività delegata deve impostarlo, altrimenti costi "unowned" |
 | Idempotenza delle richieste | `routers/query._claim_request` (Redis `query:req:*`), `voice:done:*` | Previene doppie azioni su retry; da estendere ai passi delegati |
 | Audit che sopravvive al rollback | `actions/audit.AuditRecorder`, `restore_audit` | Pattern riusabile per tracciare passi di agenti |
 | Resilienza solo nei worker | `workers/retry.retry_with_backoff` + `core/circuit_breaker.openai_breaker` | Il percorso sincrono dell'agente non ha retry/timeout/breaker propri |
+| Run tracciati passo per passo | `core/runs.run_scope` in chat, voce e routine; `agent_runs`/`agent_steps`; `make runs` | Spento di default (`RUN_TRACKING_ENABLED`); è il registro su cui misurare dove va il tempo prima di cambiare il percorso di risposta |
 | MCP solo come server | `mcp/server.py` (FastMCP stateless, 60 chiamate/min per chiave) | Echo come client MCP è in ROADMAP, non implementato |
 
 ### Improvement Opportunities
 
-- Tracing end-to-end: il correlation ID nasce nel middleware HTTP (`main.correlation_id_middleware`) ma non viaggia nelle code né nei passi dell'agente/tool.
-- Metriche: `core/metrics.Metrics` è in memoria e il worker non le espone; nessuna metrica per LLM, tool, agente.
+- Tracing end-to-end: il correlation ID ora viaggia nelle code (`corr:{tipo}:{id}` in Redis, 7 giorni) e i run registrano i passi dell'agente, ma il tracciamento è spento di default.
+- Budget per richiesta: `core/request_budget.py` definisce il tetto di passi, token e tempo e conta i token, ma nessun percorso apre ancora un budget (`start_budget`).
+- Metriche: `core/metrics.Metrics` è in memoria e il worker non le espone; i costi per passo stanno nei run, non in metriche.
 - Resilienza uniforme: timeout/retry/breaker per provider (non un breaker globale "openai" condiviso anche da Deepgram) e anche sul percorso sincrono.
 - Stato condiviso: rate limit, cache Composio, breaker e metriche sono per processo; Redis è già disponibile come backend comune.
 - Esecuzione durevole: il loop dell'agente non salva i passi; un riavvio perde il lavoro in corso (voce: messaggio di fallimento; routine: run `failed`).
@@ -198,9 +205,9 @@ sequenceDiagram
     participant RD as Redis
     RL->>DB: SELECT routines dovute FOR UPDATE SKIP LOCKED
     RL->>DB: next_run_at aggiornato e commit
-    RL->>AG: owned_by user, timeout 60 s, allow_confirm false, routine_tools false
+    RL->>AG: run_scope routine, owned_by user, timeout 60 s, allow_confirm false, routine_tools false, come la sua app
     AG-->>RL: AgentOutcome
-    RL->>DB: record_run reported, nothing, failed o skipped
+    RL->>DB: record_run reported, nothing, failed o skipped (testo breve, regola BRIEF)
     RL->>RD: push_device_command voice_update se reported o failed
 ```
 <!-- Text fallback: ogni minuto il loop delle routine reclama quelle dovute con SKIP LOCKED e sposta la prossima esecuzione; per ognuna esegue l'agente come utente proprietario, con timeout di 60 secondi, senza strumenti che chiedono conferma e senza strumenti di routine; registra l'esito in routine_runs e, se ha qualcosa da dire o è fallita, avvisa il telefono con un comando voice_update. -->

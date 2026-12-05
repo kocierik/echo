@@ -2,6 +2,13 @@
 
 ## Run Record
 
+- Date: 2026-12-05 (aggiornamento)
+- Commit: be5abf4c9426078cd065bf30e6824588bf873467
+
+Aggiornamento del 05/12/2026 rispetto alla prima scansione: servizi divisi in sottocartelle (`accounts`, `agents`, `ai`, `device`, `memory`, `phone`, `transcription`, `voices`); nuovi componenti Run Tracking, Apps and Assistants (ex Assistants), Transcription Pipeline, Speaker Recognition, Folders, Phone Integrations; conteggi di router, modelli, migrazioni, test, ADR e worker; dipendenze e CI aggiornate. Letti in profondità solo i moduli nuovi o spostati e i punti citati; il resto è stato verificato a livello di struttura e docstring. Restano valide le parti della prima scansione non toccate qui.
+
+### Prima scansione
+
 - Date: 2026-10-30T15:30:37Z
 - Commit: 29823da95385ed72ad05bba61d80ccb1e36c3143
 
@@ -26,7 +33,12 @@ analyzed:
     - Action Providers
     - Voice Requests
     - Routines Engine
-    - Assistants
+    - Apps and Assistants
+    - Run Tracking
+    - Transcription Pipeline
+    - Speaker Recognition
+    - Folders
+    - Phone Integrations
     - MCP Server
     - LLM Provider Layer
     - Memory and RAG
