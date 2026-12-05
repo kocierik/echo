@@ -348,7 +348,7 @@ void main() {
     for (final (label, shown) in [
       ('Connections', 'Integrations route'),
       ('Devices', 'Devices route'),
-      ('Privacy', '1 year'),
+      ('Privacy', 'Incomplete audio'),
     ]) {
       await openRow(tester, label);
       expect(find.text(shown), findsOneWidget, reason: label);
