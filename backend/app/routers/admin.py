@@ -1,12 +1,17 @@
 """The operator's endpoints (ADMIN_TOKEN): the dead letter queue, every user's failed jobs."""
 
 import json
+import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
+from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import require_operator
+from app.core.database import get_db
+from app.models.segment import Segment
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_operator)])
 
@@ -74,15 +79,16 @@ async def list_dead_letter(request: Request):
 
 
 @router.post("/dead-letter/retry", response_model=RetryResponse)
-async def retry_dead_letter(request: Request):
+async def retry_dead_letter(request: Request, db: AsyncSession = Depends(get_db)):
     """Re-queue dead letter items to their processing queue.
 
     Entries that cannot be retried (malformed or missing their target ID) are
     put back in the dead letter queue instead of being dropped.
     """
     redis_client = request.app.state.redis
-    requeued = 0
     kept: list[bytes | str] = []
+    targets: list[tuple[str, str]] = []
+    failed_segments: list[uuid.UUID] = []
 
     # Bound the loop to the current length so entries pushed meanwhile are left alone
     pending = await redis_client.llen(DEAD_LETTER_QUEUE)
@@ -91,12 +97,27 @@ async def retry_dead_letter(request: Request):
         if raw is None:
             break
         target = _retry_target(raw)
+        if target is not None and target[0] == "queue:stt":
+            try:
+                failed_segments.append(uuid.UUID(target[1]))
+            except ValueError:
+                target = None
         if target is None:
             kept.append(raw)
             continue
-        queue, payload = target
+        targets.append(target)
+
+    # The STT worker takes only pending segments: back to pending before it can see them
+    if failed_segments:
+        await db.execute(
+            update(Segment)
+            .where(Segment.id.in_(failed_segments), Segment.transcription_status == "failed")
+            .values(transcription_status="pending", transcription_started_at=None)
+        )
+        await db.commit()
+    for queue, payload in targets:
         await redis_client.lpush(queue, payload)
-        requeued += 1
+    requeued = len(targets)
 
     # Restore kept entries at the oldest end, preserving their original order
     for raw in reversed(kept):

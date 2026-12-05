@@ -16,8 +16,8 @@ services:
       - DATABASE_URL=postgresql+asyncpg://echo:echo@postgres:5432/echo
       - REDIS_URL=redis://redis:6379/0
       - AUDIO_STORAGE_PATH=/data/audio
-      - COMPLETED_AUDIO_RETENTION_HOURS=24
-      - INCOMPLETE_AUDIO_RETENTION_DAYS=7
+      - COMPLETED_AUDIO_RETENTION_HOURS=${COMPLETED_AUDIO_RETENTION_HOURS:-24}
+      - INCOMPLETE_AUDIO_RETENTION_DAYS=${INCOMPLETE_AUDIO_RETENTION_DAYS:-7}
       # WhatsApp on by default; WHATSAPP_BRIDGE_URL= (empty) in .env turns it off
       - WHATSAPP_BRIDGE_URL=${WHATSAPP_BRIDGE_URL-http://whatsapp:3100}
       - WHATSAPP_BRIDGE_TOKEN=${WHATSAPP_BRIDGE_TOKEN:-echo-local-bridge-token}
@@ -49,8 +49,8 @@ services:
       - DATABASE_URL=postgresql+asyncpg://echo:echo@postgres:5432/echo
       - REDIS_URL=redis://redis:6379/0
       - AUDIO_STORAGE_PATH=/data/audio
-      - COMPLETED_AUDIO_RETENTION_HOURS=24
-      - INCOMPLETE_AUDIO_RETENTION_DAYS=7
+      - COMPLETED_AUDIO_RETENTION_HOURS=${COMPLETED_AUDIO_RETENTION_HOURS:-24}
+      - INCOMPLETE_AUDIO_RETENTION_DAYS=${INCOMPLETE_AUDIO_RETENTION_DAYS:-7}
       # WhatsApp on by default; WHATSAPP_BRIDGE_URL= (empty) in .env turns it off
       - WHATSAPP_BRIDGE_URL=${WHATSAPP_BRIDGE_URL-http://whatsapp:3100}
       - WHATSAPP_BRIDGE_TOKEN=${WHATSAPP_BRIDGE_TOKEN:-echo-local-bridge-token}

@@ -35,6 +35,20 @@ class _FakeRedis:
         self.lists.setdefault(key, []).append(value)
 
 
+class _FakeDb:
+    """Records the statements the retry runs and whether it commits."""
+
+    def __init__(self):
+        self.statements = []
+        self.committed = False
+
+    async def execute(self, statement):
+        self.statements.append(statement)
+
+    async def commit(self):
+        self.committed = True
+
+
 def _request(redis):
     return SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(redis=redis)))
 
@@ -42,29 +56,35 @@ def _request(redis):
 SEGMENT_ID = str(uuid.uuid4())
 CONVERSATION_ID = str(uuid.uuid4())
 
-STT_ENTRY = json.dumps({
-    "segment_id": SEGMENT_ID,
-    "step": "stt",
-    "error": "timeout",
-    "attempts": 3,
-    "failed_at": "2026-10-13T10:00:00+00:00",
-})
-REANALYSIS_ENTRY = json.dumps({
-    "conversation_id": CONVERSATION_ID,
-    "step": "reanalysis",
-    "error": "boom",
-    "attempts": 2,
-    "payload": "{}",
-    "failed_at": "2026-10-13T10:01:00+00:00",
-})
-MALFORMED_REANALYSIS_ENTRY = json.dumps({
-    "conversation_id": None,
-    "step": "reanalysis",
-    "error": "bad payload",
-    "attempts": 0,
-    "payload": "not json",
-    "failed_at": "2026-10-13T10:02:00+00:00",
-})
+STT_ENTRY = json.dumps(
+    {
+        "segment_id": SEGMENT_ID,
+        "step": "stt",
+        "error": "timeout",
+        "attempts": 3,
+        "failed_at": "2026-10-13T10:00:00+00:00",
+    }
+)
+REANALYSIS_ENTRY = json.dumps(
+    {
+        "conversation_id": CONVERSATION_ID,
+        "step": "reanalysis",
+        "error": "boom",
+        "attempts": 2,
+        "payload": "{}",
+        "failed_at": "2026-10-13T10:01:00+00:00",
+    }
+)
+MALFORMED_REANALYSIS_ENTRY = json.dumps(
+    {
+        "conversation_id": None,
+        "step": "reanalysis",
+        "error": "bad payload",
+        "attempts": 0,
+        "payload": "not json",
+        "failed_at": "2026-10-13T10:02:00+00:00",
+    }
+)
 
 
 @pytest.mark.asyncio
@@ -85,7 +105,9 @@ async def test_retry_requeues_each_step_and_keeps_unretryable_entries():
     queue = [MALFORMED_REANALYSIS_ENTRY, REANALYSIS_ENTRY, STT_ENTRY, "garbage"]
     redis = _FakeRedis({admin.DEAD_LETTER_QUEUE: queue})
 
-    response = await admin.retry_dead_letter(_request(redis))
+    db = _FakeDb()
+
+    response = await admin.retry_dead_letter(_request(redis), db)
 
     assert response.requeued == 2
     assert response.kept == 2
@@ -96,13 +118,23 @@ async def test_retry_requeues_each_step_and_keeps_unretryable_entries():
     assert reanalysis_payload["requested_at"]
     # Unretryable entries stay in the dead letter queue, in their original order
     assert redis.lists[admin.DEAD_LETTER_QUEUE] == [MALFORMED_REANALYSIS_ENTRY, "garbage"]
+    # The STT worker skips a failed segment: it goes back to pending first
+    (reset,) = db.statements
+    sql = str(reset.compile(compile_kwargs={"literal_binds": True}))
+    assert "transcription_status='pending'" in sql
+    assert SEGMENT_ID.replace("-", "") in sql.replace("-", "")
+    assert "transcription_status = 'failed'" in sql
+    assert db.committed
 
 
 @pytest.mark.asyncio
 async def test_retry_on_empty_queue_does_nothing():
     redis = _FakeRedis()
 
-    response = await admin.retry_dead_letter(_request(redis))
+    db = _FakeDb()
+
+    response = await admin.retry_dead_letter(_request(redis), db)
 
     assert response.requeued == 0
+    assert db.statements == []
     assert response.kept == 0
