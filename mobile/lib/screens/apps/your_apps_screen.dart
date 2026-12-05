@@ -17,12 +17,19 @@ import 'apps_screen.dart';
 import 'installed_app_screen.dart';
 import 'make_app_screen.dart';
 
-/// What an app is doing, in a few words: "On · 2 of 2 running", "Off", "Chat only".
-String appStatus(EchoApp app) {
-  final running = app.routines.where((r) => r.active).length;
+/// What an app is doing, in a few words: "On · new today", "On · next tomorrow 07:00",
+/// "On · after each conversation", "Off", "Chat only".
+String appStatus(EchoApp app, DateTime now) {
   if (app.routines.isEmpty) return 'Chat only';
-  if (running == 0) return 'Off';
-  return 'On · $running of ${app.routines.length} running';
+  final on = [for (final r in app.routines) if (r.active) r];
+  if (on.isEmpty) return 'Off';
+  bool today(DateTime? t) =>
+      t != null && t.year == now.year && t.month == now.month && t.day == now.day;
+  if (on.any((r) => r.lastStatus == 'reported' && today(r.lastRunAt))) return 'On · new today';
+  final timed = [for (final r in on) if (!r.afterConversation) r]
+    ..sort((a, b) => a.nextRunAt.compareTo(b.nextRunAt));
+  if (timed.isEmpty) return 'On · after each conversation';
+  return 'On · ${routineNextText(timed.first, now)}';
 }
 
 /// Library → Apps: the user's apps, then the routines made by voice ("every morning at 7,
@@ -213,7 +220,7 @@ class _YourAppsScreenState extends State<YourAppsScreen> {
                           leading: AppIcon(emoji: app.emoji, size: 40),
                           title: Text(app.name),
                           subtitle: Text(
-                            appStatus(app),
+                            appStatus(app, widget.clock()),
                             style: TextStyle(
                               color: app.routines.any((r) => r.active) ? palette.green : palette.text2,
                             ),

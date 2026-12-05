@@ -226,11 +226,11 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> with WidgetsBin
     // One list that scrolls: the apps on this phone, then the other apps and their search
     return Scaffold(
       backgroundColor: palette.background,
-      appBar: AppBar(title: const Text('Apps')),
+      appBar: AppBar(title: const Text('Connections')),
       body: Builder(builder: (context) {
         final head = [
           if (widget.activity case final activity?) ...[
-            const SizedBox(height: 8),
+            const SettingsSection('WHAT ECHO DID'),
             SettingsGroup(children: [activity]),
           ],
           if (widget.extras.isNotEmpty) ...[

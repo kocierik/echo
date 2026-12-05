@@ -208,6 +208,29 @@ void _tall(WidgetTester tester) {
 Widget _app(Widget home) => MaterialApp(theme: AppTheme.light, home: home);
 
 void main() {
+  test('an app says in a few words what it is doing', () {
+    final now = DateTime(2026, 12, 4, 12);
+    EchoApp app(List<Routine> routines) =>
+        EchoApp(id: 'a', name: 'A', emoji: 'A', routines: routines);
+    final after = _routine('r1', const {'kind': 'after_conversation'});
+    final timed = _routine('r2', const {'kind': 'daily', 'time': '18:00'});
+    final reported = Routine.fromJson({
+      'id': 'r3',
+      'instruction': 'x',
+      'schedule': const {'kind': 'after_conversation'},
+      'active': true,
+      'next_run_at': '9999-12-31T00:00:00Z',
+      'last_run_at': DateTime(2026, 12, 4, 9).toUtc().toIso8601String(),
+      'last_status': 'reported',
+    });
+
+    expect(appStatus(app(const []), now), 'Chat only');
+    expect(appStatus(app([timed.copyWith(active: false)]), now), 'Off');
+    expect(appStatus(app([after]), now), 'On · after each conversation');
+    expect(appStatus(app([after, timed]), now), 'On · next tomorrow 18:00');
+    expect(appStatus(app([reported, timed]), now), 'On · new today');
+  });
+
   testWidgets('the store shows the featured app, the categories and Get', (tester) async {
     _tall(tester);
     final api = _FakeApi();
@@ -386,11 +409,12 @@ void main() {
       ..byVoice = [
         _routine('v1', const {'kind': 'daily', 'time': '07:00'}, instruction: 'Weather in Milan'),
       ];
-    await tester.pumpWidget(_app(YourAppsScreen(apps: api, routines: api)));
+    await tester.pumpWidget(_app(
+        YourAppsScreen(apps: api, routines: api, clock: () => DateTime(2026, 12, 4, 12))));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('your-app-a1')), findsOneWidget);
-    expect(find.text('On · 2 of 2 running'), findsOneWidget);
+    expect(find.text('On · next tomorrow 18:00'), findsOneWidget);
     // The app's own routines are not "made by voice"
     expect(find.byKey(const Key('voice-routine-r1')), findsNothing);
     expect(find.text('Weather in Milan'), findsOneWidget);
