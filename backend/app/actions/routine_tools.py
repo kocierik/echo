@@ -41,6 +41,13 @@ ROUTINE_TOOLS = [
                             "every detail it needs (the city, the app, ...), without the time."
                         ),
                     },
+                    "title": {
+                        "type": "string",
+                        "description": (
+                            "Its name in 2-4 words, in the user's language, as a list would "
+                            "show it: 'Meteo Milano', 'Decisions after meetings'."
+                        ),
+                    },
                     "kind": {
                         "type": "string",
                         "enum": ["daily", "weekdays", "weekly", "monthly", "after_conversation"],
@@ -121,6 +128,7 @@ MODE_TEXT = {
 def _described(routine: Routine) -> dict:
     return {
         "id": str(routine.id),
+        "title": routine.title,
         "instruction": routine.instruction,
         "schedule": describe_schedule(routine.schedule),
         "mode": routine.mode,
@@ -142,6 +150,7 @@ async def run_routine_tool(
                 db,
                 user_id,
                 instruction=str(arguments.get("instruction") or ""),
+                title=str(arguments.get("title") or ""),
                 schedule={
                     key: arguments[key]
                     for key in ("kind", "time", "days", "day_of_month")

@@ -22,6 +22,8 @@ class Routine(UUIDPrimaryKey, Base):
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
     # The request in the user's words: "dimmi che tempo fa a Milano"
     instruction: Mapped[str] = mapped_column(Text, nullable=False)
+    # Its short name, "Meteo Milano"; none before 053 (the app shows the instruction)
+    title: Mapped[str | None] = mapped_column(String(60), nullable=True)
     # {"kind", "time", "days"?, "day_of_month"?} (services/routines.validate_schedule)
     schedule: Mapped[dict] = mapped_column(JSONB, nullable=False)
     timezone: Mapped[str] = mapped_column(String(64), nullable=False)

@@ -12,6 +12,7 @@ final class Routine {
     required this.scheduleText,
     required this.active,
     required this.nextRunAt,
+    this.title,
     this.mode = 'always',
     this.lastRunAt,
     this.lastStatus,
@@ -26,6 +27,7 @@ final class Routine {
     return Routine(
       id: json['id'] as String,
       instruction: json['instruction'] as String? ?? '',
+      title: json['title'] as String?,
       scheduleText: json['schedule_text'] as String? ?? '',
       active: json['active'] as bool? ?? true,
       nextRunAt: time('next_run_at') ?? DateTime.now(),
@@ -45,6 +47,12 @@ final class Routine {
 
   /// What it does, in the user's words: "dimmi che tempo fa a Milano".
   final String instruction;
+
+  /// Its short name, "Meteo Milano"; null for routines made before it had one.
+  final String? title;
+
+  /// What a list shows: its name, or its instruction when it has none.
+  String get label => title ?? instruction;
 
   /// When, in words: "Every day at 07:00".
   final String scheduleText;
@@ -75,6 +83,7 @@ final class Routine {
   Routine copyWith({bool? active, DateTime? nextRunAt, String? mode}) => Routine(
         id: id,
         instruction: instruction,
+        title: title,
         scheduleText: scheduleText,
         active: active ?? this.active,
         nextRunAt: nextRunAt ?? this.nextRunAt,

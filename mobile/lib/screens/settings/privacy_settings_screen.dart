@@ -68,10 +68,12 @@ class PrivacySettingsScreen extends StatelessWidget {
               ...collecting,
             ],
             const SettingsSection('RETENTION'),
+            // shortcut: mirrors COMPLETED_AUDIO_RETENTION_HOURS (8760) in the server's .env by
+            // hand; have the server send it when retention becomes the user's choice
             const SettingsRow(
               icon: Icons.check_circle_outline_rounded,
               title: 'Completed audio',
-              value: '24 hours',
+              value: '1 year',
             ),
             const SettingsRow(
               icon: Icons.pending_outlined,

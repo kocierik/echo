@@ -19,9 +19,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Routine _routine(String id, Map<String, dynamic> schedule,
-        {bool active = true, String instruction = 'x', String? app}) =>
+        {bool active = true, String instruction = 'x', String? app, String? title}) =>
     Routine.fromJson({
       if (app != null) ...{'assistant_id': app, 'assistant_name': 'Promises'},
+      if (title != null) 'title': title,
       'id': id,
       'instruction': instruction,
       'schedule': schedule,
@@ -407,7 +408,8 @@ void main() {
     final api = _FakeApi()
       ..mine = [_promises()]
       ..byVoice = [
-        _routine('v1', const {'kind': 'daily', 'time': '07:00'}, instruction: 'Weather in Milan'),
+        _routine('v1', const {'kind': 'daily', 'time': '07:00'},
+            instruction: 'every morning tell me the weather in Milan', title: 'Weather in Milan'),
       ];
     await tester.pumpWidget(_app(
         YourAppsScreen(apps: api, routines: api, clock: () => DateTime(2026, 12, 4, 12))));

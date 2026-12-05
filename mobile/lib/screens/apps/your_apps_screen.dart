@@ -251,7 +251,7 @@ class _YourAppsScreenState extends State<YourAppsScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(routine.instruction,
+                                    Text(routine.label,
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: textTheme.bodyLarge),

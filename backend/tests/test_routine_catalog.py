@@ -3,7 +3,7 @@
 from sqlalchemy import select
 
 from app.models.routine import Routine
-from app.services.agents.routine_catalog import CATALOG
+from app.services.agents.routine_catalog import BY_KEY, CATALOG
 from app.services.agents.routines import validate_schedule
 
 
@@ -29,6 +29,7 @@ async def test_the_catalog_is_listed_and_an_entry_added_at_another_time(
     routine = added.json()
     assert routine["catalog_key"] == "weekly_summary" and routine["source"] == "catalog"
     assert routine["schedule"] == {"kind": "weekly", "time": "19:30", "days": [5]}
+    assert routine["title"] in {t[0] for t in BY_KEY["weekly_summary"].texts.values()}
     listed = (await client.get("/api/routines/catalog", headers=auth_headers)).json()
     summary = next(e for e in listed if e["key"] == "weekly_summary")
     assert summary["routine_id"] == routine["id"]

@@ -240,7 +240,10 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> with WidgetsBin
           ],
           ..._otherApps(palette),
         ];
-        final rows = _unavailable || _loading || _error != null ? const <Toolkit>[] : _toolkits;
+        // The connected apps first, as on the mockup; the rest keep the server's order
+        final rows = _unavailable || _loading || _error != null
+            ? const <Toolkit>[]
+            : [..._toolkits.where((t) => t.connected), ..._toolkits.where((t) => !t.connected)];
         // Built lazily: the other apps can be hundreds
         return ListView.builder(
           padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),

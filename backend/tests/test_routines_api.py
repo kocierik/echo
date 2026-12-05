@@ -22,6 +22,7 @@ async def _routine(user_id=TEST_USER_ID, **values) -> Routine:
         source="voice",
         created_at=values.get("created_at", datetime.now(timezone.utc)),
         mode=values.get("mode", "always"),
+        title=values.get("title"),
     )
     async with test_session() as db:
         db.add(routine)
@@ -32,7 +33,8 @@ async def _routine(user_id=TEST_USER_ID, **values) -> Routine:
 async def test_the_list_is_the_users_own_newest_first(client, auth_headers):
     old = await _routine(created_at=datetime.now(timezone.utc) - timedelta(days=2))
     new = await _routine(
-        instruction="riassumi le email", schedule={"kind": "weekdays", "time": "08:30"}
+        instruction="riassumi le email", schedule={"kind": "weekdays", "time": "08:30"},
+        title="Email del mattino",
     )
     await _routine(user_id=uuid.uuid4())
 
@@ -43,6 +45,7 @@ async def test_the_list_is_the_users_own_newest_first(client, auth_headers):
     assert [r["id"] for r in body] == [str(new.id), str(old.id)]
     assert body[0]["schedule_text"] == "Weekdays at 08:30"
     assert body[0]["instruction"] == "riassumi le email"
+    assert body[0]["title"] == "Email del mattino" and body[1]["title"] is None
     assert body[0]["active"] is True and body[0]["last_status"] is None
 
 

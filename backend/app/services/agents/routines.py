@@ -137,6 +137,7 @@ async def add_routine(
     source: str = "chat",
     assistant_id: uuid.UUID | None = None,
     catalog_key: str | None = None,
+    title: str | None = None,
 ) -> Routine:
     """A new routine (no commit), checked: its schedule, its mode, the plan's limit.
     Asked for in words (the agent's tool) or added from the catalog."""
@@ -160,6 +161,7 @@ async def add_routine(
         id=uuid.uuid4(),
         user_id=user_id,
         instruction=instruction,
+        title=(title or "").strip()[:60] or None,
         schedule=schedule,
         timezone=tz,
         active=True,

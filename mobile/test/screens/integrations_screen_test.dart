@@ -99,6 +99,13 @@ void main() {
     expect(find.text('Search other apps'), findsOneWidget);
   });
 
+  testWidgets('the connected apps come first', (tester) async {
+    api.initial = [_toolkit('slack', 'Slack'), _toolkit('notion', 'Notion', connected: true)];
+    await pumpScreen(tester);
+    expect(tester.getTopLeft(find.text('Notion')).dy,
+        lessThan(tester.getTopLeft(find.text('Slack')).dy));
+  });
+
   testWidgets('Activity, when given, comes before the apps', (tester) async {
     await pumpScreen(tester, activity: const Text('Activity'));
     expect(tester.getTopLeft(find.text('Activity')).dy,

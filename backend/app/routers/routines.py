@@ -33,6 +33,8 @@ router = APIRouter(prefix="/routines", tags=["routines"])
 class RoutineOut(BaseModel):
     id: uuid.UUID
     instruction: str
+    # Its short name; none for routines made before it had one
+    title: str | None = None
     schedule: dict
     schedule_text: str
     # "always" | "only_if" | "only_new"
@@ -90,6 +92,7 @@ def _out(routine: Routine, assistant: Assistant | None = None) -> RoutineOut:
     return RoutineOut(
         id=routine.id,
         instruction=routine.instruction,
+        title=routine.title,
         schedule=routine.schedule,
         schedule_text=describe_schedule(routine.schedule),
         mode=routine.mode,
@@ -247,11 +250,11 @@ async def add_from_catalog(
     schedule = dict(entry.schedule)
     if body.time:
         schedule["time"] = body.time
-    _, _, instruction, _ = entry.text(await _language(db, user_id))
+    title, _, instruction, _ = entry.text(await _language(db, user_id))
     try:
         routine = await add_routine(
             db, user_id, instruction=instruction, schedule=validate_schedule(schedule),
-            mode=entry.mode, source="catalog", catalog_key=key,
+            mode=entry.mode, source="catalog", catalog_key=key, title=title,
         )
     except ValueError as exc:  # a wrong time, or the plan's limit
         raise HTTPException(status_code=422, detail=str(exc)) from exc

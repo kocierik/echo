@@ -140,7 +140,7 @@ final class _RoutineRunsViewState extends State<RoutineRunsView> {
   String _label(String id) {
     final routine = _routines.where((r) => r.id == id).firstOrNull;
     if (routine == null) return 'one routine';
-    return routine.assistant?.label ?? routine.instruction;
+    return routine.assistant?.label ?? routine.label;
   }
 
   @override

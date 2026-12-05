@@ -53,7 +53,7 @@ async def _routines(db) -> list[Routine]:
 async def test_the_agent_creates_a_routine(db_session):
     llm = _ScriptedLLM([
         _call("ECHO_CREATE_ROUTINE", instruction="dimmi che tempo fa a Milano",
-              kind="daily", time="07:00"),
+              title="Meteo Milano", kind="daily", time="07:00"),
         _text("Ogni mattina alle 7:00 ti dirò che tempo fa a Milano."),
     ])
 
@@ -62,6 +62,7 @@ async def test_the_agent_creates_a_routine(db_session):
 
     [routine] = await _routines(db_session)
     assert routine.instruction == "dimmi che tempo fa a Milano"
+    assert routine.title == "Meteo Milano"
     assert routine.schedule == {"kind": "daily", "time": "07:00"}
     assert routine.timezone == "Europe/Rome" and routine.active and routine.source == "voice"
     assert outcome.answer.startswith("Ogni mattina")
