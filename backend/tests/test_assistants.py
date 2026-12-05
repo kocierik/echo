@@ -1,4 +1,4 @@
-"""Assistants (Profile → Assistants): made from a template or from scratch, edited, deleted;
+"""Assistants (each app's chat): made, edited, deleted;
 at most ten, each with its own instructions, notes and documents."""
 
 import uuid
@@ -27,20 +27,12 @@ async def _document(db, user_id=TEST_USER_ID):
     return document
 
 
-async def test_templates_for_work_diet_sleep_training_money_and_study(client, auth_headers):
-    templates = (await client.get("/api/assistants/templates", headers=auth_headers)).json()
-
-    assert [t["key"] for t in templates] == ["work", "diet", "sleep", "fitness", "money", "study"]
-    diet = templates[1]
-    assert diet["emoji"] and diet["name"]
-    # Never a doctor
-    assert "medical" in diet["instructions"].lower() or "medic" in diet["instructions"].lower()
-
-
-async def test_one_made_from_a_template_then_edited(client, auth_headers, db_session):
+async def test_one_made_then_edited(client, auth_headers, db_session):
     document = await _document(db_session)
 
-    created = await client.post("/api/assistants", headers=auth_headers, json={"template": "diet"})
+    created = await client.post(
+        "/api/assistants", headers=auth_headers, json={"name": "Dieta", "instructions": "Cibo."}
+    )
     assert created.status_code == 201
     made = created.json()
     assert made["notes"] == "" and made["document_ids"] == []
@@ -80,7 +72,6 @@ async def test_one_made_from_scratch(client, auth_headers):
         {"name": "", "instructions": "x"},
         {"name": "x" * 41, "instructions": "x"},
         {"name": "Ok", "instructions": "x" * 2001},
-        {"template": "astrology"},
     ],
 )
 async def test_what_does_not_fit_is_refused(client, auth_headers, body):
@@ -91,7 +82,7 @@ async def test_what_does_not_fit_is_refused(client, auth_headers, body):
 
 async def test_notes_past_the_limit_are_refused(client, auth_headers):
     made = (
-        await client.post("/api/assistants", headers=auth_headers, json={"template": "work"})
+        await client.post("/api/assistants", headers=auth_headers, json={"name": "Lavoro"})
     ).json()
 
     response = await client.patch(
@@ -106,7 +97,7 @@ async def test_notes_past_the_limit_are_refused(client, auth_headers):
 async def test_only_the_users_own_documents(client, auth_headers, db_session):
     theirs = await _document(db_session, user_id=uuid.uuid4())
     made = (
-        await client.post("/api/assistants", headers=auth_headers, json={"template": "work"})
+        await client.post("/api/assistants", headers=auth_headers, json={"name": "Lavoro"})
     ).json()
 
     response = await client.patch(
@@ -130,7 +121,7 @@ async def test_at_most_ten(client, auth_headers, db_session):
         )
     await db_session.commit()
 
-    response = await client.post("/api/assistants", headers=auth_headers, json={"template": "work"})
+    response = await client.post("/api/assistants", headers=auth_headers, json={"name": "Lavoro"})
 
     assert response.status_code == 409
 
@@ -140,7 +131,7 @@ async def test_delete_and_someone_elses_is_404(client, auth_headers, db_session)
     db_session.add(other)
     await db_session.commit()
     made = (
-        await client.post("/api/assistants", headers=auth_headers, json={"template": "sleep"})
+        await client.post("/api/assistants", headers=auth_headers, json={"name": "Sonno"})
     ).json()
 
     assert (

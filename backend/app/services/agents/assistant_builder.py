@@ -13,22 +13,16 @@ from app.services.agents.assistants import (
     DEFAULT_EMOJI,
     MAX_INSTRUCTIONS,
     MAX_NAME,
-    MAX_NOTES,
     AssistantError,
-    template,
 )
 from app.services.ai.llm_base import LLMMessage
 
 logger = logging.getLogger(__name__)
 
-# Answers given alongside a description (older apps)
-MAX_ANSWERS = 8
 # What the user writes (or dictates) to describe an assistant
 MAX_DESCRIPTION = 2000
-# What a proposal may use of the limits: room is left for the user and for the notes
-# the assistant adds itself
+# What a proposal may use of the limit: room is left for the user
 PROPOSED_INSTRUCTIONS = 1200
-PROPOSED_NOTES = 600
 
 
 def _lang(language: str) -> str:
@@ -39,95 +33,6 @@ def _clean_emoji(value, fallback: str) -> str:
     emoji = str(value or "").strip()[:8]
     # Letters are a word, not an emoji
     return emoji if emoji and not re.search(r"[A-Za-z0-9]", emoji) else fallback
-
-
-def _clean_notes(value) -> str:
-    lines = value if isinstance(value, list) else str(value or "").splitlines()
-    kept = []
-    for line in lines:
-        line = " ".join(str(line).split()).lstrip("-• ").strip()
-        if line:
-            kept.append(f"- {line[:200]}")
-    notes = ""
-    for line in kept[:6]:
-        if len(notes) + len(line) + 1 > PROPOSED_NOTES:
-            break
-        notes = f"{notes}\n{line}" if notes else line
-    return notes
-
-
-def _answers_text(answers: list[dict]) -> str:
-    lines = []
-    for item in answers[:MAX_ANSWERS]:
-        question = " ".join(str(item.get("question") or "").split())[:200]
-        answer = " ".join(str(item.get("answer") or "").split())[:500]
-        if question and answer:
-            lines.append(f"Q: {question}\nA: {answer}")
-    return "\n".join(lines) or "(no answers)"
-
-
-async def compose(
-    llm, language: str, *, key: str | None, topic: str | None, answers: list[dict]
-) -> dict:
-    """The proposal from the answers: {name, emoji, instructions, notes}."""
-    lang = _lang(language)
-    base = template(key, language) if key else None
-    language_name = "Italian" if lang == "it" else "English"
-    described = (topic or "").strip()[:MAX_DESCRIPTION]
-    parts = []
-    if described:
-        parts.append(f"The user's description of what it should do for them:\n{described}")
-    if base:
-        parts.append(
-            f'Start from this template ("{base["name"]}" {base["emoji"]}) and keep what it '
-            f"says, adapted to the description:\n{base['instructions']}"
-        )
-    if not parts:
-        raise AssistantError("Say what the assistant should do")
-    start = "\n\n".join(parts)
-    messages = [
-        LLMMessage(role="system", content=(
-            "You write a personal assistant for the user, inside a memory app that hears "
-            "their day (Echo). From the user's description (and the template or answers, when "
-            "given) write, in "
-            f"{language_name}:\n"
-            f"- name: 1-3 words, at most {MAX_NAME} characters;\n"
-            "- emoji: one emoji for the topic;\n"
-            "- instructions: addressed to the assistant in the second person (\"You are "
-            "my...\"), from the user's point of view: its role, what to note in its notes, "
-            "how to answer (the tone the user asked, else short and warm), what to watch "
-            "for and remind; concrete, keeping every wish the user wrote and adding nothing "
-            f"they would not want, at most {PROPOSED_INSTRUCTIONS} characters, plain text;\n"
-            "- notes: the facts the user gave worth keeping (goal, limits, times, budget, "
-            "exam dates), one short line each, at most 6 lines; none when there are none.\n"
-            "Health topics: general guidance only, never diagnoses or prescriptions. Money: "
-            "no investment advice.\n"
-            'Answer in JSON: {"name": "...", "emoji": "...", "instructions": "...", '
-            '"notes": ["..."]}'
-        )),
-        LLMMessage(
-            role="user", content=f"{start}\n\nThe user's answers:\n{_answers_text(answers)}"
-        ),
-    ]
-    try:
-        result = await llm.complete_json(messages, temperature=0.4)
-    except Exception as exc:
-        logger.warning("Could not write an assistant", exc_info=True)
-        raise AssistantError("Echo could not write it now: try again", 503) from exc
-    name = " ".join(str(result.get("name") or "").split())[:MAX_NAME] or (
-        base["name"] if base else ""
-    )
-    instructions = str(result.get("instructions") or "").strip()[:MAX_INSTRUCTIONS]
-    if not instructions:
-        if base is None:
-            raise AssistantError("Echo could not write it now: try again", 503)
-        instructions = base["instructions"]
-    return {
-        "name": name or ("Assistente" if lang == "it" else "Assistant"),
-        "emoji": _clean_emoji(result.get("emoji"), base["emoji"] if base else DEFAULT_EMOJI),
-        "instructions": instructions,
-        "notes": _clean_notes(result.get("notes"))[:MAX_NOTES],
-    }
 
 
 async def improve(llm, language: str, *, name: str, instructions: str) -> str:

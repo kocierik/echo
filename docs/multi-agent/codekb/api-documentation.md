@@ -21,7 +21,7 @@
 | feedback (`routers/feedback.py`) | `POST /query/feedback` |
 | chat_sessions | `GET /chat-sessions`, `GET /chat-sessions/thread`, `GET/DELETE /chat-sessions/{id}` |
 | actions (`routers/actions.py`) | `GET /actions/toolkits?query=`, `POST /actions/toolkits/{slug}/connect`, `DELETE /actions/toolkits/{slug}`, `GET /actions/pending`, `POST /actions/pending/{id}/confirm` (404/409/410; `status`: `executed`\|`failed`\|`unknown`), `POST /actions/pending/{id}/cancel`, `GET /actions/log`, `GET /actions/voice-updates?since=`, `GET /actions/voice-working`. Senza `COMPOSIO_API_KEY` → 503 |
-| assistants | `GET /assistants/templates`, `GET/POST /assistants`, `PATCH/DELETE /assistants/{id}` (max 10; nome 40, istruzioni 2.000, note 3.000, `document_ids`) |
+| assistants | `GET/POST /assistants`, `POST /assistants/improve`, `PATCH/DELETE /assistants/{id}` (max 10; nome 40, istruzioni 2.000, note 3.000, `document_ids`) |
 | routines, routine_runs | `GET /routines`, `PATCH/DELETE /routines/{id}`; `GET /routine-runs`, `POST /routine-runs/{id}/ask` (creazione solo via agente) |
 | conversations | `GET /conversations`, `GET /conversations/{id}`, `POST /conversations/{id}/translate`, `DELETE /conversations/{id}` |
 | entities, people, search | `GET /entities`, `/entities/stats`, `/entities/people`, `/entities/tasks`, `PATCH/DELETE /entities/{id}`, `POST /entities/{id}/merge`, `POST /entities/deduplicate`; `GET /people`, `GET /people/{id}`; `GET /search?q=` |

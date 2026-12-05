@@ -136,11 +136,10 @@ async def add_routine(
     mode: str = "always",
     source: str = "chat",
     assistant_id: uuid.UUID | None = None,
-    catalog_key: str | None = None,
     title: str | None = None,
 ) -> Routine:
     """A new routine (no commit), checked: its schedule, its mode, the plan's limit.
-    Asked for in words (the agent's tool) or added from the catalog."""
+    Asked for in words (the agent's tool), in the app, or with an app."""
     instruction = instruction.strip()
     if not instruction:
         raise RoutineError("instruction is required")
@@ -169,7 +168,6 @@ async def add_routine(
         source=source,
         mode=mode,
         assistant_id=assistant_id,
-        catalog_key=catalog_key,
     )
     db.add(routine)
     await db.flush()

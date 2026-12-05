@@ -45,7 +45,7 @@ class Routine(UUIDPrimaryKey, Base):
     last_answer: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Where it was asked for: "chat" | "voice" | "catalog"
     source: Mapped[str] = mapped_column(String(10), nullable=False)
-    # The catalog entry it was added from (services/agents/routine_catalog.py); none when asked for
+    # The old routine catalog's entry it was added from (before 2026-12); none since
     catalog_key: Mapped[str | None] = mapped_column(String(40), nullable=True)
     # A routine run by conversations: the end of the last one it ran on (from its creation)
     last_conversation_at: Mapped[datetime | None] = mapped_column(

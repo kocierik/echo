@@ -1,4 +1,4 @@
-"""Profile → Assistants: templates, and the user's assistants made, edited and deleted
+"""The user's assistants (each app's chat): listed, made, edited and deleted
 (services/agents/assistants.py)."""
 
 import uuid
@@ -36,16 +36,7 @@ class AssistantsOut(BaseModel):
     assistants: list[AssistantOut]
 
 
-class TemplateOut(BaseModel):
-    key: str
-    name: str
-    emoji: str
-    instructions: str
-
-
 class AssistantIn(BaseModel):
-    # From a template (its name, emoji and instructions), or the fields themselves
-    template: str | None = None
     name: str | None = Field(default=None, max_length=200)
     emoji: str | None = Field(default=None, max_length=16)
     instructions: str | None = Field(default=None, max_length=10_000)
@@ -81,33 +72,6 @@ async def _apply(db, user_id, assistant: Assistant, body: AssistantIn) -> None:
         assistant.document_ids = await assistants.check_documents(db, user_id, body.document_ids)
 
 
-@router.get("/templates", response_model=list[TemplateOut])
-async def list_templates(
-    user_id: uuid.UUID = Depends(get_current_user_id), db: AsyncSession = Depends(get_db)
-):
-    language, _ = await account_languages(db, user_id)
-    return [TemplateOut(**t) for t in assistants.templates(language)]
-
-
-class AnswerIn(BaseModel):
-    question: str = Field(max_length=300)
-    answer: str = Field(max_length=500)
-
-
-class ComposeIn(BaseModel):
-    template: str | None = None
-    # What the user wrote or dictated: what the assistant should do for them
-    topic: str | None = Field(default=None, max_length=2000)
-    answers: list[AnswerIn] = Field(default_factory=list, max_length=8)
-
-
-class ProposalOut(BaseModel):
-    name: str
-    emoji: str
-    instructions: str
-    notes: str
-
-
 class ImproveIn(BaseModel):
     name: str | None = Field(default=None, max_length=200)
     instructions: str = Field(max_length=10_000)
@@ -122,28 +86,6 @@ def builder_llm():
     from app.services.ai.llm_openai import get_llm_query_service
 
     return get_llm_query_service()
-
-
-@router.post("/compose", response_model=ProposalOut)
-@limiter.limit("20/minute")
-async def compose_assistant(
-    request: Request,
-    body: ComposeIn,
-    user_id: uuid.UUID = Depends(get_current_user_id),
-    db: AsyncSession = Depends(get_db),
-    llm=Depends(builder_llm),
-):
-    """The answers made into a proposal, reviewed in the editor before it is saved."""
-    usage_owner.set(user_id)
-    language, _ = await account_languages(db, user_id)
-    try:
-        proposal = await assistant_builder.compose(
-            llm, language, key=body.template or None, topic=body.topic,
-            answers=[a.model_dump() for a in body.answers],
-        )
-    except AssistantError as exc:
-        raise _refused(exc) from exc
-    return ProposalOut(**proposal)
 
 
 @router.post("/improve", response_model=ImproveOut)
@@ -185,13 +127,9 @@ async def make_assistant(
 ):
     try:
         await assistants.room_for_one(db, user_id)
-        start = {"name": "", "emoji": assistants.DEFAULT_EMOJI, "instructions": ""}
-        if body.template is not None:
-            language, _ = await account_languages(db, user_id)
-            start = assistants.template(body.template, language)
         assistant = Assistant(
-            id=uuid.uuid4(), user_id=user_id, name=start["name"], emoji=start["emoji"],
-            instructions=start["instructions"], notes="", document_ids=[],
+            id=uuid.uuid4(), user_id=user_id, name="", emoji=assistants.DEFAULT_EMOJI,
+            instructions="", notes="", document_ids=[],
         )
         await _apply(db, user_id, assistant, body)
         assistant.name = assistants.check_name(assistant.name)
