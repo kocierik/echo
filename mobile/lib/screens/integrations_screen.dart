@@ -37,7 +37,7 @@ class IntegrationsScreen extends StatefulWidget {
   /// Above the apps to connect: the phone's own apps and WhatsApp (Profile's rows).
   final List<Widget> extras;
 
-  /// What Echo did in these apps (Profile's Activity row), first.
+  /// What Echo did in these apps (Profile's Activity row), first, under its last actions.
   final Widget? activity;
 
   @override
@@ -59,11 +59,24 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> with WidgetsBin
   /// An app whose connect page was opened: back in Echo, whether it worked is said.
   Toolkit? _connecting;
 
+  /// The last actions, shown above Activity; none when they could not be read.
+  List<ActionLogEntry> _recent = const [];
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _load();
+    if (widget.activity != null) unawaited(_loadRecent());
+  }
+
+  Future<void> _loadRecent() async {
+    try {
+      final recent = await _api.getActionLog(limit: 3);
+      if (mounted) setState(() => _recent = recent);
+    } catch (_) {
+      // The Activity row is still there
+    }
   }
 
   @override
@@ -231,7 +244,18 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> with WidgetsBin
         final head = [
           if (widget.activity case final activity?) ...[
             const SettingsSection('WHAT ECHO DID'),
-            SettingsGroup(children: [activity]),
+            SettingsGroup(children: [
+              for (final entry in _recent)
+                SettingsRow(
+                  icon: entry.error == null ? Icons.check_circle_outline_rounded : Icons.error_outline_rounded,
+                  title: entry.label,
+                  subtitle: entry.subject.isEmpty ? null : entry.subject,
+                  value: MaterialLocalizations.of(context)
+                      .formatShortMonthDay(entry.createdAt.toLocal()),
+                  destructive: entry.error != null,
+                ),
+              activity,
+            ]),
           ],
           if (widget.extras.isNotEmpty) ...[
             const SettingsSection('ON THIS PHONE'),

@@ -39,6 +39,11 @@ final class _FakeApi extends ApiService {
     return (query == null || query.isEmpty) ? initial : searchResults;
   }
 
+  List<ActionLogEntry> recent = [];
+
+  @override
+  Future<List<ActionLogEntry>> getActionLog({int limit = 50}) async => recent.take(limit).toList();
+
   @override
   Future<String> connectToolkit(String slug) async {
     connected.add(slug);
@@ -110,6 +115,24 @@ void main() {
     await pumpScreen(tester, activity: const Text('Activity'));
     expect(tester.getTopLeft(find.text('Activity')).dy,
         lessThan(tester.getTopLeft(find.text('Gmail')).dy));
+  });
+
+  testWidgets('the last actions show above Activity, in words', (tester) async {
+    api.recent = [
+      ActionLogEntry(
+        tool: 'ECHO_CREATE_TASK',
+        toolkit: 'echo',
+        argumentsSummary: 'name=Call Giulia, due_date=2026-11-13',
+        outcome: 'ok',
+        error: null,
+        createdAt: DateTime.utc(2026, 12, 3, 10),
+      ),
+    ];
+    await pumpScreen(tester, activity: const Text('Activity'));
+    expect(find.text('Create task'), findsOneWidget);
+    expect(find.text('Call Giulia'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Create task')).dy,
+        lessThan(tester.getTopLeft(find.text('Activity')).dy));
   });
 
   testWidgets('Connect opens the returned URL and reloads on resume',

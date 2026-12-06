@@ -120,7 +120,7 @@ class _EntryTile extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  entry.tool,
+                  entry.label,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,

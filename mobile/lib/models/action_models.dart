@@ -132,6 +132,20 @@ final class ActionLogEntry {
   final String? error;
   final DateTime createdAt;
 
+  /// The tool as words: TODOIST_CREATE_PROJECT2 → "Create project".
+  String get label {
+    var name = tool;
+    final prefix = '${toolkit.toUpperCase()}_';
+    if (toolkit.isNotEmpty && name.startsWith(prefix)) name = name.substring(prefix.length);
+    name = name.replaceAll(RegExp(r'\d+$'), '').replaceAll('_', ' ').trim().toLowerCase();
+    return name.isEmpty ? tool : name[0].toUpperCase() + name.substring(1);
+  }
+
+  /// What it acted on: the first argument's value ("name=Call Giulia, due=…" → "Call Giulia").
+  String get subject =>
+      RegExp(r'^\w+=(.*?)(?:, \w+=|$)').firstMatch(argumentsSummary)?.group(1)?.trim() ??
+      argumentsSummary;
+
   factory ActionLogEntry.fromJson(Map<String, dynamic> json) {
     final error = json['error'];
     if (error != null && error is! String) {

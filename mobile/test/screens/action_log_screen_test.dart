@@ -46,11 +46,24 @@ void main() {
     expect(find.text('args of GMAIL_SEND_EMAIL'), findsOneWidget);
     expect(find.text('args of SLACK_POST'), findsOneWidget);
     expect(
-      tester.getTopLeft(find.text('GMAIL_SEND_EMAIL')).dy,
-      lessThan(tester.getTopLeft(find.text('SLACK_POST')).dy),
+      tester.getTopLeft(find.text('Send email')).dy,
+      lessThan(tester.getTopLeft(find.text('Slack post')).dy),
     );
     final errorText = tester.widget<Text>(find.text('boom'));
     expect(errorText.style?.color, EchoPalette.light.red);
+  });
+
+  test('an entry in words: the tool without its app, the first value', () {
+    final entry = ActionLogEntry(
+      tool: 'TODOIST_CREATE_PROJECT2',
+      toolkit: 'todoist',
+      argumentsSummary: 'name=Bug, fix, view_style=list',
+      outcome: 'ok',
+      error: null,
+      createdAt: DateTime.utc(2026, 12, 3),
+    );
+    expect(entry.label, 'Create project');
+    expect(entry.subject, 'Bug, fix');
   });
 
   testWidgets('shows an empty state', (tester) async {
