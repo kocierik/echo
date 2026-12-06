@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import '../models/photo.dart';
+import '../services/app/sharing.dart';
 import '../theme/app_theme.dart';
 
 typedef PhotoSourceLoader = Future<PhotoImageSource> Function(String photoId);
 
-/// A photo from the wearable camera in a chat message; a tap opens it full screen.
+/// A photo from the wearable camera in a chat message; a tap opens it full screen, where
+/// Save hands the JPEG to the share sheet ("Save Image" puts it in the phone's Photos).
 final class PhotoThumbnail extends StatelessWidget {
   const PhotoThumbnail({
     required this.photoId,
@@ -13,6 +16,8 @@ final class PhotoThumbnail extends StatelessWidget {
     this.height = 200,
     this.caption,
     this.padding = const EdgeInsets.only(top: 8),
+    this.sharing = const SystemSharing(),
+    this.client,
     super.key,
   });
 
@@ -23,6 +28,10 @@ final class PhotoThumbnail extends StatelessWidget {
   /// "Echo's camera · 10:15", on the photo's corner.
   final String? caption;
   final EdgeInsets padding;
+  final Sharing sharing;
+
+  /// Downloads the photo for Save; null: a new client each time.
+  final http.Client? client;
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +119,16 @@ final class PhotoThumbnail extends StatelessWidget {
             backgroundColor: Colors.black,
             foregroundColor: Colors.white,
             title: const Text('Photo'),
+            actions: [
+              Builder(
+                builder: (context) => IconButton(
+                  key: Key('photo-save-$photoId'),
+                  tooltip: 'Save or share',
+                  icon: const Icon(Icons.ios_share),
+                  onPressed: () => _save(context, source),
+                ),
+              ),
+            ],
           ),
           body: Center(
             child: InteractiveViewer(
@@ -123,5 +142,19 @@ final class PhotoThumbnail extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _save(BuildContext context, PhotoImageSource source) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final get = client?.get ?? http.get;
+      final response = await get(source.url, headers: source.headers);
+      if (response.statusCode != 200) throw http.ClientException('${response.statusCode}');
+      await sharing.shareFile('echo-$photoId.jpg', response.bodyBytes);
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('The photo could not be downloaded. Try again.')),
+      );
+    }
   }
 }

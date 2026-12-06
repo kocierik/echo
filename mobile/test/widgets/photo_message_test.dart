@@ -1,12 +1,15 @@
 import 'package:echo_app/models/chat_message.dart';
 import 'package:echo_app/models/photo.dart';
 import 'package:echo_app/models/saved.dart';
+import 'package:echo_app/services/app/sharing.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:echo_app/widgets/chat_composer.dart';
 import 'package:echo_app/widgets/message_bubble.dart';
 import 'package:echo_app/widgets/photo_thumbnail.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 Widget _app(Widget child) => MaterialApp(
       theme: AppTheme.light,
@@ -18,7 +21,50 @@ Future<PhotoImageSource> _source(String id) async => PhotoImageSource(
       headers: const {'X-API-Key': 'k'},
     );
 
+final class _FakeSharing implements Sharing {
+  final files = <(String, List<int>)>[];
+
+  @override
+  Future<void> shareText(String text, {String? subject}) async {}
+
+  @override
+  Future<void> shareFile(String fileName, List<int> contents, {String? subject}) async =>
+      files.add((fileName, contents));
+}
+
 void main() {
+  testWidgets('full screen, Save hands the JPEG to the share sheet', (tester) async {
+    final sharing = _FakeSharing();
+    var status = 200;
+    final asked = <String?>[];
+    final client = MockClient((request) async {
+      asked.add(request.headers['X-API-Key']);
+      return http.Response.bytes([0xFF, 0xD8, 0xFF], status);
+    });
+    await tester.pumpWidget(_app(PhotoThumbnail(
+      photoId: 'p1',
+      loadSource: _source,
+      sharing: sharing,
+      client: client,
+    )));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('photo-p1')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('photo-save-p1')));
+    await tester.pumpAndSettle();
+    expect(asked, ['k']);
+    expect(sharing.files.single.$1, 'echo-p1.jpg');
+    expect(sharing.files.single.$2, [0xFF, 0xD8, 0xFF]);
+
+    // The server cannot give it: said, nothing shared
+    status = 404;
+    await tester.tap(find.byKey(const Key('photo-save-p1')));
+    await tester.pumpAndSettle();
+    expect(sharing.files, hasLength(1));
+    expect(find.text('The photo could not be downloaded. Try again.'), findsOneWidget);
+  });
+
   testWidgets('an answer with a photo shows it', (tester) async {
     await tester.pumpWidget(_app(MessageBubble(
       message: ChatMessage(text: 'È un ficus.', isUser: false, photoId: 'p1'),
