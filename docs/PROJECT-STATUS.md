@@ -504,8 +504,9 @@ Aperti dal lavoro del 17–23/11:
 - **MCP solo con chiave:** claude.ai e ChatGPT vogliono OAuth, da fare; Claude Desktop non è verificato.
 - **Account:** il server ha il suo account (creato con `make create-user`); la registrazione dall'app è provata
   solo dai test. Google c'è dal 20/11; mancano conferma dell'email, recupero password via email e Apple.
-- **Android mai compilato:** su questo Mac manca l'SDK. Non verificati: schermata di avvio Android 12+, canale
-  `echo/device` in `MainActivity.kt`, tutto il resto dell'app. Promemoria/Calendario e Live Activity sono solo iOS.
+- **Android compila, mai avviato:** il 14/12 `flutter build apk --debug` è riuscito in Docker sul server (24 min la
+  prima volta, ~8 GB di cache poi cancellati). Non verificati su un telefono: schermata di avvio Android 12+, canale
+  `echo/device` in `MainActivity.kt`, tutto il resto. Promemoria/Calendario e Live Activity sono solo iOS.
 - **Nuova interfaccia vista solo nei test:** da guardare sul telefono (spaziature, tema quasi nero).
 - **Il server gira su una sola macchina (serverman, Linux):** se è spenta o senza rete, Echo non funziona.
 - **Composio provato solo in parte:** il collegamento di Google Calendar funziona; restano da provare una richiesta
