@@ -8,6 +8,7 @@ import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../support/screenshot.dart';
 
 final iPhone = TargetPlatformVariant.only(TargetPlatform.iOS);
 
@@ -42,6 +43,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('phone-app-reminders')));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'phone-apps');
 
     expect(calendar.requested, [PhoneApp.reminders]);
     expect(switchOf(tester, PhoneApp.reminders).value, isTrue);

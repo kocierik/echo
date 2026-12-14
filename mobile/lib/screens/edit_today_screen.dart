@@ -74,7 +74,7 @@ final class _EditTodayScreenState extends State<EditTodayScreen> {
                             ),
                           ),
                           Expanded(child: Text(section.label, style: textTheme.bodyLarge)),
-                          Switch(
+                          Switch.adaptive(
                             key: Key('edit-today-switch-${section.name}'),
                             value: !_layout.isHidden(section),
                             onChanged: (_) => _change(_layout.toggled(section)),

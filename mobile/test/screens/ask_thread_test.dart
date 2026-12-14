@@ -7,6 +7,7 @@ import 'package:echo_app/services/chat/voice_input.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../support/screenshot.dart';
 
 void main() {
   final now = DateTime.now();
@@ -176,6 +177,7 @@ void main() {
       ]);
 
       await pump(tester);
+      await screenshot(tester, 'ask-thread');
 
       expect(find.text('By voice · 08:02'), findsOneWidget);
       expect(find.text('Today'), findsOneWidget);

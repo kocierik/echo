@@ -4,6 +4,7 @@ import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../support/screenshot.dart';
 
 void main() {
   late List<TodayLayout> changes;
@@ -23,6 +24,7 @@ void main() {
 
   testWidgets('lists every section with its switch', (tester) async {
     await pump(tester, TodayLayout.defaults.toggled(TodaySection.yourDay));
+    await screenshot(tester, 'edit-today');
 
     expect(find.text('Edit Today'), findsOneWidget);
     expect(find.text('Drag to reorder. Things to confirm always stay on top.'), findsOneWidget);

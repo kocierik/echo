@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/phone/places_visited_test.dart' show FakeNetwork, FakePlacesApi, FakeSource;
+import '../support/screenshot.dart';
 
 final now = DateTime(2026, 10, 24, 18);
 
@@ -124,6 +125,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('visit-delete-v3')));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'places');
     await tester.tap(find.byKey(const Key('places-confirm')));
     await tester.pumpAndSettle();
     expect(find.text('Osteria del Treno'), findsNothing);

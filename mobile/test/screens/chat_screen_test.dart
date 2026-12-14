@@ -23,6 +23,8 @@ import 'package:echo_app/widgets/message_bubble.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/screenshot.dart';
+
 void main() {
   testWidgets('one button says who answers; a tap lists Echo, the apps and Get more apps',
       (tester) async {
@@ -49,6 +51,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('ask-assistant-picker')));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'chat-who-answers');
     expect(find.byKey(const Key('ask-assistant-echo')), findsOneWidget);
     await tester.tap(find.byKey(const Key('ask-assistant-a2')));
     await tester.pumpAndSettle();

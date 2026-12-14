@@ -319,7 +319,8 @@ final class _DoneChip extends StatelessWidget {
       button: true,
       enabled: onTap != null,
       excludeSemantics: true,
-      label: 'Done',
+      // Confirm, as in Ask: it runs the action (sends the email); Done is what it says after
+      label: 'Confirm',
       onTap: onTap,
       child: Opacity(
         opacity: onTap == null ? 0.5 : 1,
@@ -334,7 +335,7 @@ final class _DoneChip extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 child: Text(
-                  'Done',
+                  'Confirm',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: palette.onAccent, fontWeight: FontWeight.w600),
                 ),

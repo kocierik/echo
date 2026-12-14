@@ -160,6 +160,11 @@ final class EchoPalette extends ThemeExtension<EchoPalette> {
 class AppTheme {
   static const minimumInteractiveDimension = 44.0;
 
+  /// Null in the app (the system font). The screenshots of the tests set a real font: without
+  /// it, styles that name no family draw as boxes there.
+  @visibleForTesting
+  static String? debugFontFamily;
+
   /// Panels and the tiles inside them.
   static const panelRadius = 22.0;
   static const tileRadius = 14.0;
@@ -358,6 +363,7 @@ class AppTheme {
       double height = 1.3,
     }) {
       return TextStyle(
+        fontFamily: debugFontFamily,
         fontSize: size,
         fontWeight: weight,
         color: color ?? palette.text,

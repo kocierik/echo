@@ -43,7 +43,7 @@ final class _NotificationSettingsScreenState extends State<NotificationSettingsS
       icon: icon,
       title: title,
       subtitle: subtitle,
-      trailing: Switch(
+      trailing: Switch.adaptive(
         key: Key(key),
         value: value,
         onChanged: (on) => _set(key, on),
@@ -61,12 +61,10 @@ final class _NotificationSettingsScreenState extends State<NotificationSettingsS
           key: NotificationPreferences.briefingsKey,
           icon: Icons.event_note_outlined,
           title: 'Briefings',
-          subtitle: 'Before a meeting: 10 minutes before, when you have tasks, a promise or a '
-              'recent conversation with someone there. From Google Calendar, or from the '
-              "${PhoneWords.phone}'s calendar (Profile → ${PhoneWords.onThisPhone}).\n"
-              'When someone you know starts talking: Echo recognizes a voice you named and '
-              'tells you at once what you promised each other and when you last talked. At '
-              'most once every 4 hours for each person.',
+          // Short enough for the row's four lines: the second case was never read
+          subtitle: '10 minutes before a meeting, and when a voice you named starts talking: '
+              'what you promised each other and when you last talked. Meetings come from '
+              'your calendar (Account → Connections).',
           value: _choices.briefings,
         ),
         _row(

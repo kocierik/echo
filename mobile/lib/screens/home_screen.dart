@@ -812,7 +812,9 @@ final class _HomeScreenState extends State<HomeScreen> with TaskEditing {
             ),
           ),
         SliverList.list(children: [
-          if (DeviceProblemPanel.shows(device.connectionState))
+          // Not paired in the first days: the start panel below already offers Pair
+          if (DeviceProblemPanel.shows(device.connectionState) &&
+              !(firstDays && device.connectionState == DeviceConnectionState.unpaired))
             inset(DeviceProblemPanel(
               state: device.connectionState,
               pendingBytes: device.bufferBytes,

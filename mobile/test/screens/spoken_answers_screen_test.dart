@@ -5,6 +5,7 @@ import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../support/screenshot.dart';
 
 void main() {
   testWidgets('the three choices; a tap keeps it; Try it speaks', (tester) async {
@@ -21,6 +22,7 @@ void main() {
     }
     await tester.tap(find.text('Headphones'));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'spoken-answers');
     expect(store.value, SpokenAnswers.headphones);
 
     await tester.tap(find.byKey(const Key('spoken-answers-try')));

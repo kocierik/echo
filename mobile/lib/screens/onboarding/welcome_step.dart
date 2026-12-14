@@ -200,16 +200,9 @@ final class _WelcomeStepState extends State<WelcomeStep>
                           ),
                         ),
                       ],
+                      // No Apple button until Sign in with Apple exists: a first tap that
+                      // only says "coming soon" is a dead end
                       const SizedBox(height: 24),
-                      _SignInButton(
-                        key: const Key('welcome-apple'),
-                        label: 'Continue with Apple',
-                        background: palette.text,
-                        foreground: palette.background,
-                        icon: Icon(Icons.apple, size: 22, color: palette.background),
-                        onPressed: () => _comingSoon('Apple'),
-                      ),
-                      const SizedBox(height: 10),
                       if (widget.onGoogleToken == null)
                         _SignInButton(
                           key: const Key('welcome-google'),

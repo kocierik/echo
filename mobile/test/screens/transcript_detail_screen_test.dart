@@ -7,6 +7,7 @@ import 'package:echo_app/services/api/api_service.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../support/screenshot.dart';
 
 void main() {
   testWidgets('unchanged and empty transcript cannot be saved', (tester) async {
@@ -54,6 +55,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('save-transcript')));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'transcript-edit');
 
     expect(api.corrections, [
       const _CorrectionCall('segment-1', 'Edited memory', 'self'),
@@ -76,7 +78,7 @@ void main() {
     await tester.tap(find.byKey(const Key('save-transcript')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Reprocessing memory'), findsOneWidget);
+    expect(find.text('Saved. Updating what Echo learned…'), findsOneWidget);
   });
 
   testWidgets('queue failure preserves correction and shows warning',
@@ -100,7 +102,7 @@ void main() {
     expect(find.text('Saved correction'), findsOneWidget);
     expect(
       find.text(
-        'Correction saved, but reprocessing needs retry or attention.',
+        'Correction saved, but Echo could not update what it learned. Try saving again.',
       ),
       findsOneWidget,
     );
@@ -221,6 +223,27 @@ void main() {
 
     expect(attempts, 2);
     expect(find.text('deleted:true'), findsOneWidget);
+  });
+
+  testWidgets('going back with an unsaved line asks first', (tester) async {
+    await _pumpDetail(tester, _FakeTranscriptMemoryApi(), withHost: true);
+    await tester.tap(find.byKey(const Key('open-transcript-detail')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('transcript-text-field')), 'Changed');
+    await tester.pump();
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes to this line?'), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('transcript-text-field')), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('transcript-discard')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('open-transcript-detail')), findsOneWidget);
   });
 }
 

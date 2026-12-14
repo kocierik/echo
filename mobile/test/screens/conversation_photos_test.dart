@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_memory_api.dart';
+import '../support/screenshot.dart';
 
 final class _PhotoMemoryApi extends FakeMemoryApi implements PhotoApi {
   _PhotoMemoryApi({super.details});
@@ -86,6 +87,7 @@ void main() {
       home: ConversationDetailScreen(conversationId: 'c1', api: api),
     ));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'conversation-photos');
 
     expect(find.text('Photos'), findsOneWidget);
     expect(find.byKey(const Key('conversation-photo-ph1')), findsOneWidget);

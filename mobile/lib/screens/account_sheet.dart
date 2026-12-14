@@ -425,6 +425,7 @@ class _AccountSheetState extends State<AccountSheet> {
               subtitle: 'What Echo keeps, places visited, health.',
               onTap: () => _push(PrivacySettingsScreen(
                 appController: _appController,
+                account: _api,
                 onOpenTranscripts: widget.onOpenTranscripts,
                 collecting: [
                   if (places != null)
@@ -661,7 +662,7 @@ final class _PendantCard extends StatelessWidget {
                   ),
                   Semantics(
                     label: 'Mute',
-                    child: Switch(
+                    child: Switch.adaptive(
                       key: const Key('account-mute'),
                       value: state == DeviceConnectionState.muted,
                       onChanged: canMute ? onMute : null,

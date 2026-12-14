@@ -17,8 +17,9 @@ class EchoGroup extends StatelessWidget {
     final palette = EchoPalette.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      // Stretched: a row narrower than the panel would be centred, and tappable only on its text
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (header != null)
             Padding(
@@ -35,6 +36,7 @@ class EchoGroup extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             clipBehavior: Clip.antiAlias,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < children.length; i++) ...[
                   if (i > 0)

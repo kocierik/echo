@@ -241,6 +241,7 @@ CREATE TABLE users (
     instructions TEXT,                   -- the user's own instructions to Echo (022)
     plan VARCHAR(20) NOT NULL DEFAULT 'free',  -- free | plus | unlimited (025)
     other_languages JSONB NOT NULL DEFAULT '[]',  -- other languages heard: ["en", "es"] (027)
+    audio_retention_days INTEGER,        -- transcribed audio kept: 1|7|30|365; null: server's (055)
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

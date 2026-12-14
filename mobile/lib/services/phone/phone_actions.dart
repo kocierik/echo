@@ -115,7 +115,7 @@ final class PhoneActionsService {
     if (app == null) return _error('Unknown tool: $tool');
     final name = app == PhoneApp.reminders ? 'Reminders' : 'Calendar';
     if (!_choices.isOn(app)) {
-      return _error('$name is turned off in Echo (Profile → ${PhoneWords.onThisPhone})');
+      return _error('$name is turned off in Echo (Account → Connections → ${PhoneWords.onThisPhone})');
     }
     if (await _calendar.access(app) != PhoneAccess.granted) {
       return _error(

@@ -1,6 +1,7 @@
 """Delete expired audio while preserving segment metadata.
 
-Transcribed audio goes after `completed_audio_retention_hours`, audio that failed after
+Transcribed audio goes after the days its account chose in Privacy (`users.audio_retention_days`),
+else `completed_audio_retention_hours`; audio that failed after
 `incomplete_audio_retention_days`; deferred audio waits for its transcription. Tracked
 runs and their steps (core/runs.py) go after `run_retention_days`.
 """
@@ -11,12 +12,13 @@ from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, literal, literal_column, or_, select
 
 from app.core.config import settings
 from app.core.database import async_session
 from app.core.runs import purge_older_than
 from app.models.segment import Segment
+from app.models.user import User
 from app.workers.lifecycle import sleep_or_shutdown
 
 logger = logging.getLogger(__name__)
@@ -38,17 +40,24 @@ def _build_retention_query(now: datetime):
 
     completed_cutoff = now - timedelta(hours=settings.completed_audio_retention_hours)
     incomplete_cutoff = now - timedelta(days=settings.incomplete_audio_retention_days)
+    # The account's choice in Privacy, else the server's; a key without an account has none
+    chosen = User.audio_retention_days
+    completed_expired = or_(
+        and_(chosen.is_(None), Segment.recorded_at < completed_cutoff),
+        and_(
+            chosen.isnot(None),
+            Segment.recorded_at < literal(now) - chosen * literal_column("interval '1 day'"),
+        ),
+    )
 
     return (
         select(Segment)
+        .outerjoin(User, User.id == Segment.user_id)
         .where(Segment.audio_path.isnot(None))
         .where(Segment.audio_path != "")
         .where(
             or_(
-                and_(
-                    Segment.transcription_status == "completed",
-                    Segment.recorded_at < completed_cutoff,
-                ),
+                and_(Segment.transcription_status == "completed", completed_expired),
                 # Deferred speech (past the plan's budget) keeps its audio until it is
                 # transcribed: it is late, never lost (services/accounts/plans.py)
                 and_(
@@ -60,7 +69,7 @@ def _build_retention_query(now: datetime):
         )
         .order_by(Segment.recorded_at.asc(), Segment.id.asc())
         .limit(RETENTION_BATCH_SIZE)
-        .with_for_update(skip_locked=True)
+        .with_for_update(of=Segment, skip_locked=True)
     )
 
 

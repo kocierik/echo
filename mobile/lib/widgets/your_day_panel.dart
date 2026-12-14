@@ -244,7 +244,8 @@ final class _TimelineRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 46,
+          // Grows with the text size: "09:00" never splits in two
+          width: MediaQuery.textScalerOf(context).scale(46),
           child: Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text(
@@ -291,6 +292,8 @@ final class _ConversationBlock extends StatelessWidget {
       // Where it happened, when Places visited is on: "Cena con Marco — Trattoria da Mario"
       if (place != null) place,
       if (duration != null) duration,
+      // Said in words too: the blue tint alone means nothing to VoiceOver or to colour blindness
+      if (c.taskCount > 0) c.taskCount == 1 ? '1 task' : '${c.taskCount} tasks',
     ];
     final radius = BorderRadius.circular(AppTheme.tileRadius);
     return Semantics(

@@ -151,7 +151,7 @@ class SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = EchoPalette.of(context);
     final foreground = destructive ? palette.red : palette.text;
-    return CupertinoListTile(
+    final tile = CupertinoListTile(
       backgroundColor: palette.surface,
       backgroundColorActivated: palette.surface2,
       onTap: onTap,
@@ -170,14 +170,18 @@ class SettingsRow extends StatelessWidget {
             ),
       trailing: trailing ?? (onTap == null ? null : const CupertinoListTileChevron()),
     );
+    // A row that is only its switch: VoiceOver hears "Calendar, switch, on", not "switch, on"
+    return onTap == null && trailing is Switch ? MergeSemantics(child: tile) : tile;
   }
 }
 
+/// A line under the rows: help in grey; red for an error, green only for a [success].
 class SettingsMessage extends StatelessWidget {
-  const SettingsMessage(this.text, {this.error = false, super.key});
+  const SettingsMessage(this.text, {this.error = false, this.success = false, super.key});
 
   final String text;
   final bool error;
+  final bool success;
 
   @override
   Widget build(BuildContext context) {
@@ -187,7 +191,11 @@ class SettingsMessage extends StatelessWidget {
       child: Text(
         text,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: error ? palette.red : palette.green,
+              color: error
+                  ? palette.red
+                  : success
+                      ? palette.green
+                      : palette.text2,
             ),
       ),
     );

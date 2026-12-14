@@ -7,6 +7,7 @@ import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../support/screenshot.dart';
 
 final _now = DateTime(2026, 10, 22, 12);
 
@@ -136,6 +137,7 @@ void main() {
       await _detail(tester, _FakeRoutinesApi([
         _routine(extra: const {'assistant_id': 'a1', 'assistant_name': 'Dieta', 'assistant_emoji': '🥗'}),
       ]));
+        await screenshot(tester, 'routine');
 
       expect(find.text('On · next tomorrow 07:00'), findsOneWidget);
       expect(find.text('Runs as 🥗 Dieta'), findsOneWidget);

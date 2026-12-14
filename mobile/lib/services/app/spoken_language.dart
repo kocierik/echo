@@ -9,6 +9,9 @@ final class AccountInfo {
     this.instructions,
     this.otherLanguages = const [],
     this.hasPassword = true,
+    this.audioRetentionDays,
+    this.audioKeptHours,
+    this.failedAudioKeptDays,
   });
 
   factory AccountInfo.fromJson(Map<String, dynamic> json) {
@@ -26,6 +29,9 @@ final class AccountInfo {
         (json['other_languages'] as List<dynamic>? ?? const []).whereType<String>(),
       ),
       hasPassword: json['has_password'] as bool? ?? true,
+      audioRetentionDays: json['audio_retention_days'] as int?,
+      audioKeptHours: json['audio_kept_hours'] as int?,
+      failedAudioKeptDays: json['failed_audio_kept_days'] as int?,
     );
   }
 
@@ -45,7 +51,25 @@ final class AccountInfo {
 
   /// False for an account made with Google: deleting it asks Google, not a password.
   final bool hasPassword;
+
+  /// Privacy: the days transcribed audio is kept, as the user chose (null: the server's),
+  /// what applies now in hours, and how long audio that failed waits to be tried again.
+  /// The hours and days are null from a server that does not say them.
+  final int? audioRetentionDays;
+  final int? audioKeptHours;
+  final int? failedAudioKeptDays;
 }
+
+/// How long the account keeps its audio (Privacy).
+abstract interface class RetentionApi {
+  Future<AccountInfo> me();
+
+  /// One of [audioRetentionChoices]; null goes back to the server's.
+  Future<AccountInfo> setAudioRetention(int? days);
+}
+
+/// What Privacy offers, in days, with their names.
+const audioRetentionChoices = {1: '1 day', 7: '1 week', 30: '1 month', 365: '1 year'};
 
 abstract interface class AccountApi {
   Future<AccountInfo> me();

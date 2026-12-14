@@ -1,7 +1,7 @@
 # Echo — Development Commands
 .PHONY: help up down build logs logs-api logs-worker test test-all lint fmt deploy db-reset db-migrate \
 	db-new-migration shell worker create-key create-user set-password set-plan revoke-example-key \
-	eval-llm eval-retrieval eval-stt-collect eval-stt usage runs routine-titles coverage-new
+	eval-llm eval-retrieval eval-stt-collect eval-stt usage runs routine-titles screenshots accessibility coverage-new
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -67,6 +67,14 @@ reembed-voices: ## After a voice model change (migration 049): new fingerprints 
 
 usage: ## What a day of Echo costs, per user and kind of work: make usage [DAYS=7]
 	docker compose exec -T api python -m app.cli.usage --days "$(or $(DAYS),7)"
+
+FLUTTER = docker run --rm -v "$(CURDIR)/mobile":/app -w /app -v echo-pub-cache:/root/.pub-cache ghcr.io/cirruslabs/flutter:stable
+
+screenshots: ## Every screen the tests show, iPhone-sized, light/dark/large text, in mobile/build/screenshots/
+	$(FLUTTER) sh -c "flutter pub get >/dev/null && rm -rf build/screenshots && flutter test --dart-define=SCREENSHOTS=true test/screens"
+
+accessibility: ## Flutter's accessibility guidelines (44 pt taps, labels, contrast) on the same screens, printed
+	$(FLUTTER) sh -c "flutter pub get >/dev/null && flutter test --dart-define=A11Y=true test/screens 2>&1 | grep '^\[a11y'"
 
 routine-titles: ## Once: a title for the routines made before they had one
 	docker compose exec -T api python -m app.cli.routine_titles

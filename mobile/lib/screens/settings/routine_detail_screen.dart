@@ -264,11 +264,20 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Its name, as the list shows it; the instruction under it, when it has one
                       Text(
-                        routine.instruction,
-                        key: const Key('routine-instruction'),
+                        routine.label,
+                        key: Key(routine.title == null ? 'routine-instruction' : 'routine-title'),
                         style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.2),
                       ),
+                      if (routine.title != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          routine.instruction,
+                          key: const Key('routine-instruction'),
+                          style: textTheme.bodyMedium?.copyWith(color: palette.text2),
+                        ),
+                      ],
                       const SizedBox(height: 4),
                       Text(status.$1, key: const Key('routine-status'),
                           style: textTheme.bodySmall?.copyWith(color: status.$2)),

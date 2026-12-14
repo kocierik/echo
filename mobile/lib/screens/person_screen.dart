@@ -457,6 +457,7 @@ final class PersonTile extends StatelessWidget {
       label: [person.name, if (details.isNotEmpty) details, if (counts.isNotEmpty) counts]
           .join('. '),
       excludeSemantics: true,
+      onTap: onTap,
       child: InkWell(
         key: Key('person-${person.id}'),
         onTap: onTap,

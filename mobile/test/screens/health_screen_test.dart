@@ -3,6 +3,7 @@ import 'package:echo_app/services/api/health_api.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../support/screenshot.dart';
 
 final class _Api implements HealthApi {
   _Api(this.days);
@@ -47,10 +48,11 @@ void main() {
           HealthDayInfo(
               day: DateTime(2026, 11, 5), sleepMinutes: 410, steps: 8421, exerciseMinutes: 32),
         ]));
+        await screenshot(tester, 'health');
 
     expect(find.byKey(const Key('health-day-2026-11-05')), findsOneWidget);
     expect(find.text('6 h 50'), findsOneWidget);
-    expect(find.text('8421'), findsOneWidget);
+    expect(find.text('8421 steps'), findsOneWidget);
     expect(find.text('32 min'), findsOneWidget);
   });
 

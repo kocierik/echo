@@ -5,6 +5,7 @@ import 'package:echo_app/services/api/demo_api.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../support/screenshot.dart';
 
 final class _Api implements ExampleDataApi {
   _Api({this.on = false});
@@ -46,6 +47,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('example-data-switch')));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'example-data');
 
     expect(api.sets, [true]);
     expect(_switch(tester).value, isTrue);

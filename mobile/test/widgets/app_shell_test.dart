@@ -49,7 +49,7 @@ void main() {
       expect(find.bySemanticsLabel('Today'), findsOneWidget);
       expect(find.bySemanticsLabel('Library'), findsOneWidget);
       expect(find.bySemanticsLabel('Profile'), findsNothing);
-      expect(find.byIcon(CupertinoIcons.clock), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.sun_max), findsOneWidget);
       expect(find.byIcon(CupertinoIcons.square_stack_3d_up), findsOneWidget);
       expect(find.byType(BackdropFilter), findsOneWidget);
     });
@@ -278,7 +278,7 @@ void main() {
       DeviceConnectionState.scanning: 'Connecting',
       DeviceConnectionState.connecting: 'Connecting',
       DeviceConnectionState.bonding: 'Connecting',
-      DeviceConnectionState.listening: 'On',
+      DeviceConnectionState.listening: 'Listening',
       DeviceConnectionState.muted: 'Muted',
       DeviceConnectionState.turningOff: 'Turning off',
       DeviceConnectionState.off: 'Off',
@@ -315,7 +315,7 @@ void main() {
           ),
         ),
       ));
-      expect(find.text('82%'), findsOneWidget);
+      expect(find.text('Listening · 82%'), findsOneWidget);
     });
 
     testWidgets('a tap opens settings; a long press mutes only when it can',

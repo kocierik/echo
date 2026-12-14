@@ -71,7 +71,11 @@ final class TaskTile extends StatelessWidget {
                   ),
           ),
           Expanded(
-            child: Padding(
+            // The text opens where it was said, the obvious tap; the menu keeps "Not a task"
+            child: InkWell(
+              key: Key('task-open-${task.id}'),
+              onTap: onOpenConversation,
+              child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,6 +120,7 @@ final class TaskTile extends StatelessWidget {
                   if (showSource && source != null) SourceQuote(text: source),
                 ],
               ),
+            ),
             ),
           ),
           if (onDismiss != null || onOpenConversation != null)

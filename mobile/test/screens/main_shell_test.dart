@@ -14,6 +14,7 @@ import 'package:echo_app/widgets/account_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../support/screenshot.dart';
 
 /// Some tab animates for ever, so pumpAndSettle never returns: a second of frames instead.
 Future<void> settle(WidgetTester tester) async {
@@ -59,6 +60,7 @@ void main() {
 
   testWidgets('a person request opens the person in Library, with the bar', (tester) async {
     await pumpShell(tester);
+    await screenshot(tester, 'shell-person');
     appController.pendingPersonId.value = 'person-1';
     await settle(tester);
 

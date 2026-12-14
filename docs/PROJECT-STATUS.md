@@ -16,6 +16,15 @@ Analisi della codebase: cosa c'è, cosa funziona, cosa è rotto e cosa manca.
   buffer del ciondolo a `PUT /api/device/buffer`, e il server ne tiene uno per giorno (`device_buffer_days`).
   Fra qualche settimana dice se la scheda serve: in memoria stanno ~27 minuti di parlato, e l'audio lascia
   il ciondolo solo quando il server l'ha (`UPLOAD_OK`). Parte con la prossima build dell'app.
+- **Revisione della UI e tetto per richiesta (13–14/12, migrazione 055):**
+  - `make screenshots` e `make accessibility`: le schermate dei test in formato iPhone e le linee guida di
+    accessibilità di Flutter; una revisione con tre agenti in [ux-review-2026-12](ux-review-2026-12/README.md),
+    con ~35 correzioni piccole fatte e le scelte più grandi da decidere.
+  - **Audio in Privacy:** quanto tenere l'audio trascritto lo sceglie ogni account (1 giorno … 1 anno,
+    `users.audio_retention_days`); senza scelta vale `COMPLETED_AUDIO_RETENTION_HOURS`.
+  - **Tetto per richiesta** (chat e voce, non le routine): 20 passi, 300k token, 45 s; oltre, nessuna nuova
+    chiamata parte e la risposta lo dice (`REQUEST_MAX_STEPS`, `REQUEST_MAX_TOKENS`, `REQUEST_TIMEOUT_SECONDS`).
+  - Le esecuzioni `interrupted` tengono token e costo dei loro passi; la pulizia all'avvio si arrende dopo 10 s.
 - **App e cartelle (04–05/12, migrazioni 051–053):**
   - Le **Apps** sostituiscono assistenti e catalogo di routine: un'app è una chat (l'assistente) più le sue
     routine. Store in Library → Apps e "Apps for you" su Today; "Make an app" da una frase.
@@ -485,11 +494,8 @@ Aperti dal lavoro del 17–23/11:
   comunque con i passaggi corti, ma peggio; pdfminer.six regge spazi un po' più stretti, da provare sul file vero.
 - **Assistenti, "New assistant":** l'app leggeva i modelli come oggetto invece che come lista ("invalid
   response"); corretto il 05/11, serve una nuova build.
-- **Tracciamento delle esecuzioni (U1):** il documento del 05/11 riportava il server alla migrazione 030
-  e indicava che la 031 non era applicata. Lo stato attuale del server non è verificato; controllarlo
-  con `alembic current` prima del prossimo deploy. Da sistemare prima di accenderlo: il test sul p95 di `record_step` fallisce
-  sotto misura della copertura, la chiusura delle esecuzioni interrotte all'avvio non ha un timeout, e le
-  esecuzioni `interrupted` hanno token e costo a zero.
+- **Tracciamento delle esecuzioni (U1):** acceso in compose; i tre difetti noti sono chiusi (il test del p95
+  salta sotto copertura, la pulizia all'avvio ha un limite di 10 s, le `interrupted` sommano i loro passi).
 - **Speaker (#11):** con il profilo vocale registrato decidono le impronte (CAM++) e la regola del volume;
   senza, la soglia di energia.
 - **Entità nella lingua parlata:** nomi e contenuti di task/eventi restano nella lingua della trascrizione

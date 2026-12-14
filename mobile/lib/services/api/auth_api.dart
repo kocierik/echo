@@ -65,7 +65,8 @@ abstract interface class DevicesApi {
 }
 
 /// Signing in gives this phone its own key; signing out and revoking take keys away.
-mixin AuthEndpoints on ApiClient implements DevicesApi, AccountApi, InstructionsApi {
+mixin AuthEndpoints on ApiClient
+    implements DevicesApi, AccountApi, InstructionsApi, RetentionApi {
   /// Signs in and keeps the key this phone was given, for the server set in Settings
   /// (development) or the one built into the app.
   ///
@@ -127,6 +128,12 @@ mixin AuthEndpoints on ApiClient implements DevicesApi, AccountApi, Instructions
   Future<AccountInfo> setInstructions(String? instructions) async {
     final response =
         await patch('/api/auth/me', body: {'instructions': instructions?.trim() ?? ''});
+    return parse(response.data, (data) => AccountInfo.fromJson(data as Map<String, dynamic>));
+  }
+
+  @override
+  Future<AccountInfo> setAudioRetention(int? days) async {
+    final response = await patch('/api/auth/me', body: {'audio_retention_days': days});
     return parse(response.data, (data) => AccountInfo.fromJson(data as Map<String, dynamic>));
   }
 

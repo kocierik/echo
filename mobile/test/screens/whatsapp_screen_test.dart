@@ -5,6 +5,7 @@ import 'package:echo_app/services/api/whatsapp_api.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../support/screenshot.dart';
 
 final class _WhatsApp implements WhatsAppApi {
   WhatsAppStatus status = const WhatsAppStatus(available: true, state: 'unlinked');
@@ -66,6 +67,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('whatsapp-phone')), '+39 333 000 0000');
     await tester.tap(find.byKey(const Key('whatsapp-link')));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'whatsapp');
 
     expect(api.linked, ['+39 333 000 0000']);
     expect(find.text('ABCD-1234'), findsOneWidget);

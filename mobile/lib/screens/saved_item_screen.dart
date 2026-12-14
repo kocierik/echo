@@ -72,7 +72,7 @@ final class _SavedItemScreenState extends State<SavedItemScreen> {
     try {
       lists = await widget.api.listSavedLists();
     } catch (error) {
-      _snack(userMessage(error, 'Could not load the lists.'));
+      _snack(userMessage(error, 'Could not load your folders.'));
       return;
     }
     if (!mounted) return;
@@ -95,7 +95,7 @@ final class _SavedItemScreenState extends State<SavedItemScreen> {
             ListTile(
               key: const Key('move-new-list'),
               leading: const Icon(CupertinoIcons.add),
-              title: const Text('New list…'),
+              title: const Text('New folder…'),
               onTap: () async {
                 final name = await _askName(context);
                 if (name != null && context.mounted) Navigator.of(context).pop(name);
@@ -160,8 +160,9 @@ final class _SavedItemScreenState extends State<SavedItemScreen> {
   Widget build(BuildContext context) {
     final detail = _detail;
     if (detail != null) {
+      // The thing is the title; its folder is a line under it
       return EchoLargeTitlePage(
-        title: detail.item.list,
+        title: detail.item.title,
         onRefresh: _load,
         slivers: _content(context, detail),
       );
@@ -210,7 +211,9 @@ final class _SavedItemScreenState extends State<SavedItemScreen> {
                       padding: const EdgeInsets.only(bottom: 16),
                       caption: 'Photo from Echo · ${formatTime(item.savedAt)}',
                     ),
-                  Text(item.title, style: textTheme.headlineSmall),
+                  Text('In ${item.list}',
+                      key: const Key('saved-item-folder'),
+                      style: textTheme.bodyMedium?.copyWith(color: palette.text2)),
                   if (item.details != null) ...[
                     const SizedBox(height: 4),
                     Text(item.details!, style: textTheme.bodyLarge),
@@ -377,7 +380,7 @@ final class _NewListDialogState extends State<_NewListDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('New list'),
+      title: const Text('New folder'),
       content: TextField(
         key: const Key('new-list-name'),
         controller: _name,

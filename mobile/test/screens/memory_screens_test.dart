@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_memory_api.dart';
+import '../support/screenshot.dart';
 
 final class _Memory implements AboutYouApi, DocumentsApi {
   List<UserFact> kept = [
@@ -122,6 +123,7 @@ void main() {
     expect(find.descendant(of: mapAction, matching: find.text('Map')), findsOneWidget);
     await tester.tap(mapAction);
     await tester.pumpAndSettle();
+    await screenshot(tester, 'people');
     expect(opened, isTrue);
   });
 
@@ -167,6 +169,7 @@ void main() {
     expect(find.textContaining('Add the people you want Echo to remember'), findsOneWidget);
     await tester.tap(find.byKey(const Key('people-add')));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'people-empty');
     await tester.enterText(find.byKey(const Key('people-add-name')), '  Marco Rossi ');
     await tester.tap(find.byKey(const Key('people-add-confirm')));
     await tester.pumpAndSettle();
@@ -187,6 +190,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('fact-keep-s1')));
       await tester.pumpAndSettle();
+      await screenshot(tester, 'about-you');
 
       expect(api.suggestions, isEmpty);
       expect(api.kept.map((f) => f.text), contains('Gioca a padel il giovedì'));

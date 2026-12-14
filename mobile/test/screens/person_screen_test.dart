@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_memory_api.dart';
+import '../support/screenshot.dart';
 
 void main() {
   final now = DateTime(2026, 10, 14, 18);
@@ -98,6 +99,7 @@ void main() {
 
   testWidgets('shows who they are and everything linked to them', (tester) async {
     await pump(tester, FakeMemoryApi()..personDetails = {'p1': marco()});
+    await screenshot(tester, 'person');
 
     expect(find.text('MR'), findsOneWidget);
     expect(find.text('Marco Rossi'), findsWidgets); // large title and its collapsed twin

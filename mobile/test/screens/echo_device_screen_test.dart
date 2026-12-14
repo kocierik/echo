@@ -13,6 +13,7 @@ import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../support/screenshot.dart';
 
 void main() {
   testWidgets('renders listening muted connecting and offline truthfully',
@@ -43,6 +44,7 @@ void main() {
     );
     addTearDown(fixture.dispose);
     await fixture.pump(tester);
+    await screenshot(tester, 'pendant');
 
     // The large title also keeps a collapsed copy in the bar.
     expect(find.text('Echo'), findsAtLeastNWidgets(1));
@@ -245,8 +247,9 @@ void main() {
     expect(find.text('2'), findsOneWidget);
     expect(find.text('Firmware'), findsOneWidget);
     expect(find.text('1.4.7'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
-    expect(find.text('12000'), findsOneWidget);
+    // In the wearer's words: recordings waiting, and the lost ones
+    expect(find.text('3 recordings'), findsOneWidget);
+    expect(find.text('Lost recordings'), findsOneWidget);
     expect(find.text('7'), findsOneWidget);
   });
 

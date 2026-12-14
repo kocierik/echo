@@ -92,7 +92,7 @@ final class _ExampleDataScreenState extends State<ExampleDataScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                 )
-              : Switch(
+              : Switch.adaptive(
                   key: const Key('example-data-switch'),
                   value: on,
                   onChanged: _busy ? null : (value) => unawaited(_set(value)),
@@ -107,6 +107,7 @@ final class _ExampleDataScreenState extends State<ExampleDataScreen> {
           const SettingsMessage(
             'Added. Echo is reading the conversations: in a minute or two they are in '
             'Today and Memory, with their summaries.',
+            success: true,
             key: Key('example-data-reading'),
           ),
         if (_error case final error?) SettingsMessage(error, error: true),

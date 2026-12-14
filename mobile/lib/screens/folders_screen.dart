@@ -165,11 +165,27 @@ final class _FoldersScreenState extends State<FoldersScreen> {
     });
   }
 
+  /// Found it: the place goes at once, but is deleted only once Undo is no longer offered:
+  /// a tap beside Directions must not lose where the car is.
   Future<void> _found(SavedItem item) async {
     setState(() => _busy.add(item.id));
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final closed = await messenger
+        .showSnackBar(SnackBar(
+          content: Text('${item.title} removed.'),
+          action: SnackBarAction(label: 'Undo', onPressed: () {}),
+          // It must go by itself: the deletion waits for it (one with an action stays otherwise)
+          persist: false,
+          duration: const Duration(seconds: 5),
+        ))
+        .closed;
+    if (closed == SnackBarClosedReason.action) {
+      if (mounted) setState(() => _busy.remove(item.id));
+      return;
+    }
     try {
       await widget.api.deleteSavedItem(item.id);
-      await _load();
+      if (mounted) await _load();
     } catch (error) {
       if (mounted) _snack(userMessage(error, 'Could not remove it.'));
     } finally {
@@ -335,7 +351,8 @@ final class _FoldersScreenState extends State<FoldersScreen> {
                   ),
                 ),
               ),
-            for (final item in _places)
+            // One being removed (Found it, Undo still offered) is already gone from here
+            for (final item in _places.where((place) => !_busy.contains(place.id)))
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: SavedPlaceCard(
@@ -424,6 +441,8 @@ final class _FolderTile extends StatelessWidget {
       label: '${folder.name}, ${folder.summary}',
       button: true,
       excludeSemantics: true,
+      // The InkWell's tap is hidden with its semantics: given here, Voice Control sees it
+      onTap: onTap,
       child: Material(
         color: palette.surface,
         borderRadius: BorderRadius.circular(14),

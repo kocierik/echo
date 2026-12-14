@@ -24,6 +24,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/plan_test.dart' show planJson;
 import '../support/fake_memory_api.dart';
+import '../support/screenshot.dart';
 
 void main() {
   // A Wednesday evening
@@ -145,7 +146,11 @@ void main() {
     });
 
     testWidgets('without a paired Echo it offers pairing', (tester) async {
-      await pumpToday(tester, status: unpaired);
+      // After the first days: then the start panel offers Pair instead
+      await pumpToday(tester, status: unpaired, api: FakeTodayApi(conversations: [
+        card('lunch', startedAt: DateTime(2026, 10, 14, 12, 30)),
+      ]));
+      await screenshot(tester, 'today-unpaired');
 
       expect(find.text('No Echo paired'), findsOneWidget);
       await tester.tap(find.text('Pair Echo'));
@@ -184,6 +189,7 @@ void main() {
       );
       await pumpToday(tester, api: api);
       await tester.pumpAndSettle();
+      await screenshot(tester, 'today-confirm');
 
       expect(find.byKey(const Key('today-top-card')), findsOneWidget);
       expect(find.text('Email Ada'), findsOneWidget);
@@ -331,6 +337,7 @@ void main() {
         (tester) async {
       await pumpToday(tester, api: withConversations());
       await tester.pumpAndSettle();
+      await screenshot(tester, 'today');
 
       expect(find.text('3 conversations, 1 h 5 min'), findsOneWidget);
       expect(find.text('With Ada, Marco, Luca'), findsOneWidget);
@@ -419,6 +426,7 @@ void main() {
         (tester) async {
       await pumpToday(tester, status: unpaired);
       await tester.pumpAndSettle();
+      await screenshot(tester, 'today-first-days');
 
       expect(find.byKey(const Key('today-start')), findsOneWidget);
       // One step of three done (the voice, here): the bar says so
@@ -630,7 +638,7 @@ void main() {
       expect(find.byKey(const Key('action-confirm-a1')), findsNothing);
     });
 
-    testWidgets('the accent Done chip, 44 pt, with a light haptic', (tester) async {
+    testWidgets('the accent Confirm chip, 44 pt, with a light haptic', (tester) async {
       final haptics = <String>[];
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
         if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments as String);
@@ -644,7 +652,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final chip = find.byKey(const Key('action-confirm-a1'));
-      expect(find.descendant(of: chip, matching: find.text('Done')), findsOneWidget);
+      expect(find.descendant(of: chip, matching: find.text('Confirm')), findsOneWidget);
       expect(tester.getSize(chip).height, greaterThanOrEqualTo(44));
       final fill = tester.widget<Material>(
           find.descendant(of: chip, matching: find.byType(Material)).first);

@@ -222,8 +222,8 @@ final class _MemoryGraphScreenState extends State<MemoryGraphScreen> {
     return Positioned(
       left: position.dx - 56,
       top: position.dy - diameter / 2,
+      // No height: the name below the dot grows with the text size
       width: 112,
-      height: diameter + 24,
       child: Semantics(
         button: true,
         label: '${node.label}, ${node.weight} conversations',
@@ -233,7 +233,10 @@ final class _MemoryGraphScreenState extends State<MemoryGraphScreen> {
             key: Key('graph-node-${node.kind}:${node.id}'),
             behavior: HitTestBehavior.opaque,
             onTap: () => _openNode(node),
-            child: Column(
+            // At least 44 pt to tap, even for a small dot
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
@@ -281,6 +284,7 @@ final class _MemoryGraphScreenState extends State<MemoryGraphScreen> {
                   ),
                 ),
               ],
+            ),
             ),
           ),
         ),

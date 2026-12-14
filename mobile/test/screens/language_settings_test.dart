@@ -7,6 +7,7 @@ import 'package:echo_app/widgets/spoken_language_choice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../support/screenshot.dart';
 
 void main() {
   testWidgets('choosing Italiano changes the account and the dictation', (tester) async {
@@ -58,6 +59,7 @@ void main() {
       home: LanguageSettingsScreen(store: store),
     ));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'languages');
 
     expect(find.byKey(const Key('other-language-it')), findsNothing);
     expect(tester.widget<FilterChip>(find.byKey(const Key('other-language-en'))).selected,

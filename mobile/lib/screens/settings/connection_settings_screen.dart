@@ -165,7 +165,7 @@ class _ConnectionSettingsScreenState
                   ),
                 ),
                 if (_error != null) SettingsMessage(_error!, error: true),
-                if (_success != null) SettingsMessage(_success!),
+                if (_success != null) SettingsMessage(_success!, success: true),
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,

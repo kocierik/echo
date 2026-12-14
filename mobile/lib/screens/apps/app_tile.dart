@@ -41,8 +41,9 @@ final class AppGetButton extends StatelessWidget {
       style: FilledButton.styleFrom(
         minimumSize: const Size(72, 36),
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        backgroundColor: palette.surface2,
-        foregroundColor: palette.accent,
+        // The accent pair: blue on grey was 4.3:1, under the 4.5 small text needs
+        backgroundColor: palette.accentSoft,
+        foregroundColor: palette.onAccentSoft,
         textStyle: const TextStyle(fontWeight: FontWeight.w700),
       ),
       child: busy

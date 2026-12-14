@@ -161,7 +161,11 @@ class _MakeAppScreenState extends State<MakeAppScreen> {
             Row(
               children: [
                 Expanded(child: Text(title, style: textTheme.titleSmall)),
-                Switch(key: Key('make-$keyName-switch'), value: on, onChanged: onChanged),
+                Semantics(
+                  label: title,
+                  child: Switch.adaptive(
+                      key: Key('make-$keyName-switch'), value: on, onChanged: onChanged),
+                ),
               ],
             ),
             if (on) ...children,

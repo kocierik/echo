@@ -37,8 +37,10 @@ class _FakeSession:
     async def execute(self, query):
         self.executed_query = query
         params = query.compile(dialect=postgresql.dialect()).params
+        # The incomplete and the server's completed cutoff; `now` itself, last, serves the
+        # accounts that chose their own (none here)
         cutoffs = sorted(value for value in params.values() if isinstance(value, datetime))
-        incomplete_cutoff, completed_cutoff = cutoffs
+        incomplete_cutoff, completed_cutoff = cutoffs[:2]
         eligible = [
             segment
             for segment in self.segments
@@ -102,7 +104,7 @@ def test_retention_query_uses_exact_split_cutoffs_and_concurrent_batch_locking()
     assert "segments.audio_path != " in sql
     assert "ORDER BY segments.recorded_at ASC, segments.id ASC" in sql
     assert "LIMIT " in sql
-    assert "FOR UPDATE SKIP LOCKED" in sql
+    assert "FOR UPDATE OF segments SKIP LOCKED" in sql
     assert list(params.values()).count("completed") == 2
     assert now - timedelta(hours=24) in params.values()
     assert now - timedelta(days=7) in params.values()
@@ -274,3 +276,36 @@ async def test_deferred_audio_is_kept_past_the_incomplete_limit(db_session):
         await db_session.refresh(segment)
     assert segments["deferred"].audio_path == "/data/audio/deferred.adpcm"
     assert segments["failed"].audio_path is None
+
+
+async def test_an_account_keeps_its_audio_as_long_as_it_chose(db_session):
+    """Privacy's choice, per account: a month here, the server's 24 h for the others."""
+    from app.models.segment import Segment
+    from app.models.user import User
+    from tests.conftest import TEST_USER_ID, test_session
+
+    other = User(id=uuid.uuid4(), email=f"{uuid.uuid4()}@example.com", password_hash="")
+    db_session.add(other)
+    await db_session.flush()
+    now = datetime(2026, 10, 24, 12, tzinfo=timezone.utc)
+    two_days_ago = now - timedelta(days=2)
+    segments = {
+        who: Segment(
+            id=uuid.uuid4(), user_id=user_id, received_at=two_days_ago,
+            recorded_at=two_days_ago, duration_ms=5000, audio_path=f"/data/audio/{who}.opus",
+            audio_size_bytes=10, transcription_status="completed",
+        )
+        for who, user_id in (("month", other.id), ("default", TEST_USER_ID))
+    }
+    other.audio_retention_days = 30
+    db_session.add_all(segments.values())
+    await db_session.commit()
+
+    deleted: list[Path] = []
+    await cleanup_old_audio(now=now, session_factory=test_session, delete_file=deleted.append)
+    assert deleted == [Path("/data/audio/default.opus")]
+
+    other.audio_retention_days = 1
+    await db_session.commit()
+    await cleanup_old_audio(now=now, session_factory=test_session, delete_file=deleted.append)
+    assert deleted[-1] == Path("/data/audio/month.opus")

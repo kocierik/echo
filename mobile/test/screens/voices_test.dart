@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_memory_api.dart';
+import '../support/screenshot.dart';
 
 final class _VoiceMemoryApi extends FakeMemoryApi implements VoiceApi {
   _VoiceMemoryApi({super.details});
@@ -219,6 +220,7 @@ void main() {
         entities: const [MemoryEntity(id: 'e1', type: 'person', name: 'Sara')],
       );
       await openTranscript(tester);
+      await screenshot(tester, 'who-was-there');
 
       expect(find.text('Who was there?'), findsOneWidget);
       expect(find.text('You · 2 lines'), findsOneWidget);

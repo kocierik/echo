@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../models/plan_test.dart' show planJson;
+import '../support/screenshot.dart';
 
 final class _PlanApi implements PlanApi {
   _PlanApi(this.result);
@@ -35,6 +36,7 @@ void main() {
   testWidgets('within the budget: the plan, this month, the reset and what follows',
       (tester) async {
     await pump(tester, PlanInfo.fromJson(planJson()));
+    await screenshot(tester, 'plan');
 
     expect(find.text('Plus'), findsOneWidget);
     expect(find.text('12 h of 25 h this month'), findsOneWidget);

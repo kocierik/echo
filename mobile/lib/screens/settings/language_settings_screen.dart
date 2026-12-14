@@ -114,7 +114,8 @@ final class _LanguageSettingsScreenState extends State<LanguageSettingsScreen> {
                   )
                 : entry.key == _language
                     ? const Icon(Icons.check_rounded, semanticLabel: 'Selected')
-                    : null,
+                    // A choice, not a page: no chevron
+                    : const SizedBox(width: 24),
           ),
         if (others != null) ...[
           const SettingsSection('YOU ALSO HEAR'),

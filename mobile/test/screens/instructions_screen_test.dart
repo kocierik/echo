@@ -3,6 +3,7 @@ import 'package:echo_app/services/app/spoken_language.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../support/screenshot.dart';
 
 final class _FakeInstructionsApi implements InstructionsApi {
   final saved = <String?>[];
@@ -55,6 +56,7 @@ void main() {
     ));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'instructions');
 
     await tester.enterText(find.byKey(const Key('instructions-field')), '  Keep it short.  ');
     await tester.tap(find.text('Save'));

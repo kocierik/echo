@@ -276,7 +276,7 @@ final class _AssistantEditorScreenState extends State<AssistantEditorScreen> {
               child: Text(
                 _documentsUnknown
                     ? 'Could not load your documents.'
-                    : 'No documents yet: add them in Profile → Memory.',
+                    : 'No documents yet: add them in Library → Folders.',
                 style: hint,
               ),
             )

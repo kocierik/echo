@@ -46,6 +46,14 @@ async def test_register_keeps_the_phones_language(client):
     assert await language(unsaid) == settings.stt_language
 
 
+# The audio Privacy shows: no choice yet, so the server's
+_RETENTION = {
+    "audio_retention_days": None,
+    "audio_kept_hours": settings.completed_audio_retention_hours,
+    "failed_audio_kept_days": settings.incomplete_audio_retention_days,
+}
+
+
 async def test_me_reads_and_changes_the_language(client):
     key = {"X-API-Key": (await client.post(
         "/api/auth/register", json=_register("ada@x.io", language="en"))).json()["api_key"]}
@@ -53,7 +61,7 @@ async def test_me_reads_and_changes_the_language(client):
     me = await client.get("/api/auth/me", headers=key)
     assert me.json() == {
         "email": "ada@x.io", "language": "en", "name": None, "instructions": None,
-        "other_languages": [], "has_password": True,
+        "other_languages": [], "has_password": True, **_RETENTION,
     }
 
     changed = await client.patch("/api/auth/me", headers=key, json={"language": "it"})
@@ -72,7 +80,7 @@ async def test_me_reads_and_changes_the_name(client):
     me = (await client.get("/api/auth/me", headers=key)).json()
     assert me == {
         "email": "erik@x.io", "language": "en", "name": "Erik", "instructions": None,
-        "other_languages": [], "has_password": True,
+        "other_languages": [], "has_password": True, **_RETENTION,
     }
 
     cleared = await client.patch("/api/auth/me", headers=key, json={"name": "   "})
@@ -97,7 +105,7 @@ async def test_a_key_without_an_account_reads_the_default(client, auth_headers):
     assert me.status_code == 200
     assert me.json() == {
         "email": None, "language": settings.stt_language, "name": None, "instructions": None,
-        "other_languages": [], "has_password": True,
+        "other_languages": [], "has_password": True, **_RETENTION,
     }
     refused = await client.patch("/api/auth/me", headers=auth_headers, json={"language": "en"})
     assert refused.status_code == 409
@@ -172,3 +180,19 @@ async def test_stt_uses_the_owners_language(monkeypatch):
     )
 
     assert asked == ["en"]
+
+
+async def test_the_audio_kept_is_chosen_from_the_offered_days(client):
+    key = {"X-API-Key": (await client.post(
+        "/api/auth/register", json=_register("ugo@x.io"))).json()["api_key"]}
+
+    week = await client.patch("/api/auth/me", headers=key, json={"audio_retention_days": 7})
+    assert week.status_code == 200
+    assert (week.json()["audio_retention_days"], week.json()["audio_kept_hours"]) == (7, 168)
+    refused = await client.patch("/api/auth/me", headers=key, json={"audio_retention_days": 2})
+    assert refused.status_code == 422
+    # Another change keeps it; null goes back to the server's
+    kept = await client.patch("/api/auth/me", headers=key, json={"name": "Ugo"})
+    assert kept.json()["audio_retention_days"] == 7
+    back = await client.patch("/api/auth/me", headers=key, json={"audio_retention_days": None})
+    assert back.json()["audio_kept_hours"] == settings.completed_audio_retention_hours

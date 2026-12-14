@@ -254,10 +254,14 @@ class _InstalledAppScreenState extends State<InstalledAppScreen> {
                               ],
                             ),
                           ),
-                          Switch(
-                            key: Key('app-part-switch-${routine.id}'),
-                            value: routine.active,
-                            onChanged: (on) => unawaited(_setActive(routine, on)),
+                          // Named for VoiceOver: which part this switch turns on
+                          Semantics(
+                            label: routine.label,
+                            child: Switch.adaptive(
+                              key: Key('app-part-switch-${routine.id}'),
+                              value: routine.active,
+                              onChanged: (on) => unawaited(_setActive(routine, on)),
+                            ),
                           ),
                         ],
                       ),

@@ -247,7 +247,10 @@ final class _FolderScreenState extends State<FolderScreen> {
     final now = widget.clock();
     final open = [for (final item in detail.items) if (!item.done) item];
     final done = [for (final item in detail.items) if (item.done) item];
-    Widget row(SavedItem item) => InkWell(
+    // VoiceOver: "Milk, checked" or "not checked", as a checkbox
+    Widget row(SavedItem item) => Semantics(
+        checked: item.done,
+        child: InkWell(
           key: Key('check-${item.id}'),
           onTap: () => unawaited(_do(
             () => widget.api.setSavedDone(item.id, !item.done),
@@ -288,6 +291,7 @@ final class _FolderScreenState extends State<FolderScreen> {
               ),
             ),
           ),
+        ),
         );
     return [
       Padding(

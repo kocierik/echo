@@ -18,8 +18,8 @@ final class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       header: true,
-      child: SizedBox(
-        height: 44,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
         child: Row(
           children: [
             Expanded(
@@ -91,8 +91,8 @@ final class SectionError extends StatelessWidget {
                   ),
             ),
           ),
-          SizedBox(
-            height: 44,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
             child: TextButton.icon(
               key: retryKey,
               onPressed: onRetry,
@@ -178,8 +178,9 @@ final class FullScreenMessage extends StatelessWidget {
                   ),
                   if (onAction != null) ...[
                     const SizedBox(height: 12),
-                    SizedBox(
-                      height: 44,
+                    // At least 44 pt, taller at large text: a fixed height cut the label
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
                       child: TextButton(
                         key: actionKey,
                         onPressed: () => unawaited(onAction!()),

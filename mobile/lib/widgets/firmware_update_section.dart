@@ -84,7 +84,7 @@ class FirmwareUpdateSection extends StatelessWidget {
                 [_Progress(update: update, onCancel: controller.cancel)],
               FirmwareUpdatePhase.done => [
                   SettingsMessage(update.message ?? 'Echo is up to date.',
-                      key: const Key('firmware-done')),
+                      success: true, key: const Key('firmware-done')),
                 ],
               FirmwareUpdatePhase.failed => [
                   SettingsMessage(

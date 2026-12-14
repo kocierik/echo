@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_memory_api.dart';
+import '../support/screenshot.dart';
 
 void main() {
   final now = DateTime(2026, 10, 14, 18);
@@ -48,6 +49,7 @@ void main() {
 
   testWidgets('groups open tasks by due day with sources', (tester) async {
     await pump(tester, sample());
+    await screenshot(tester, 'tasks');
 
     expect(find.text('3 open'), findsOneWidget);
     expect(find.text('Overdue · 1'), findsOneWidget);

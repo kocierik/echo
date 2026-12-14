@@ -31,7 +31,7 @@ from app.core.auth import (
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.api_key import ApiKey
-from app.models.user import User
+from app.models.user import AUDIO_RETENTION_CHOICES, User
 from app.services.accounts.account_deleter import delete_account
 from app.services.accounts.google_sign_in import (
     GoogleIdentity,
@@ -103,6 +103,13 @@ class Me(BaseModel):
     other_languages: list[str] = []
     # False for an account made with Google: deleting it asks Google, not a password
     has_password: bool = True
+    # Privacy: the days transcribed audio is kept, as chosen (none: the server's), and
+    # what applies now, in hours; failed audio waits longer, to be tried again
+    audio_retention_days: int | None = None
+    audio_kept_hours: int = Field(default_factory=lambda: settings.completed_audio_retention_hours)
+    failed_audio_kept_days: int = Field(
+        default_factory=lambda: settings.incomplete_audio_retention_days
+    )
 
 
 class MeUpdate(BaseModel):
@@ -113,6 +120,8 @@ class MeUpdate(BaseModel):
     other_languages: list[Literal[HEARD_LANGUAGES]] | None = None  # type: ignore[valid-type]
     name: str | None = Field(default=None, max_length=100)
     instructions: str | None = Field(default=None, max_length=MAX_INSTRUCTIONS)
+    # One of AUDIO_RETENTION_CHOICES; null goes back to the server's
+    audio_retention_days: Literal[AUDIO_RETENTION_CHOICES] | None = None  # type: ignore[valid-type]
 
 
 class LoginUser(BaseModel):
@@ -368,6 +377,12 @@ def _me(user: User) -> Me:
         email=user.email, language=user.language, name=user.name,
         instructions=user.instructions, other_languages=list(user.other_languages or []),
         has_password=bool(user.password_hash),
+        audio_retention_days=user.audio_retention_days,
+        audio_kept_hours=(
+            user.audio_retention_days * 24
+            if user.audio_retention_days
+            else settings.completed_audio_retention_hours
+        ),
     )
 
 
@@ -440,7 +455,8 @@ async def update_me(
     current: ApiKey = Depends(get_current_api_key),
     db: AsyncSession = Depends(get_db),
 ):
-    """Change the language this account speaks, or the name the app calls it by."""
+    """Change the language this account speaks, the name the app calls it by, or how long
+    its audio is kept."""
     user = await db.get(User, current.user_id)
     if user is None:
         raise HTTPException(
@@ -461,6 +477,8 @@ async def update_me(
         user.name = (body.name or "").strip() or None
     if "instructions" in body.model_fields_set:
         user.instructions = (body.instructions or "").strip() or None
+    if "audio_retention_days" in body.model_fields_set:
+        user.audio_retention_days = body.audio_retention_days
     await db.commit()
     return _me(user)
 

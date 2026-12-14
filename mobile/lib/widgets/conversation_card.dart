@@ -179,7 +179,8 @@ final class ConversationRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: 46,
+                // Grows with the text size: "09:00" never splits in two
+                width: MediaQuery.textScalerOf(context).scale(46),
                 child: Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(

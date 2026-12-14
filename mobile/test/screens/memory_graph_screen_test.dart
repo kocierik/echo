@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_memory_api.dart';
+import '../support/screenshot.dart';
 
 void main() {
   const graph = MemoryGraph(nodes: [
@@ -75,6 +76,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'memory-map');
 
     expect(find.text('Marco'), findsOneWidget);
     expect(find.text('Atlas'), findsOneWidget);

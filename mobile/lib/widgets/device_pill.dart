@@ -82,8 +82,9 @@ final class DevicePill extends StatelessWidget {
     final batteryText = battery == null ? null : '$battery%';
     final spokenBattery = battery == null ? '' : ', battery $battery%';
     return switch (status.connectionState) {
+      // Says it is recording, not only by the dot's colour: it hears other people too
       DeviceConnectionState.listening => _PillLook(
-          label: batteryText ?? 'On',
+          label: batteryText == null ? 'Listening' : 'Listening · $batteryText',
           spoken: 'Echo is listening$spokenBattery',
           dot: palette.accent,
           glow: palette.accentSoft,

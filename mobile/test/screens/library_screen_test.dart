@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_memory_api.dart';
+import '../support/screenshot.dart';
 
 class _WeekApi extends FakeMemoryApi implements WeeklySummaryApi {
   @override
@@ -82,6 +83,7 @@ void main() {
           visitsThisWeek: 8,
           apps: 2),
     );
+    await screenshot(tester, 'library');
     expect(find.text('14 saved'), findsOneWidget);
     expect(find.text('—'), findsOneWidget); // Folders: its count could not be read
     expect(find.text('8 this week'), findsOneWidget);

@@ -65,7 +65,7 @@ final class CapabilitiesScreen extends StatelessWidget {
             'The answer arrives in Ask, in your thread with Echo, with a notification. Reading '
             'and creating run at once; sending to others, changing and deleting wait for '
             'your Confirm. Reminders and events go to your connected apps, or to this '
-            "${PhoneWords.phone}'s (Profile → ${PhoneWords.onThisPhone}).",
+            "${PhoneWords.phone}'s (Account → Connections → ${PhoneWords.onThisPhone}).",
             style: textTheme.bodySmall,
           ),
         ),

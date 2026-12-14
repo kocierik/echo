@@ -90,7 +90,8 @@ final class _MemoryScreenState extends State<MemoryScreen> {
         SettingsRow(
           key: const Key('memory-about-you'),
           icon: Icons.person_outline_rounded,
-          title: 'About you',
+          // Not "About you" again: that is this page's own title
+          title: 'Facts about you',
           subtitle: 'What Echo knows about you, in every answer.',
           onTap: () => Navigator.push(
             context,

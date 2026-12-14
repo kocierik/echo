@@ -13,7 +13,7 @@ import '../services/device/device_controller.dart';
 import '../services/device/device_protocol.dart';
 import '../services/device/firmware_update.dart';
 import '../widgets/device_instrument.dart';
-import '../widgets/device_readings.dart' show microSdLabel;
+import '../widgets/device_readings.dart' show microSdLabel, pendingSpeechLabel;
 import '../widgets/firmware_update_section.dart';
 import 'settings/settings_components.dart';
 import 'navigation.dart';
@@ -355,22 +355,25 @@ class _EchoDeviceScreenState extends State<EchoDeviceScreen> {
                 ),
               ),
             ],
-            const SettingsSection('BUFFER'),
+            // In the wearer's words: recordings waiting, and only lost ones when there are any
+            const SettingsSection('ON THE PENDANT'),
             SettingsRow(
               icon: Icons.inventory_2_outlined,
-              title: 'Buffered segments',
-              value: status.bufferCount.toString(),
+              title: 'Waiting to upload',
+              subtitle: pendingSpeechLabel(status.bufferBytes),
+              value: switch (status.bufferCount) {
+                0 => 'Nothing',
+                1 => '1 recording',
+                final n => '$n recordings',
+              },
             ),
-            SettingsRow(
-              icon: Icons.data_usage_outlined,
-              title: 'Buffered bytes',
-              value: status.bufferBytes.toString(),
-            ),
-            SettingsRow(
-              icon: Icons.warning_amber_rounded,
-              title: 'Dropped segments',
-              value: status.droppedSegments.toString(),
-            ),
+            if (status.droppedSegments > 0)
+              SettingsRow(
+                icon: Icons.warning_amber_rounded,
+                title: 'Lost recordings',
+                subtitle: 'The pendant ran out of room before they were sent.',
+                value: status.droppedSegments.toString(),
+              ),
             if (status.microSd != null)
               SettingsRow(
                 key: const Key('device-microsd'),
@@ -383,7 +386,7 @@ class _EchoDeviceScreenState extends State<EchoDeviceScreen> {
                 icon: Icons.cell_tower_rounded,
                 title: 'Upload over cellular data',
                 subtitle: 'When off, what Echo heard waits for Wi-Fi.',
-                trailing: Switch(
+                trailing: Switch.adaptive(
                   key: const Key('allow-cellular-switch'),
                   value: policy.allowCellular,
                   onChanged: (value) => unawaited(_setAllowCellular(policy, value)),

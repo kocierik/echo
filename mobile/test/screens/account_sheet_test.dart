@@ -31,6 +31,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/plan_test.dart' show planJson;
 import '../services/phone/places_visited_test.dart' show FakeNetwork, FakeSource;
+import '../support/screenshot.dart';
 
 void main() {
   late SharedPreferences preferences;
@@ -176,6 +177,7 @@ void main() {
     tester.view.physicalSize = const Size(1200, 8000); // every row built at once
     addTearDown(tester.view.reset);
     await pumpAccountSheet(tester);
+    await screenshot(tester, 'account');
     const order = ['ECHO', 'Connections', 'Notifications', 'Spoken answers',
         'YOU', 'About you', 'Language', 'YOUR DATA', 'Privacy',
         'APP', 'Appearance', 'Devices', 'Plan', 'What Echo can do', 'About'];
@@ -193,6 +195,7 @@ void main() {
     await pumpAccountSheet(tester);
     await tester.tap(find.text('About you'));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'about-you-page');
     expect(find.text('Instructions'), findsOneWidget);
   });
 

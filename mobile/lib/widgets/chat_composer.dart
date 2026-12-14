@@ -200,7 +200,8 @@ final class _AddMenu extends StatelessWidget {
         ComposerAddition.camera => 'Camera',
         ComposerAddition.photos => 'Photos',
         ComposerAddition.files => 'Files',
-        ComposerAddition.apps => 'Apps',
+        // Gmail, Calendar…: the services Echo acts in, as Account names them
+        ComposerAddition.apps => 'Connections',
       };
 }
 

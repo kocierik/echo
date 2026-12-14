@@ -685,7 +685,8 @@ final class _ChatScreenState extends State<ChatScreen> {
                   ),
                   HeaderIconButton(
                     key: const Key('chat-new'),
-                    icon: CupertinoIcons.add,
+                    // A pencil, as in Messages: the composer's "+" adds things to a message
+                    icon: CupertinoIcons.square_pencil,
                     tooltip: 'New chat',
                     onPressed: _newChat,
                   ),
@@ -979,6 +980,10 @@ final class AssistantPicker extends StatelessWidget {
             shrinkWrap: true,
             padding: const EdgeInsets.only(bottom: 8),
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text('Who answers', style: Theme.of(context).textTheme.titleMedium),
+              ),
               row(
                 key: const Key('ask-assistant-echo'),
                 leading: Icon(Icons.graphic_eq_rounded, color: palette.accent),
@@ -1030,7 +1035,7 @@ final class AssistantPicker extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               onTap: () => unawaited(_pick(context)),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 40, maxWidth: 260),
+                constraints: const BoxConstraints(minHeight: 44, maxWidth: 260),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
                   child: Row(

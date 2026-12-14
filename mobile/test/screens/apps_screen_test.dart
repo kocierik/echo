@@ -17,6 +17,7 @@ import 'package:echo_app/services/api/routines_api.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../support/screenshot.dart';
 
 Routine _routine(String id, Map<String, dynamic> schedule,
         {bool active = true, String instruction = 'x', String? app, String? title}) =>
@@ -237,9 +238,10 @@ void main() {
     final api = _FakeApi();
     await tester.pumpWidget(_app(AppsScreen(apps: api, routines: api)));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'apps-store');
 
     expect(find.byKey(const Key('apps-featured')), findsOneWidget);
-    expect(find.text('Essentials'), findsOneWidget);
+    expect(find.text('All apps'), findsOneWidget);
     expect(find.byKey(const Key('app-row-promises')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('apps-category-Work')));
@@ -249,7 +251,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('apps-category-All')));
     await tester.pumpAndSettle();
-    expect(find.text('Essentials'), findsOneWidget);
+    expect(find.text('All apps'), findsOneWidget);
     expect(find.byKey(const Key('app-row-promises')), findsOneWidget);
   });
 
@@ -275,6 +277,7 @@ void main() {
     final api = _FakeApi();
     await tester.pumpWidget(_app(AppsScreen(apps: api, routines: api)));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'app-page');
 
     await tester.tap(find.byKey(const Key('app-row-meeting_notes')));
     await tester.pumpAndSettle();
@@ -307,6 +310,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('app-part-switch-r2')));
       await tester.pumpAndSettle();
+      await screenshot(tester, 'installed-app');
 
       expect(api.active, [('r2', false)]);
       expect(find.text('On · 1 of 2 running'), findsOneWidget);
@@ -359,6 +363,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('make-write')));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'make-an-app');
 
     expect(find.text('Workout log'), findsOneWidget);
     expect(find.text('Sum up my week.'), findsOneWidget);
@@ -414,6 +419,7 @@ void main() {
     await tester.pumpWidget(_app(
         YourAppsScreen(apps: api, routines: api, clock: () => DateTime(2026, 12, 4, 12))));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'your-apps');
 
     expect(find.byKey(const Key('your-app-a1')), findsOneWidget);
     expect(find.text('On · next tomorrow 18:00'), findsOneWidget);

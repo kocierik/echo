@@ -69,7 +69,7 @@ final class _PhoneAppsScreenState extends State<PhoneAppsScreen> {
       icon: icon,
       title: name,
       subtitle: subtitle,
-      trailing: Switch(
+      trailing: Switch.adaptive(
         key: Key('phone-app-${app.name}'),
         value: widget.phoneActions.isOn(app) && access == PhoneAccess.granted,
         onChanged: access == null ||

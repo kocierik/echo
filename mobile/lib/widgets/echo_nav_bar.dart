@@ -59,7 +59,7 @@ final class EchoNavBar extends StatelessWidget {
                 child: Row(
                 children: [
                   for (final (index, label, icon) in const [
-                    (0, 'Today', CupertinoIcons.clock),
+                    (0, 'Today', CupertinoIcons.sun_max),
                     (1, 'Ask', CupertinoIcons.chat_bubble),
                     (2, 'Library', CupertinoIcons.square_stack_3d_up),
                   ])

@@ -5,6 +5,7 @@ import 'package:echo_app/services/api/api_service.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../support/screenshot.dart';
 
 Toolkit _toolkit(String slug, String name, {bool connected = false}) => Toolkit(
       slug: slug,
@@ -129,6 +130,7 @@ void main() {
       ),
     ];
     await pumpScreen(tester, activity: const Text('Activity'));
+    await screenshot(tester, 'connections');
     expect(find.text('Create task'), findsOneWidget);
     expect(find.text('Call Giulia'), findsOneWidget);
     expect(tester.getTopLeft(find.text('Create task')).dy,

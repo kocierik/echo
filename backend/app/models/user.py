@@ -1,8 +1,11 @@
-from sqlalchemy import String, Text
+from sqlalchemy import Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKey
+
+# What Privacy offers: a day, a week, a month, a year
+AUDIO_RETENTION_CHOICES = (1, 7, 30, 365)
 
 
 class User(UUIDPrimaryKey, TimestampMixin, Base):
@@ -36,3 +39,6 @@ class User(UUIDPrimaryKey, TimestampMixin, Base):
     # The plan: speech a month, web searches, routines (services/accounts/plans.py); set by the
     # operator with `make set-plan` until payments exist
     plan: Mapped[str] = mapped_column(String(20), nullable=False, server_default="free")
+    # Days its transcribed audio is kept (Privacy), one of AUDIO_RETENTION_CHOICES; none:
+    # the server's completed_audio_retention_hours (workers/retention.py)
+    audio_retention_days: Mapped[int | None] = mapped_column(Integer, nullable=True)

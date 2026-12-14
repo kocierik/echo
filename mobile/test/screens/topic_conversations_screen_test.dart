@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_memory_api.dart';
+import '../support/screenshot.dart';
 
 void main() {
   testWidgets('lists the topic-filtered conversations and opens one',
@@ -33,6 +34,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'topic');
 
     expect(api.calls, contains('list 30 0 topic=Atlas'));
     // The large title and the collapsed bar both carry it

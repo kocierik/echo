@@ -6,6 +6,7 @@ import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../support/screenshot.dart';
 
 void main() {
   _connectedAppTests();
@@ -35,6 +36,7 @@ void main() {
     ]);
 
     await pump(tester, api);
+    await screenshot(tester, 'phones');
 
     expect(find.text('This phone'), findsOneWidget);
     expect(find.text('Last used Yesterday'), findsOneWidget);

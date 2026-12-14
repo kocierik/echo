@@ -58,6 +58,9 @@ class _TranscriptDetailScreenState extends State<TranscriptDetailScreen> {
       _speaker != _baselineSpeaker;
   bool get _canSave => _editable && !_busy && !_textIsEmpty && _hasChanges;
 
+  /// Discard was chosen: the pop that follows is not asked about again.
+  bool _discarded = false;
+
   @override
   void initState() {
     super.initState();
@@ -97,15 +100,46 @@ class _TranscriptDetailScreenState extends State<TranscriptDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = EchoPalette.of(context);
-    return Scaffold(
-      key: const Key('transcript-detail-screen'),
-      backgroundColor: palette.background,
-      appBar: AppBar(title: const Text('Transcript')),
-      body: SafeArea(
-        child: _editable ? _buildEditor() : _buildReadOnly(),
+    // A correction not saved is not lost to a swipe back: leaving asks first
+    return PopScope(
+      canPop: !_hasUnsaved,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final discard = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            content: const Text('Discard your changes to this line?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Keep editing'),
+              ),
+              TextButton(
+                key: const Key('transcript-discard'),
+                onPressed: () => Navigator.pop(context, true),
+                style: TextButton.styleFrom(foregroundColor: palette.red),
+                child: const Text('Discard'),
+              ),
+            ],
+          ),
+        );
+        if (discard == true && mounted) {
+          setState(() => _discarded = true);
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        key: const Key('transcript-detail-screen'),
+        backgroundColor: palette.background,
+        appBar: AppBar(title: const Text('Transcript')),
+        body: SafeArea(
+          child: _editable ? _buildEditor() : _buildReadOnly(),
+        ),
       ),
     );
   }
+
+  bool get _hasUnsaved => _editable && _hasChanges && !_busy && !_discarded;
 
   Widget _buildEditor() {
     final palette = EchoPalette.of(context);
@@ -442,7 +476,7 @@ class _CorrectionStatus extends StatelessWidget {
         key: const Key('reanalysis-queued'),
         icon: CupertinoIcons.arrow_2_circlepath,
         color: palette.accent,
-        message: 'Reprocessing memory',
+        message: 'Saved. Updating what Echo learned…',
       );
     }
     if (result.queueFailed) {
@@ -451,14 +485,14 @@ class _CorrectionStatus extends StatelessWidget {
         icon: CupertinoIcons.exclamationmark_triangle,
         color: palette.red,
         message:
-            'Correction saved, but reprocessing needs retry or attention.',
+            'Correction saved, but Echo could not update what it learned. Try saving again.',
       );
     }
     return _StatusPanel(
       key: const Key('reanalysis-unchanged'),
       icon: CupertinoIcons.checkmark_circle,
       color: palette.text2,
-      message: 'No reprocessing needed',
+      message: 'Saved.',
     );
   }
 }

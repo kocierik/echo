@@ -203,7 +203,8 @@ class _YourAppsScreenState extends State<YourAppsScreen> {
                       ),
                     ),
                   ),
-                  const BlockLabel('Installed'),
+                  // Each block says what its kind is: the difference was never written anywhere
+                  const BlockLabel('Apps · you chat with them, and they work on their own'),
                   if (mine.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -229,7 +230,8 @@ class _YourAppsScreenState extends State<YourAppsScreen> {
                           onTap: () => unawaited(_openApp(app)),
                         ),
                       ),
-                  const BlockLabel('Made by voice'),
+                  // Not only by voice: the New routine form and Ask make them too
+                  const BlockLabel('Routines · one thing Echo does when you choose'),
                   for (final (index, routine) in _byVoice.indexed)
                     PanelListRow(
                       index: index,
@@ -261,10 +263,14 @@ class _YourAppsScreenState extends State<YourAppsScreen> {
                                   ],
                                 ),
                               ),
-                              Switch(
-                                key: Key('voice-routine-switch-${routine.id}'),
-                                value: routine.active,
-                                onChanged: (on) => unawaited(_setActive(routine, on)),
+                              // Named for VoiceOver: "Weather in Milan, switch, on"
+                              Semantics(
+                                label: routine.label,
+                                child: Switch.adaptive(
+                                  key: Key('voice-routine-switch-${routine.id}'),
+                                  value: routine.active,
+                                  onChanged: (on) => unawaited(_setActive(routine, on)),
+                                ),
                               ),
                             ],
                           ),

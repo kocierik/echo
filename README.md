@@ -543,8 +543,11 @@ All `/api` endpoints require the `X-API-Key` header, except signing in and creat
 | `OPENAI_API_KEY` | — | OpenAI API key (required) |
 | `COMPOSIO_API_KEY` | — | Composio API key; enables actions on connected apps |
 | `AUDIO_STORAGE_PATH` | `/data/audio` | Audio file storage |
-| `COMPLETED_AUDIO_RETENTION_HOURS` | `24` | Hours to keep audio after transcription completes (this server, while testing: `8760`, a year) |
+| `COMPLETED_AUDIO_RETENTION_HOURS` | `24` | Hours to keep audio after transcription completes, for accounts that chose nothing in Privacy (this server, while testing: `8760`, a year) |
 | `INCOMPLETE_AUDIO_RETENTION_DAYS` | `7` | Days to keep pending, processing, failed, or unknown-status audio (deferred speech, past the plan's budget, is kept until transcribed; this server, while testing: `365`) |
+| `REQUEST_MAX_STEPS` | `20` | Model and tool calls one chat or voice request may start (routines have no cap) |
+| `REQUEST_MAX_TOKENS` | `300000` | Tokens one chat or voice request may use |
+| `REQUEST_TIMEOUT_SECONDS` | `45` | After this, a chat or voice request starts no new call and says it stopped |
 | `STT_PROVIDER` / `STT_MODEL` | `openai` / `gpt-4o-transcribe` | STT provider (`openai`, `deepgram`, `elevenlabs` or `gladia`) and OpenAI's model |
 | `STT_LANGUAGE` | `it` | Primary language for STT |
 | `WHATSAPP_BRIDGE_URL` / `WHATSAPP_BRIDGE_TOKEN` | `http://whatsapp:3100` / a default token (compose) | The WhatsApp bridge (`whatsapp/`) and the token shared with it; set your own token, or an empty URL to turn WhatsApp off |

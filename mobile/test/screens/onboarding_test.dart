@@ -12,6 +12,7 @@ import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:echo_app/screens/onboarding/first_result_step.dart';
+import '../support/screenshot.dart';
 
 void main() {
   test('the first request is said with "Hey/Ehi Echo", in the phone\'s language', () {
@@ -134,6 +135,7 @@ void main() {
           error: 'Google did not confirm who you are.',
         ),
       ));
+          await screenshot(tester, 'welcome-error');
 
       expect(find.text('Google did not confirm who you are.'), findsOneWidget);
     });
@@ -560,18 +562,11 @@ void main() {
   });
 
   group('welcome and sign-in', () {
-    testWidgets('Apple and Google say they are coming', (tester) async {
+    testWidgets('no Apple button yet; Google without its sign-in says it is coming',
+        (tester) async {
       await _pumpOnboarding(tester, _Fixture().controller);
 
-      await tester.tap(find.byKey(const Key('welcome-apple')));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Sign in with Apple is coming soon. For now, continue with email.'),
-        findsOneWidget,
-      );
-      await tester.tapAt(const Offset(10, 10));
-      await tester.pumpAndSettle();
-
+      expect(find.byKey(const Key('welcome-apple')), findsNothing);
       await tester.tap(find.byKey(const Key('welcome-google')));
       await tester.pumpAndSettle();
       expect(

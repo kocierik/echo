@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_memory_api.dart';
+import '../support/screenshot.dart';
 
 void main() {
   testWidgets('suggestion sends a useful literal prompt', (tester) async {
@@ -73,6 +74,7 @@ void main() {
     ]);
     await harness.pump(tester, memoryApi: memory);
     await tester.pumpAndSettle();
+    await screenshot(tester, 'ask-suggestions');
 
     expect(find.text('Summarize "Lunch with Ada".'), findsOneWidget);
     expect(find.text('What is still open with Ada?'), findsOneWidget);

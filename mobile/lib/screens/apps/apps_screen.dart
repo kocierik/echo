@@ -216,7 +216,7 @@ class _AppsScreenState extends State<AppsScreen> {
                 },
               ),
             ),
-            _Heading(_category ?? 'Essentials'),
+            _Heading(_category ?? 'All apps'),
             for (final entry in shown)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),

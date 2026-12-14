@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_memory_api.dart';
+import '../support/screenshot.dart';
 
 void main() {
   final now = DateTime(2026, 10, 14, 18);
@@ -105,6 +106,7 @@ void main() {
   testWidgets('summary shows the header, tasks with sources, events and ideas', (tester) async {
     final api = FakeMemoryApi(details: {'c1': detail()});
     await pump(tester, api);
+    await screenshot(tester, 'conversation');
 
     expect(find.text('Lunch with Ada'), findsOneWidget);
     expect(find.text('Today · 12:30–13:15 · 45 min'), findsOneWidget);

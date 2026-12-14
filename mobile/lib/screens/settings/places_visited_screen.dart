@@ -206,7 +206,7 @@ final class _PlacesVisitedScreenState extends State<PlacesVisitedScreen> {
             icon: CupertinoIcons.location,
             title: 'Places visited',
             subtitle: on ? 'On · kept for 90 days' : 'Off',
-            trailing: Switch(
+            trailing: Switch.adaptive(
               key: const Key('places-switch'),
               value: on,
               onChanged: _busy

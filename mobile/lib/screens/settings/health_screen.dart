@@ -181,11 +181,12 @@ final class _HealthScreenState extends State<HealthScreen> {
                         runSpacing: 4,
                         children: [
                           if (day.sleepMinutes case final sleep?)
-                            _Stat(Icons.bedtime_outlined, sleepText(sleep)),
+                            _Stat(Icons.bedtime_outlined, sleepText(sleep), spoken: 'Sleep ${sleepText(sleep)}'),
                           if (day.steps case final steps?)
-                            _Stat(Icons.directions_walk_rounded, '$steps'),
+                            _Stat(Icons.directions_walk_rounded, '$steps steps'),
                           if (day.exerciseMinutes case final minutes?)
-                            _Stat(Icons.local_fire_department_outlined, '$minutes min'),
+                            _Stat(Icons.local_fire_department_outlined, '$minutes min',
+                                spoken: '$minutes min of exercise'),
                         ],
                       ),
                     ),
@@ -247,7 +248,7 @@ final class _HealthScreenState extends State<HealthScreen> {
             'In Shortcuts → Automation: every day at 22:30, find the Health samples of today '
             '(sleep, steps, distance, exercise), add them up, and send them as JSON with '
             '"Get contents of URL": date, sleep, steps, distance, exercise_minutes. '
-            'The full steps are in the guide, docs/HEALTH-SHORTCUT.md.',
+            'Ask whoever set up your Echo server for the ready-made shortcut.',
             style: textTheme.bodySmall?.copyWith(color: palette.text2),
           ),
         ),
@@ -266,15 +267,18 @@ final class _HealthScreenState extends State<HealthScreen> {
 }
 
 final class _Stat extends StatelessWidget {
-  const _Stat(this.icon, this.text);
+  const _Stat(this.icon, this.text, {this.spoken});
 
   final IconData icon;
   final String text;
 
+  /// What VoiceOver says, when the icon alone said what the number is.
+  final String? spoken;
+
   @override
   Widget build(BuildContext context) {
     final palette = EchoPalette.of(context);
-    return Row(
+    final row = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 16, color: palette.accent),
@@ -282,6 +286,7 @@ final class _Stat extends StatelessWidget {
         Text(text, style: Theme.of(context).textTheme.bodySmall),
       ],
     );
+    return spoken == null ? row : Semantics(label: spoken, excludeSemantics: true, child: row);
   }
 }
 

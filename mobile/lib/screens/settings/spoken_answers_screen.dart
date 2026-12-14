@@ -78,6 +78,8 @@ final class SpokenAnswersScreen extends StatelessWidget {
                 ),
               ],
               selected: {choice},
+              // Without the tick the three labels fit: "Headphones" broke in two
+              showSelectedIcon: false,
               onSelectionChanged: (selection) => unawaited(store.set(selection.single)),
             ),
           ),

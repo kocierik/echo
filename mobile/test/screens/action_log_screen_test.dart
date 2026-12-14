@@ -4,6 +4,7 @@ import 'package:echo_app/services/api/api_service.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../support/screenshot.dart';
 
 final class _FakeApi extends ApiService {
   _FakeApi(this.entries);
@@ -41,6 +42,7 @@ void main() {
       _entry('GMAIL_SEND_EMAIL', error: 'boom', outcome: 'failed'),
       _entry('SLACK_POST'),
     ]);
+    await screenshot(tester, 'activity');
 
     expect(find.text('Activity'), findsOneWidget);
     expect(find.text('args of GMAIL_SEND_EMAIL'), findsOneWidget);

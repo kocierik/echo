@@ -8,6 +8,7 @@ import 'package:echo_app/theme/app_theme.dart';
 import 'package:echo_app/utils/directions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../support/screenshot.dart';
 
 final _now = DateTime(2026, 10, 23, 18);
 
@@ -211,6 +212,7 @@ void main() {
 
   testWidgets('To do first, the car, then every folder with what is in it', (tester) async {
     await _show(tester, _FakeSavedApi(_overview()));
+    await screenshot(tester, 'folders');
 
     expect(find.byKey(const Key('folders-todo')), findsOneWidget);
     expect(find.text('From your conversations · 3 open'), findsOneWidget);
@@ -227,11 +229,30 @@ void main() {
 
     await tester.tap(find.byKey(const Key('saved-directions-car')));
     await tester.tap(find.byKey(const Key('saved-found-car')));
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(opened.single.toString(), contains('45.46%2C9.19'));
-    expect(api.deleted, ['car']);
+    // Gone at once, deleted only when Undo is no longer offered
     expect(find.text('Your car'), findsNothing);
+    expect(api.deleted, isEmpty);
+    // The bar shows, waits its 5 s, then goes: only then the car is deleted
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(api.deleted, ['car']);
+  });
+
+  testWidgets('Undo after Found it keeps the car', (tester) async {
+    final api = _FakeSavedApi(_overview());
+    await _show(tester, api);
+
+    await tester.tap(find.byKey(const Key('saved-found-car')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(api.deleted, isEmpty);
+    expect(find.byKey(const Key('saved-found-car')), findsOneWidget);
   });
 
   testWidgets('the search shows what matches', (tester) async {
@@ -251,6 +272,7 @@ void main() {
     final api = _FakeSavedApi(const SavedOverview(total: 0, places: [], lists: []))
       ..folders = const FoldersOverview(folders: []);
     await _show(tester, api);
+    await screenshot(tester, 'folders-empty');
 
     expect(find.textContaining('make a shopping list'), findsOneWidget);
   });
@@ -260,6 +282,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('folder-list-Wines')));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'folder-notes');
 
     expect(find.byKey(const Key('folder-name')), findsOneWidget);
     expect(find.text('Wine 4'), findsOneWidget);
@@ -271,6 +294,7 @@ void main() {
     await _show(tester, api);
     await tester.tap(find.byKey(const Key('folder-list-Shopping')));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'folder-checklist');
 
     expect(find.text('By voice · Today'), findsOneWidget);
     expect(find.text('From a conversation · Today'), findsOneWidget);
@@ -400,8 +424,10 @@ void main() {
     testWidgets('shows its moment and what Echo read', (tester) async {
       final api = _FakeSavedApi(_overview())..detail = detail();
       final (_, people) = await showItem(tester, api);
+      await screenshot(tester, 'saved-item');
 
-      expect(find.text('Wines'), findsWidgets); // large title and its collapsed twin
+      // The thing is the title (and its collapsed twin); its folder a line under it
+      expect(find.text('In Wines'), findsOneWidget);
       expect(find.text('WINES'), findsNothing); // no overline repeating the list
       expect(find.text('Sunday 18 October, 21:40'), findsOneWidget);
       expect(find.text('Via Roma 12, Milano'), findsOneWidget);

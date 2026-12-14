@@ -5,6 +5,7 @@ import 'package:echo_app/services/api/routines_api.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../support/screenshot.dart';
 
 RoutineRun _run(
   String id, {
@@ -160,6 +161,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('routine-entry-a')));
     await tester.pumpAndSettle();
+    await screenshot(tester, 'routine-runs');
     expect(find.text('Jobs'), findsOneWidget);
     expect(find.byKey(const Key('run-ask-about')), findsOneWidget);
   });
