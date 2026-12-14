@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
-from sqlalchemy import delete, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -337,6 +337,15 @@ async def close_interrupted(older_than_seconds: int, session_factory=None) -> in
     process stopped (a restart, a crash) before closing them. Idempotent, never raises;
     returns how many were closed."""
     now = _now()
+
+    # The totals only close_run writes: summed from the steps the run had recorded
+    def total(column, empty):
+        return (
+            select(func.coalesce(column, empty))
+            .where(AgentStep.run_id == AgentRun.id)
+            .scalar_subquery()
+        )
+
     try:
         async with (session_factory or get_session_factory())() as db:
             result = await db.execute(
@@ -345,7 +354,13 @@ async def close_interrupted(older_than_seconds: int, session_factory=None) -> in
                     AgentRun.status == "running",
                     AgentRun.started_at < now - timedelta(seconds=older_than_seconds),
                 )
-                .values(status="interrupted", ended_at=now, error_class="interrupted")
+                .values(
+                    status="interrupted", ended_at=now, error_class="interrupted",
+                    tokens_in=total(func.sum(AgentStep.tokens_in), 0),
+                    tokens_out=total(func.sum(AgentStep.tokens_out), 0),
+                    cost_usd=total(func.sum(AgentStep.cost_usd), 0),
+                    cost_unknown=total(func.bool_or(AgentStep.cost_unknown), False),
+                )
             )
             await db.commit()
     except Exception as exc:
@@ -368,13 +383,13 @@ async def purge_older_than(days: int) -> int:
     return result.rowcount or 0
 
 
-# The whole-request timeout (NFR2). The coordinator (U4) brings its own setting; until
-# then the startup check uses this value
-DEFAULT_REQUEST_TIMEOUT_S = 45
+# The whole-request timeout (NFR2), for the startup check
+DEFAULT_REQUEST_TIMEOUT_S = settings.request_timeout_seconds
 
 
 async def startup_close_interrupted(
     request_timeout_seconds: float = DEFAULT_REQUEST_TIMEOUT_S,
+    wait_seconds: float = 10,
 ) -> int:
     """At the start of api and worker: warn about a threshold too low for the request
     timeout, then close the runs a previous process left `running`. Never raises.
@@ -389,10 +404,17 @@ async def startup_close_interrupted(
         logger.warning(warning)
     engine = create_async_engine(settings.database_url, poolclass=NullPool)
     try:
-        return await close_interrupted(
-            settings.run_interrupted_after_seconds,
-            session_factory=async_sessionmaker(engine, expire_on_commit=False),
+        # A database that does not answer must not hold the start: the next start sweeps
+        return await asyncio.wait_for(
+            close_interrupted(
+                settings.run_interrupted_after_seconds,
+                session_factory=async_sessionmaker(engine, expire_on_commit=False),
+            ),
+            wait_seconds,
         )
+    except TimeoutError:
+        logger.warning("Closing the interrupted runs took over %g s: skipped", wait_seconds)
+        return 0
     finally:
         await engine.dispose()
 

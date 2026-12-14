@@ -19,8 +19,10 @@ monotonic clock, never the wall clock. This module imports nothing from the app
 (tests/test_core_imports.py).
 """
 
+import contextlib
 import time
 import uuid
+from collections.abc import Iterator
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Literal
@@ -68,6 +70,19 @@ def start_budget(
     )
     current_budget_var.set(limits)
     return limits
+
+
+@contextlib.contextmanager
+def budget_scope(
+    max_steps: int, max_tokens: int, timeout_seconds: float
+) -> Iterator[RequestLimits]:
+    """A cap for the block: it ends with it, so the next request a worker's loop runs in
+    the same task starts without the last one's."""
+    previous = current_budget_var.get()
+    try:
+        yield start_budget(max_steps, max_tokens, timeout_seconds)
+    finally:
+        current_budget_var.set(previous)
 
 
 def charge_tokens(tokens: int) -> None:

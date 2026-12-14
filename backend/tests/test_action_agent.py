@@ -626,3 +626,44 @@ async def test_unknown_tool_result_from_the_provider_gets_the_check_note():
     assert outcome.answer == (
         "I couldn't confirm whether it went through — check Todoist before trying again."
     )
+
+
+async def test_past_the_request_cap_no_new_call_starts(monkeypatch):
+    # One step: the model's call; the tool it asks for would be the second
+    monkeypatch.setattr(settings, "request_max_steps", 1)
+    provider = _provider(["GMAIL_FETCH_EMAILS"])
+    llm = RecordingLLM([_calls(("GMAIL_FETCH_EMAILS", {})), _text("never asked")])
+
+    outcome = await _run(FakeSession(), "Summarize my latest emails", provider, llm)
+
+    assert provider.executed == []
+    assert len(llm.call_log) == 1
+    assert outcome.answer == agent_module.TEXTS["en"]["step_limit"]
+
+
+async def test_past_the_deadline_the_answer_says_it_took_too_long(monkeypatch):
+    monkeypatch.setattr(settings, "request_timeout_seconds", 1e-9)
+    llm = RecordingLLM([_text("never asked")])
+
+    outcome = await _run(FakeSession(), "Summarize my latest emails", _provider([]), llm)
+
+    assert llm.call_log == []
+    assert outcome.answer == agent_module.TEXTS["en"]["too_long"]
+
+
+async def test_a_routine_has_no_cap_and_a_request_leaves_none_behind(monkeypatch):
+    from app.core.request_budget import current_budget
+
+    monkeypatch.setattr(settings, "request_max_steps", 1)
+    provider = _provider(["GMAIL_FETCH_EMAILS"])
+    llm = RecordingLLM([_calls(("GMAIL_FETCH_EMAILS", {})), _text("Done.")])
+
+    outcome = await run_action_agent(
+        FakeSession(), USER, "Summarize my latest emails", [],
+        session_id=None, source="routine", provider=provider, llm=llm,
+    )
+
+    assert outcome.answer == "Done."
+    assert provider.executed == [("GMAIL_FETCH_EMAILS", {})]
+    await _run(FakeSession(), "Hi", _provider([]), RecordingLLM([_text("Hi!")]))
+    assert current_budget() is None

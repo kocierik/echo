@@ -48,6 +48,8 @@ from app.actions.saved_tools import (
 from app.actions.todo_tools import TODO_TOOL_NAMES, TODO_TOOLS, run_todo_tool
 from app.actions.whatsapp_provider import WHATSAPP_NAMES
 from app.core.config import settings
+from app.core.request_budget import budget_scope, charge_step, check
+from app.core.runs import close_run, current_run
 from app.core.timezone import user_zone
 from app.models.assistant import Assistant
 from app.models.pending_action import PendingAction
@@ -101,6 +103,9 @@ TEXTS = {
             "I couldn't finish this request in a reasonable number of steps. "
             "Please try a more specific request."
         ),
+        "too_long": (
+            "This was taking too long, so I stopped. Please try again, or ask for less at once."
+        ),
         "no_answer": "I couldn't produce an answer. Please try again.",
         "unknown": (
             "I couldn't confirm whether it went through — check {toolkit} before trying again."
@@ -119,6 +124,10 @@ TEXTS = {
         "step_limit": (
             "Non sono riuscito a completare la richiesta in un numero ragionevole di passaggi. "
             "Prova con una richiesta più specifica."
+        ),
+        "too_long": (
+            "Ci stavo mettendo troppo, quindi mi sono fermato. Riprova, o chiedi meno cose "
+            "alla volta."
         ),
         "no_answer": "Non sono riuscito a produrre una risposta. Riprova.",
         "unknown": (
@@ -408,6 +417,20 @@ async def _offered_tools(
 
 
 async def run_action_agent(
+    db: AsyncSession, user_id: uuid.UUID, request: str, history: list[dict], **kwargs
+) -> AgentOutcome:
+    """A chat or voice request runs under its cap (core/request_budget.py): past it, no new
+    model or tool call starts and the answer says so. A routine has none."""
+    if kwargs.get("source") == "routine":
+        return await _run_action_agent(db, user_id, request, history, **kwargs)
+    with budget_scope(
+        settings.request_max_steps, settings.request_max_tokens,
+        settings.request_timeout_seconds,
+    ):
+        return await _run_action_agent(db, user_id, request, history, **kwargs)
+
+
+async def _run_action_agent(
     db: AsyncSession,
     user_id: uuid.UUID,
     request: str,
@@ -506,7 +529,20 @@ async def run_action_agent(
     # to save, is what a save is made from.
     untrusted = False
 
+    async def stopped(state: str) -> AgentOutcome:
+        timeout = state == "deadline_passed"
+        await close_run(current_run(), "timeout" if timeout else "budget_exceeded")
+        return AgentOutcome(
+            answer=_with_unknown_notes(
+                texts["too_long" if timeout else "step_limit"], failures, succeeded, texts
+            ),
+            executed_tools=executed, saved=kept, noted=learned(),
+        )
+
     for _ in range(max_steps):
+        if (state := check()) != "ok":
+            return await stopped(state)
+        charge_step()
         response = await llm.complete_with_tools(list(messages), tools, **search_options(search))
         cited.extend(page for page in response.citations if page not in cited)
         untrusted = untrusted or bool(response.citations)
@@ -559,6 +595,9 @@ async def run_action_agent(
             role="assistant", content=response.content or "", tool_calls=response.tool_calls,
         ))
         for call in response.tool_calls:
+            if (state := check()) != "ok":
+                return await stopped(state)
+            charge_step()
             content = await _run_tool(
                 db, user_id, source, provider, call, offered, executed, failures, succeeded,
                 own, saved, request, kept, assistant, untrusted,

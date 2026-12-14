@@ -196,6 +196,13 @@ class Settings(BaseSettings):
     # Local hour (in user_timezone) when the daily digest of the previous day is written
     digest_local_hour: int = 4
 
+    # The cap of one chat or voice request (core/request_budget.py, NFR2): model and tool
+    # calls, tokens, and the seconds after which no new call starts. Measured 2026-12-13 on
+    # 36 tracked requests: at most 14 s and 67k tokens. Routines have no cap
+    request_max_steps: int = 20
+    request_max_tokens: int = 300_000
+    request_timeout_seconds: float = 45
+
     # Run tracking (core/runs.py): each coordinator request and routine run, with its
     # steps, in agent_runs / agent_steps for `make runs`. Off: nothing is written
     run_tracking_enabled: bool = False

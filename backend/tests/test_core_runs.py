@@ -379,6 +379,41 @@ async def test_runs_past_the_threshold_are_closed_as_interrupted_once():
     assert by_cid["cid-done"].status == "completed"
 
 
+async def test_an_interrupted_run_keeps_the_tokens_and_cost_of_its_steps():
+    run_id = await _old_run("cid-spent", timedelta(seconds=200))
+    started = datetime.now(timezone.utc) - timedelta(seconds=150)
+    async with test_session() as db:
+        db.add_all([
+            AgentStep(run_id=run_id, seq=2, kind="llm_call", status="ok", started_at=started,
+                      tokens_in=100, tokens_out=20, cost_usd=Decimal("0.01")),
+            AgentStep(run_id=run_id, seq=3, kind="llm_call", status="ok", started_at=started,
+                      tokens_in=50, tokens_out=5, cost_usd=Decimal("0.002"), cost_unknown=True),
+        ])
+        await db.commit()
+    await _old_run("cid-nothing", timedelta(seconds=200))
+
+    assert await runs.close_interrupted(180) == 2
+
+    by_cid = {r.correlation_id: r for r in await _runs()}
+    spent = by_cid["cid-spent"]
+    assert (spent.tokens_in, spent.tokens_out) == (150, 25)
+    assert spent.cost_usd == Decimal("0.012") and spent.cost_unknown
+    nothing = by_cid["cid-nothing"]
+    assert (nothing.tokens_in, nothing.cost_usd, nothing.cost_unknown) == (0, 0, False)
+
+
+async def test_a_startup_sweep_that_hangs_gives_up_and_lets_the_start_go_on(
+    monkeypatch, caplog
+):
+    async def hang(*args, **kwargs):
+        await asyncio.sleep(60)
+
+    monkeypatch.setattr(runs, "close_interrupted", hang)
+    with caplog.at_level(logging.WARNING, logger="app.core.runs"):
+        assert await runs.startup_close_interrupted(wait_seconds=0.05) == 0
+    assert any("skipped" in r.getMessage() for r in caplog.records)
+
+
 async def test_purge_deletes_runs_older_than_the_days_with_their_steps():
     kept = await _old_run("cid-29d", timedelta(days=29))
     await _old_run("cid-31d", timedelta(days=31), status="completed")
