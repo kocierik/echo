@@ -12,8 +12,6 @@ from app.core.timezone import to_user_local_date
 from app.models.chunk import Chunk
 from app.models.conversation import Conversation
 from app.models.entity import Entity
-from app.models.segment import Segment
-from app.models.transcription import Transcription
 from app.services.ai.embedding_base import EmbeddingService
 from app.services.ai.llm_base import LLMService
 from app.services.ai.usage import usage_owner
@@ -25,9 +23,13 @@ from app.services.memory.analysis_pipeline import (
     save_entities,
 )
 from app.services.memory.chunking import chunk_text
-from app.services.memory.conversation_close import with_photos, words_as_title, write_summary
+from app.services.memory.conversation_close import (
+    spoken_lines,
+    with_photos,
+    words_as_title,
+    write_summary,
+)
 from app.services.memory.entity_mentions import record_mentions, release_conversation
-from app.services.transcription.transcription_enhancer import text_by_turn
 from app.workers.retry import RetryExhaustedError, retry_with_backoff
 
 logger = logging.getLogger(__name__)
@@ -59,16 +61,9 @@ async def reanalyse_conversation(
             return ConversationReanalysisResult(found=False)
         usage_owner.set(conversation.user_id)
 
-        transcription_result = await db.execute(
-            select(Transcription.id, Transcription.text, Transcription.turns, Segment.recorded_at)
-            .join(Segment, Segment.id == Transcription.segment_id)
-            .where(Segment.conversation_id == conversation_id)
-            .order_by(Segment.recorded_at)
-        )
         rows = [
-            (transcription_id, text_by_turn(text.strip(), turns), recorded_at)
-            for transcription_id, text, turns, recorded_at in transcription_result.all()
-            if text.strip()
+            (transcription_id, text, recorded_at)
+            for transcription_id, recorded_at, text in await spoken_lines(db, conversation)
         ]
         transcriptions = [(transcription_id, text) for transcription_id, text, _ in rows]
 

@@ -354,6 +354,9 @@ async def extract_entities(
                 "anche quando l'utente lo riferisce (\"Marco ha detto che mi manda il "
                 "preventivo domani\"). Non lo sono le frasi ipotetiche, le formule di "
                 "cortesia (\"ti faccio sapere\") e le domande; nel dubbio non è un'attesa\n"
+                "- Una riga che comincia con un nome tra parentesi quadre (\"[Marco]\") è detta "
+                "da quella persona: vale come [Others], e se è un'attesa expected_from è quel "
+                "nome\n"
                 "- Per le persone, usa il nome completo se disponibile\n"
                 "- Una persona è un nome detto come nome: qualcuno a cui si parla, di cui "
                 "si parla o con cui si fa qualcosa. Il testo viene da una trascrizione che "
@@ -477,6 +480,11 @@ def _clean_emoji(value) -> str | None:
     return value
 
 
+# About four hours of talk, 35,000 tokens (~0.004 $). It was 3000: of two hours, only the
+# first minutes were summarized
+SUMMARY_MAX_CHARS = 120_000
+
+
 async def generate_conversation_summary(llm_service, full_text: str) -> ConversationSummary:
     """Generate a short title, a summary and one emoji for a conversation using LLM.
 
@@ -484,9 +492,7 @@ async def generate_conversation_summary(llm_service, full_text: str) -> Conversa
         llm_service: LLM service instance.
         full_text: Full concatenated transcription text of the conversation.
     """
-    # Truncate if too long (save tokens)
-    max_chars = 3000
-    text_for_summary = full_text[:max_chars] if len(full_text) > max_chars else full_text
+    text_for_summary = full_text[:SUMMARY_MAX_CHARS]
 
     messages = [
         LLMMessage(
@@ -499,6 +505,12 @@ async def generate_conversation_summary(llm_service, full_text: str) -> Conversa
                 "3. One emoji for the topic (e.g. 💼 work, 🍝 food, 🏥 health)\n"
                 "4. Up to 3 short topics (1-3 words each, in the conversation's language) "
                 "naming what it is about; never a person's name\n\n"
+                "Each part starts with who says it: [You] is the user, a name like [Marco] is "
+                "that person, [Others] is someone not recognised (possibly more than one "
+                "person). In the summary call the user \"you\" and say by name who said, "
+                "decided or will do what matters; never guess who [Others] is, never write "
+                "the tags. A person only spoken about did not take part. "
+                "Without any [You], leave the user out: do not say they were silent.\n"
                 "Write the title and summary in English. Keep names of people and places as "
                 "spoken.\n"
                 "Answer in JSON with the format:\n"

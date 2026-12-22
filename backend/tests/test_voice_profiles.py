@@ -637,7 +637,7 @@ async def test_a_wrong_name_is_corrected_on_every_line_and_unlearned(
         db_session, start, ("[Others] Ciao.", "[Others] Misto.", "[Others] Io no."),
         [axis(ME), None, axis(STRANGER)],
     )
-    conversation.retranscribed_at = start
+    conversation.retranscribed_at, conversation.summary = start, "Gian explains Echo."
     gian, anna = _profile(ME, name="Gian"), _profile(STRANGER, name="Anna")
     db_session.add_all([gian, anna])
     await db_session.flush()
@@ -670,6 +670,8 @@ async def test_a_wrong_name_is_corrected_on_every_line_and_unlearned(
     assert [t["speaker_label"] for t in lines[1]["turns"]] == ["self", "other"]
     await db_session.refresh(gian)
     assert gian.embedding is None
+    await db_session.refresh(conversation)
+    assert conversation.summary is None  # written again, with the right name
 
 
 @pytest.mark.asyncio

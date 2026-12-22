@@ -518,6 +518,9 @@ async def assign_voice(
         if conversation.retranscribed_at is None and has_voice(profile):
             relabelled += await _relabel_conversation(db, segment, profile)
             relabelled += await _relabel_turns(db, segment.conversation_id, profile)
+        elif conversation.retranscribed_at is not None and conversation.summary:
+            # Written again with the new name by the summaries loop (workers/summaries.py)
+            conversation.summary = None
     await db.commit()
     return Assignment(profile, relabelled, embedding is not None)
 

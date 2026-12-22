@@ -21,18 +21,20 @@ from sqlalchemy import func, select
 from app.core.config import settings
 from app.core.database import async_session
 from app.models.conversation import Conversation
-from app.models.segment import Segment
-from app.models.transcription import Transcription
 from app.services.ai.llm_openai import get_llm_analysis_service
 from app.services.ai.usage import usage_owner
-from app.services.memory.conversation_close import with_photos, words_as_title, write_summary
+from app.services.memory.conversation_close import (
+    spoken_lines,
+    with_photos,
+    words_as_title,
+    write_summary,
+)
 from app.services.transcription.retranscription import (
     conversations_to_retranscribe,
     mark_reanalysis,
     retranscribe,
 )
 from app.services.transcription.stt_base import get_stt_service
-from app.services.transcription.transcription_enhancer import text_by_turn
 from app.workers.lifecycle import sleep_or_shutdown
 from app.workers.retry import RetryExhaustedError
 
@@ -74,17 +76,7 @@ async def summarize_closed_conversations(
 
         for conversation in conversations:
             usage_owner.set(conversation.user_id)
-            texts_result = await db.execute(
-                select(Segment.recorded_at, Transcription.text, Transcription.turns)
-                .join(Segment, Segment.id == Transcription.segment_id)
-                .where(Segment.conversation_id == conversation.id)
-                .order_by(Segment.recorded_at)
-            )
-            lines = [
-                (recorded_at, text_by_turn(text.strip(), turns))
-                for recorded_at, text, turns in texts_result.all()
-                if text and text.strip()
-            ]
+            lines = [(at, text) for _, at, text in await spoken_lines(db, conversation)]
             full_text = " ".join(text for _, text in lines)
 
             if len(full_text.split()) <= settings.summary_min_words:

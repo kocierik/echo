@@ -49,9 +49,13 @@ class _FakeSession:
             return _Rows([])  # the conversation's people, kept out of its topics
         if "FROM photos" in str(query):
             return _Rows([])  # no photo taken during it
+        if "FROM voice_profiles" in str(query):
+            return _Rows([])  # nobody's voice is known
         texts_asked = sum("transcriptions" in str(q) for q in self.queries)
         conversation = self.conversations[texts_asked - 1]
-        return _Rows([(NOW, text, None) for text in self.texts[conversation.id]])  # no turns
+        return _Rows([  # no turns, no known voice
+            (uuid.uuid4(), NOW, text, None, None, None) for text in self.texts[conversation.id]
+        ])
 
     async def commit(self):
         self.committed = True
@@ -210,3 +214,57 @@ def test_a_short_conversation_is_titled_with_its_words():
         "uno due tre quattro cinque sei sette…"
     )
     assert words_as_title("[Others]   ") is None
+
+
+@pytest.mark.asyncio
+async def test_the_summary_reads_who_said_what_by_name(db_session):
+    from app.models import Segment, Transcription, VoiceProfile
+    from tests.conftest import TEST_USER_ID
+    from tests.factories import make_conversation
+
+    conversation, said = await make_conversation(
+        db_session, started_at=NOW, texts=(
+            "[Others] Lo mando io.", "[Others] Forse.", "[You] Va bene.", "[Others] Misto.",
+        ),
+    )
+    marco = VoiceProfile(user_id=TEST_USER_ID, name="Marco [ufficio]", sample_count=1)
+    me = VoiceProfile(user_id=TEST_USER_ID, name="You", is_self=True, sample_count=1)
+    db_session.add_all([marco, me])
+    await db_session.flush()
+    for transcription, voice, match in zip(
+        said, (marco, marco, me, None), ("confirmed", "suggested", "auto", None)
+    ):
+        segment = await db_session.get(Segment, transcription.segment_id)
+        segment.voice_profile_id, segment.voice_match = voice and voice.id, match
+    last = await db_session.get(Transcription, said[3].id)
+    last.turns = [
+        {"speaker": "self", "profile_id": str(me.id), "text": "Quando?"},
+        {"speaker": "other", "profile_id": str(marco.id), "text": "Domani."},
+        {"speaker": "other", "profile_id": None, "group": 2, "text": "Ciao."},
+    ]
+    await db_session.flush()
+
+    lines = await conversation_close.spoken_lines(db_session, conversation)
+
+    assert [text for _, _, text in lines] == [
+        "[Marco ufficio] Lo mando io.",
+        "[Others] Forse.",  # only suggested: not a name yet
+        "[You] Va bene.",
+        "[You] Quando? [Marco ufficio] Domani. [Others] Ciao.",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_long_conversation_is_summarized_to_its_end():
+    from app.services.memory.analysis_pipeline import generate_conversation_summary
+
+    seen = []
+
+    class _Llm:
+        async def complete_json(self, messages):
+            seen.append(messages[1].content)
+            return {"title": "T", "summary": "S"}
+
+    await generate_conversation_summary(_Llm(), "parola " * 9000 + "fine")
+
+    assert seen[0].endswith("fine")

@@ -113,6 +113,10 @@ most 0.75).
 - **A wrong name is corrected for the whole voice** ("Change" in "Who was there?",
   `whole_voice`), and the wrong profile forgets it. A few seconds of each voice can be heard
   (`GET /segments/{id}/voice-sample`), while the audio is kept.
+- **The model reads the names** (`spoken_lines`): "[Marco] " instead of "[Others] " in the
+  summary, the extraction and the search passages, only for a voice recognised or confirmed.
+  A summary is written again when a voice in it gets another name. It also reads up to
+  120,000 characters: with 3,000, two hours were summarized from their first minutes.
 
 Omi (BasedHardware/omi, read 22/12) does the same where it matters: samples only where one
 speaker says 70% of the words, a margin between the two closest voices, a clip to ask who it

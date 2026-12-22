@@ -373,7 +373,7 @@ un wearable, un backend. Le tre tranche (device reliability, memory controls, mo
 - Analisi: conversazioni separate da silenzio del device, **buco di tempo reale** o **durata massima (2 h)**;
   estrazione entità con contesto persone note e **date/orari/durate risolti rispetto al giorno della registrazione**;
   consolidamento + dedup fuzzy/LLM, chunk incrementali con embedding.
-- **Titoli e riassunti per conversazione** generati in modo asincrono a conversazione chiusa (`workers/summaries.py`).
+- **Titoli e riassunti per conversazione** generati in modo asincrono a conversazione chiusa (`workers/summaries.py`), letti per intero e con i nomi delle voci riconosciute (`spoken_lines`).
 - RAG `POST /api/query`: filtro temporale da linguaggio naturale (IT/EN) o esplicito (anche aperto), ricerca vettoriale
   chunk + entità, re-ranking da feedback, follow-up multi-turn; storico completo in Postgres, contesto ricaricato se Redis è scaduto.
 - **Azioni via Composio** (`app/actions/`, [design](superpowers/specs/2026-10-13-composio-actions-design.md)):

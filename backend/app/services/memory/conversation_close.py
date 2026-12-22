@@ -9,6 +9,7 @@ its topics or its facts.
 
 import logging
 import re
+import uuid
 from datetime import datetime
 
 from sqlalchemy import select
@@ -18,15 +19,51 @@ from app.models.conversation import Conversation
 from app.models.entity import Entity
 from app.models.entity_mention import EntityMention
 from app.models.photo import Photo
+from app.models.segment import Segment
+from app.models.transcription import Transcription
+from app.models.voice_profile import VoiceProfile
 from app.services.ai.llm_base import LLMService
 from app.services.memory.analysis_pipeline import generate_conversation_summary
 from app.services.memory.fact_suggestions import suggest_facts
 from app.services.memory.folder_mentions import add_mentioned
 from app.services.memory.person_facts import extract_person_facts
 from app.services.memory.topics import normalize_topics
+from app.services.transcription.transcription_enhancer import text_by_turn
 from app.workers.retry import retry_with_backoff
 
 logger = logging.getLogger(__name__)
+
+
+async def spoken_lines(
+    db: AsyncSession, conversation: Conversation
+) -> list[tuple[uuid.UUID, datetime, str]]:
+    """The conversation as the model reads it: (transcription id, when, text) of each line
+    with words, in order, each part tagged with who said it. A voice only suggested
+    ("Marco?") is no name yet."""
+    names = {
+        str(profile_id): name
+        for profile_id, name in (await db.execute(
+            select(VoiceProfile.id, VoiceProfile.name)
+            .where(VoiceProfile.user_id == conversation.user_id, ~VoiceProfile.is_self)
+        )).all()
+    }
+    rows = (await db.execute(
+        select(
+            Transcription.id, Segment.recorded_at, Transcription.text, Transcription.turns,
+            Segment.voice_profile_id, Segment.voice_match,
+        )
+        .join(Segment, Segment.id == Transcription.segment_id)
+        .where(Segment.conversation_id == conversation.id)
+        .order_by(Segment.recorded_at)
+    )).all()
+    return [
+        (transcription_id, at, text_by_turn(
+            text.strip(), turns, names,
+            str(voice) if voice and match in ("auto", "confirmed") else None,
+        ))
+        for transcription_id, at, text, turns, voice, match in rows
+        if text and text.strip()
+    ]
 
 
 async def with_photos(

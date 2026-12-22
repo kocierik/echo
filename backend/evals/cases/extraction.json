@@ -492,6 +492,7 @@
           ]
         }
       ]
-    }
+    },
+    {"id": "named-speaker-expected-from", "lines": ["[Tu] Allora, a che punto siamo?", "[Marco] Quasi pronti. Il preventivo te lo mando io domani.", "[Tu] Perfetto."], "expect": [{"types": ["task"], "keywords": ["preventivo"], "expected": true, "expected_from": "marco"}]}
   ]
 }
