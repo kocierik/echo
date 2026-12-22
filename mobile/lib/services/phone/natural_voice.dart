@@ -105,12 +105,16 @@ final class JustAudioEarcon implements Earcon {
 
 /// just_audio, with other sound lowered (not paused) while it speaks.
 final class JustAudioPlayback implements AudioPlayback {
+  JustAudioPlayback({this.fileName = 'echo-answer.mp3'});
+
+  /// The temporary file played: its extension tells iOS the format.
+  final String fileName;
   AudioPlayer? _player;
 
   @override
   Future<void> play(Uint8List mp3) async {
     await _configureSession();
-    final file = File('${(await getTemporaryDirectory()).path}/echo-answer.mp3');
+    final file = File('${(await getTemporaryDirectory()).path}/$fileName');
     await file.writeAsBytes(mp3, flush: true);
     final player = _player ??= AudioPlayer();
     // A player that finished stays "playing" (just_audio): play() would then return at

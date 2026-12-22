@@ -1,9 +1,14 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:echo_app/models/memory.dart';
 import 'package:echo_app/models/person.dart';
 import 'package:echo_app/models/voice.dart';
 import 'package:echo_app/screens/conversation_detail_screen.dart';
 import 'package:echo_app/screens/settings/voice_settings_screen.dart';
+import 'package:echo_app/services/api/api_exception.dart';
 import 'package:echo_app/services/api/api_service.dart';
+import 'package:echo_app/services/phone/natural_voice.dart';
 import 'package:echo_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,11 +48,32 @@ final class _VoiceMemoryApi extends FakeMemoryApi implements VoiceApi {
 
   @override
   Future<int> nameVoice(String segmentId,
-      {bool isSelf = false, String? personId, String? name, int? turn}) async {
+      {bool isSelf = false,
+      String? personId,
+      String? name,
+      int? turn,
+      bool wholeVoice = false}) async {
     named.add((segmentId, isSelf, personId, name));
     namedTurns.add(turn);
+    if (wholeVoice) wholeVoices.add(segmentId);
     return 2;
   }
+
+  /// The namings meant for every line of the voice.
+  final wholeVoices = <String>[];
+
+  @override
+  Future<Uint8List> voiceSample(String segmentId, {int? turn}) async {
+    if (audioGone) {
+      throw const ApiException(
+          statusCode: 404, code: 'not_found', message: 'gone', retryable: false);
+    }
+    samples.add((segmentId, turn));
+    return Uint8List(0);
+  }
+
+  bool audioGone = false;
+  final samples = <(String, int?)>[];
 
   /// The turn each naming was for (null: the whole segment).
   final namedTurns = <int?>[];
@@ -60,6 +86,24 @@ final class _VoiceMemoryApi extends FakeMemoryApi implements VoiceApi {
 
   @override
   Future<List<String>> heardSince(DateTime since) async => heard;
+}
+
+/// Plays until stopped.
+final class _Playback implements AudioPlayback {
+  Completer<void>? _playing;
+  int played = 0;
+
+  @override
+  Future<void> play(Uint8List mp3) {
+    played++;
+    return (_playing = Completer<void>()).future;
+  }
+
+  @override
+  Future<void> stop() async {
+    _playing?.complete();
+    _playing = null;
+  }
 }
 
 TranscriptLine _line(String id,
@@ -86,8 +130,10 @@ void main() {
 
   group('transcript', () {
     late _VoiceMemoryApi api;
+    late _Playback playback;
 
     setUp(() {
+      playback = _Playback();
       api = _VoiceMemoryApi(details: {
         'c1': ConversationDetail(
           card: card('c1', startedAt: DateTime(2026, 10, 14, 12, 30)),
@@ -104,7 +150,8 @@ void main() {
     Future<void> openTranscript(WidgetTester tester) async {
       await tester.pumpWidget(MaterialApp(
         theme: AppTheme.light,
-        home: ConversationDetailScreen(conversationId: 'c1', api: api),
+        home: ConversationDetailScreen(
+            conversationId: 'c1', api: api, playback: playback),
       ));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Transcript'));
@@ -229,11 +276,14 @@ void main() {
 
       await tester.tap(find.byKey(const Key('heard-voice-Person 2-Sara')));
       await tester.pumpAndSettle();
-      expect(api.named.last, ('s2', false, null, 'Sara'));
+      expect(api.named.last, ('s4', false, null, 'Sara'));
       expect(api.namedTurns.last, isNull);
+      expect(api.wholeVoices.last, 's4');
       await tester.pump(const Duration(seconds: 5)); // the snack bar goes
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.byKey(const Key('heard-voice-Person 3-me')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('heard-voice-Person 3-me')));
       await tester.pumpAndSettle();
       expect(api.named.last, ('s3', true, null, null));
@@ -241,6 +291,8 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.byKey(const Key('heard-voice-Person 3-other')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('heard-voice-Person 3-other')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ada Lovelace'));
@@ -248,9 +300,40 @@ void main() {
       expect(api.named.last, ('s3', false, 'p1', null));
     });
 
-    testWidgets('no "who was there" when every voice is known', (tester) async {
+    testWidgets('who was there: a wrong name is changed on every line of the voice',
+        (tester) async {
       await openTranscript(tester);
-      expect(find.byKey(const Key('who-was-there')), findsNothing);
+      await tester.tap(find.byKey(const Key('heard-voice-Marco-change')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('voice-me')));
+      await tester.pumpAndSettle();
+      expect(api.named.last, ('s1', true, null, null));
+      expect(api.wholeVoices, ['s1']);
+      await tester.pump(const Duration(seconds: 5)); // the snack bar goes
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('who was there: a voice is heard, and stopped', (tester) async {
+      await openTranscript(tester);
+      final hear = find.byKey(const Key('heard-voice-Marco-hear'));
+      await tester.tap(hear);
+      await tester.pumpAndSettle();
+      expect(api.samples, [('s1', null)]);
+      expect(playback.played, 1);
+      expect(find.byTooltip('Stop'), findsOneWidget);
+
+      await tester.tap(hear);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Hear Marco'), findsOneWidget);
+      expect(playback.played, 1);
+
+      api.audioGone = true;
+      await tester.tap(hear);
+      await tester.pumpAndSettle();
+      expect(find.text('The audio of this voice is no longer kept.'), findsOneWidget);
+      expect(find.byTooltip('Hear Marco'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('no speaker actions without the voice api', (tester) async {

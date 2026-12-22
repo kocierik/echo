@@ -146,6 +146,9 @@ class Settings(BaseSettings):
     # (3D-Speaker CAM++ through the pendant, 28/11: segments of one voice scored a median
     # 0.45, of two voices 0.16, 95% of them under 0.32)
     voice_match_threshold: float = 0.40
+    # ...a voice of a closed conversation, heard over all it said, is surer: one voice
+    # across conversations scored 0.68-0.96, two people up to 0.78 (pendant, 28/11-21/12)
+    voice_whole_match_threshold: float = 0.60
     # ...from this (below the match), the transcript asks "Marco?"
     voice_suggest_threshold: float = 0.28
     # ...and only this far ahead of the next closest voice: one between two is no one's

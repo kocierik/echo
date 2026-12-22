@@ -60,6 +60,9 @@ final class AnswerSpeaker {
         _mic = mic,
         _quiet = quiet;
 
+  /// The app's one speaker, once it is built: for sounds started from a screen ([play]).
+  static AnswerSpeaker? current;
+
   /// Set while Echo is muted for an answer.
   static const mutedKey = 'spoken_answers_muted_echo';
 
@@ -99,6 +102,11 @@ final class AnswerSpeaker {
         final language = _language() ?? guessLanguage(answer);
         await _speak(spokenText(answer, language: language), language, generation);
       });
+
+  /// Another [sound] of the phone (a voice of a conversation), in line with the answers
+  /// and with Echo muted: it would record it as a new conversation. Never throws.
+  Future<void> play(Future<void> Function() sound) =>
+      _enqueue((generation) => _whileMuted(sound, generation));
 
   /// The pendant heard its wake phrase: a tone in headphones when answers are spoken
   /// there. Never on the phone's speaker, where Echo would record it inside the request;
@@ -194,7 +202,12 @@ final class AnswerSpeaker {
   }
 
   Future<void> _speak(String text, String language, int generation) async {
-    if (text.isEmpty || generation != _generation) return;
+    if (text.isEmpty) return;
+    await _whileMuted(() => _voice.speak(text, language), generation);
+  }
+
+  Future<void> _whileMuted(Future<void> Function() sound, int generation) async {
+    if (generation != _generation) return;
     final mic = _mic;
     // A muted Echo is the user's choice
     final mute = mic != null && mic.listening;
@@ -206,7 +219,7 @@ final class AnswerSpeaker {
         await mic.setMuted(true);
         muted = true;
       }
-      await _voice.speak(text, language);
+      await sound();
     } catch (_) {
       // The answer is still in Ask and in the notification
     } finally {

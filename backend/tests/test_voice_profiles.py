@@ -624,3 +624,84 @@ async def test_one_unknown_voice_is_other_but_still_numbered(
         await client.get(f"/api/conversations/{conversation.id}", headers=auth_headers)
     ).json()["transcriptions"]
     assert [(t["speaker_name"], t["voice_group"]) for t in lines] == [(None, 2), (None, 2)]
+
+
+@pytest.mark.asyncio
+async def test_a_wrong_name_is_corrected_on_every_line_and_unlearned(
+    client, auth_headers, db_session: AsyncSession
+):
+    """21/12: the user's own voice was "gian" in a whole conversation. Said once, it is
+    theirs on every line, "gian" forgets it, and the others' lines stay as they are."""
+    start = datetime.now(timezone.utc) - timedelta(hours=1)
+    conversation, segments = await _segments(
+        db_session, start, ("[Others] Ciao.", "[Others] Misto.", "[Others] Io no."),
+        [axis(ME), None, axis(STRANGER)],
+    )
+    conversation.retranscribed_at = start
+    gian, anna = _profile(ME, name="Gian"), _profile(STRANGER, name="Anna")
+    db_session.add_all([gian, anna])
+    await db_session.flush()
+    segments[0].voice_profile_id, segments[0].voice_match = gian.id, "auto"
+    segments[2].voice_profile_id, segments[2].voice_match = anna.id, "auto"
+    mixed = (await db_session.execute(
+        select(Transcription).where(Transcription.segment_id == segments[1].id)
+    )).scalar_one()
+    mixed.turns = [
+        {"speaker": "other", "profile_id": str(gian.id), "group": None, "text": "Echo.",
+         "embedding": axis(ME), "confirmed": True},
+        {"speaker": "other", "profile_id": str(anna.id), "group": None, "text": "Bello.",
+         "embedding": axis(STRANGER)},
+    ]
+    await db_session.commit()
+
+    named = await client.post(
+        f"/api/segments/{segments[0].id}/voice", headers=auth_headers,
+        json={"is_self": True, "whole_voice": True},
+    )
+
+    assert named.status_code == 200 and named.json()["relabelled"] == 1
+    assert named.json()["profile"]["sample_count"] == 1
+    lines = (
+        await client.get(f"/api/conversations/{conversation.id}", headers=auth_headers)
+    ).json()["transcriptions"]
+    assert [(t["speaker_label"], t["speaker_name"]) for t in (lines[0], lines[2])] == [
+        ("self", "You"), ("other", "Anna"),
+    ]
+    assert [t["speaker_label"] for t in lines[1]["turns"]] == ["self", "other"]
+    await db_session.refresh(gian)
+    assert gian.embedding is None
+
+
+@pytest.mark.asyncio
+async def test_hearing_a_voice(client, auth_headers, db_session: AsyncSession, tmp_path):
+    import io
+    import wave
+
+    _, segments = await _segments(
+        db_session, datetime.now(timezone.utc), ("[Others] Ciao. Sì.",), [None]
+    )
+    audio = tmp_path / "a.adpcm"
+    audio.write_bytes(b"\x11" * 16000)  # ~2 s
+    segments[0].audio_path = str(audio)
+    said = (await db_session.execute(
+        select(Transcription).where(Transcription.segment_id == segments[0].id)
+    )).scalar_one()
+    said.turns = [{"speaker": "other", "profile_id": None, "group": 2, "text": "Ciao.",
+                   "start": 0.5, "end": 1.0},
+                  {"speaker": "other", "profile_id": None, "group": 3, "text": "Sì."}]
+    await db_session.commit()
+    url = f"/api/segments/{segments[0].id}/voice-sample"
+
+    one = await client.get(f"{url}?turn=0", headers=auth_headers)
+    whole = await client.get(url, headers=auth_headers)
+
+    assert one.status_code == 200 and one.headers["content-type"] == "audio/wav"
+    with wave.open(io.BytesIO(one.content)) as wav:
+        assert wav.getnframes() == 8000
+    assert len(whole.content) > len(one.content)
+    # Before the turns kept their times; no such turn; no audio any more; someone else's
+    assert (await client.get(f"{url}?turn=1", headers=auth_headers)).status_code == 404
+    assert (await client.get(f"{url}?turn=9", headers=auth_headers)).status_code == 404
+    assert (await client.get(url)).status_code in (401, 403)
+    audio.unlink()
+    assert (await client.get(url, headers=auth_headers)).status_code == 404

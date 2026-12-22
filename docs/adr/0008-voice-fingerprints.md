@@ -90,3 +90,31 @@ for ResNet34, 14% to 39% for CAM++): the mean is mostly the most frequent voice,
 it away took that voice's identity away. Fingerprints are compared raw again, with
 thresholds measured through the pendant: one voice scored a median 0.45, two voices 0.16
 (95% under 0.32); match 0.40, suggest 0.28, margin 0.08.
+
+## Update (2026-12-22): names are learned from a voice, not from a line
+
+A day of real use (20-21/12, up to five people) showed pyannoteAI telling the voices apart
+well and Echo naming them wrong. The user's voice was "Francesca", "gian" and "Person 2",
+never "You". The cause: a name given to a live line taught the whole line. "gian" was learned
+from three 25 s lines where two or three people spoke, so the profiles sounded like each
+other (0.68-0.77) and 373 lines were only a suggestion. One clean sample of the user's voice
+from 28/11 finds it in the seven later conversations it is in (0.68-0.96, the next voice at
+most 0.75).
+
+- **A fingerprint takes a minute of a voice** (`VOICE_SECONDS`), where it speaks most: an hour
+  of it took many minutes of CPU and over 2 GB.
+- **When a conversation closes**, a line the user named names the voice that said at least
+  70% of it (`DOMINANT_SHARE`); a mix names no one. The profile is learned again
+  (`rebuild_profile`) from the whole voice, once per conversation.
+- **A voice has one name in a closed conversation.** Naming a line no longer looks for alike
+  lines there: the voices were told apart from all they said.
+- **A voice of a whole conversation** needs 0.60 to be recognised
+  (`voice_whole_match_threshold`), a single live line still 0.40.
+- **A wrong name is corrected for the whole voice** ("Change" in "Who was there?",
+  `whole_voice`), and the wrong profile forgets it. A few seconds of each voice can be heard
+  (`GET /segments/{id}/voice-sample`), while the audio is kept.
+
+Omi (BasedHardware/omi, read 22/12) does the same where it matters: samples only where one
+speaker says 70% of the words, a margin between the two closest voices, a clip to ask who it
+is. Not taken: profiles made for voices nobody named, which would keep fingerprints of
+strangers.

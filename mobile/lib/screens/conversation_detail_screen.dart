@@ -11,6 +11,8 @@ import '../models/task_item.dart';
 import '../services/api/api_exception.dart';
 import '../services/api/api_service.dart';
 import '../services/app/spoken_language.dart';
+import '../services/phone/answer_speaker.dart';
+import '../services/phone/natural_voice.dart';
 import '../theme/app_theme.dart';
 import '../widgets/conversation_card.dart';
 import '../widgets/expandable_text.dart';
@@ -44,6 +46,7 @@ final class ConversationDetailScreen extends StatefulWidget {
     this.clock = DateTime.now,
     this.sharing = const SystemSharing(),
     this.spokenLanguage = _savedSpokenLanguage,
+    this.playback,
     super.key,
   });
 
@@ -52,6 +55,9 @@ final class ConversationDetailScreen extends StatefulWidget {
   final Sharing sharing;
   final AskCallback? onAsk;
   final DateTime Function() clock;
+
+  /// Plays a voice of "Who was there?"; the phone's player by default.
+  final AudioPlayback? playback;
 
   /// The language the user speaks ("it"); the phone's copy by default.
   final Future<String?> Function() spokenLanguage;
@@ -73,6 +79,14 @@ final class _ConversationDetailScreenState extends State<ConversationDetailScree
   bool _loading = true;
   bool _deleting = false;
   _DetailTab _tab = _DetailTab.summary;
+
+  late final AudioPlayback _playback =
+      widget.playback ?? JustAudioPlayback(fileName: 'voice-sample.wav');
+
+  /// The voice being heard, and how many were asked: an earlier one still loading is
+  /// not played.
+  String? _playing;
+  int _hearings = 0;
   final _scroll = ScrollController();
 
   /// While the conversation goes on (or a line is still being transcribed): it again
@@ -86,6 +100,8 @@ final class _ConversationDetailScreenState extends State<ConversationDetailScree
   @override
   void dispose() {
     _liveTimer?.cancel();
+    _hearings++;
+    if (_playing != null) unawaited(_playback.stop());
     _scroll.dispose();
     super.dispose();
   }
@@ -239,6 +255,39 @@ final class _ConversationDetailScreenState extends State<ConversationDetailScree
         ));
   }
 
+  /// Plays a few seconds of a voice, or stops them when they are playing.
+  Future<void> _hear(HeardVoice voice) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final hearing = ++_hearings;
+    final again = _playing == voice.label;
+    await _playback.stop();
+    if (!mounted || hearing != _hearings) return;
+    setState(() => _playing = again ? null : voice.label);
+    if (again) return;
+    try {
+      final wav = await _voices!.voiceSample(voice.segmentId, turn: voice.turn);
+      Future<void> play() async {
+        // Stopped, or the screen closed, while waiting for its turn
+        if (hearing != _hearings) return;
+        // Samples last 8 s: a lost end must not keep Echo muted
+        await _playback.play(wav).timeout(const Duration(seconds: 15));
+      }
+
+      await (AnswerSpeaker.current?.play(play) ?? play());
+    } catch (error) {
+      if (hearing == _hearings) {
+        messenger.showSnackBar(SnackBar(
+          content: Text(
+            error is ApiException && error.statusCode == 404
+                ? 'The audio of this voice is no longer kept.'
+                : userMessage(error, 'Could not play this voice.'),
+          ),
+        ));
+      }
+    }
+    if (mounted && hearing == _hearings) setState(() => _playing = null);
+  }
+
   /// From "Who was there?": a name for all the lines of one voice.
   Future<void> _nameHeard(HeardVoice voice, VoiceChoice? choice) async {
     final voices = _voices;
@@ -259,6 +308,7 @@ final class _ConversationDetailScreenState extends State<ConversationDetailScree
           personId: chosen.personId,
           name: chosen.name,
           turn: voice.turn,
+          wholeVoice: true,
         ));
   }
 
@@ -597,13 +647,15 @@ final class _ConversationDetailScreenState extends State<ConversationDetailScree
             ),
           ),
         ),
-      if (heard.any((voice) => voice.isUnknown))
+      if (_voices != null && heard.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: WhoWasTherePanel(
             voices: heard,
             names: _people(detail),
             onName: (voice, choice) => unawaited(_nameHeard(voice, choice)),
+            onHear: (voice) => unawaited(_hear(voice)),
+            playing: _playing,
           ),
         )
       else if (voices != null)

@@ -5,12 +5,18 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 from sqlalchemy import select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import selectinload, undefer
 
 from app.models.conversation import Conversation
 from app.models.segment import Segment
 from app.models.transcription import Transcription
-from app.services.transcription.retranscription import GAP_SECONDS, split_words
+from app.models.voice_profile import VoiceProfile
+from app.services.transcription.retranscription import (
+    GAP_SECONDS,
+    VOICE_SECONDS,
+    _clearest,
+    split_words,
+)
 from app.services.transcription.stt_base import STTResult, Word
 from app.services.transcription.stt_deepgram import DeepgramSTTService
 from app.workers import summaries
@@ -221,7 +227,6 @@ async def test_several_voices_in_a_segment_are_its_turns(
     tmp_path, monkeypatch, client, auth_headers
 ):
     """Me and a stranger in the first segment, a third voice alone in the second."""
-    from app.models.voice_profile import VoiceProfile
     from app.services.transcription import retranscription
 
     conversation_id = await _conversation(tmp_path, ["[You] Ciao come.", "[Others] Io pure."])
@@ -284,7 +289,6 @@ async def test_only_the_closest_voice_is_the_user(tmp_path, monkeypatch):
     conversation only the closer is "You", though live both segments said "You"."""
     import math
 
-    from app.models.voice_profile import VoiceProfile
     from app.services.transcription import retranscription
 
     conversation_id = await _conversation(tmp_path, ["[You] Ciao.", "[You] Ciao a te."])
@@ -327,7 +331,6 @@ async def test_only_the_closest_voice_is_the_user(tmp_path, monkeypatch):
 async def test_a_segment_with_several_voices_is_split_as_soon_as_it_is_transcribed(monkeypatch):
     """Live, before the conversation closes: me, then two voices nobody named. They are
     told apart, but not numbered: "Person 2" needs the whole conversation."""
-    from app.models.voice_profile import VoiceProfile
     from app.services.transcription import retranscription
 
     async with test_session() as db:
@@ -403,3 +406,118 @@ async def test_pyannote_says_who_spoke_when_deepgram_heard_one_voice(tmp_path, m
         ))
     assert [t["text"] for t in first.transcription.turns] == ["Ciao come", "Bene"]
     assert second.transcription.turns is None
+
+
+async def _closed_with(monkeypatch, conversation_id, words, embeddings):
+    """The conversation closed, its words said by these speakers with these fingerprints."""
+    from app.services.transcription import retranscription
+
+    voices = iter(embeddings)
+
+    async def embed(_wav):
+        return next(voices)
+
+    monkeypatch.setattr(retranscription, "embed_voice", embed)
+
+    class _Said(_Stt):
+        async def transcribe(self, audio, **kwargs):
+            return STTResult(text="", language="it", words=words)
+
+    await summaries.close_conversations(
+        _Redis(), now=NOW, session_factory=test_session, stt=_Said()
+    )
+    async with test_session() as db:
+        return list(await db.scalars(
+            select(Segment).options(
+                selectinload(Segment.transcription), undefer(Segment.voice_embedding)
+            )
+            .where(Segment.conversation_id == conversation_id).order_by(Segment.recorded_at)
+        ))
+
+
+async def _named_live(conversation_id, name, embedding):
+    """The first line named while the conversation was open, and its profile."""
+    async with test_session() as db:
+        profile = VoiceProfile(user_id=TEST_USER_ID, name=name, embedding=embedding,
+                               sample_count=1)
+        db.add(profile)
+        await db.flush()
+        lines = (await db.scalars(
+            select(Segment).where(Segment.conversation_id == conversation_id)
+            .order_by(Segment.recorded_at)
+        )).all()
+        for line in lines:
+            line.speaker = "other"
+        first = lines[0]
+        first.voice_embedding = embedding
+        first.voice_profile_id, first.voice_match = profile.id, "confirmed"
+        await db.commit()
+        return profile.id
+
+
+MIXED = [0.6, 0.8] + [0.0] * 510
+SECOND = 1.0 + GAP_SECONDS
+
+
+async def test_a_name_given_to_a_line_several_spoke_in_teaches_no_voice(tmp_path, monkeypatch):
+    """21/12: "gian" was learned from three lines where two or three people spoke, and
+    then sounded like all of them."""
+    conversation_id = await _conversation(tmp_path, ["[Others] Ciao bene.", "[Others] Io."])
+    profile_id = await _named_live(conversation_id, "Gian", MIXED)
+
+    first, second = await _closed_with(monkeypatch, conversation_id, [
+        Word("Ciao", 0.1, 0.4, 0), Word("bene.", 0.5, 0.8, 1),
+        Word("Io.", SECOND + 0.1, SECOND + 0.5, 1),
+    ], [_axis(0), _axis(1)])
+
+    assert [t["group"] for t in first.transcription.turns] == [2, 3]
+    assert first.voice_match is None and first.voice_embedding is None
+    assert second.voice_group == 3 and list(second.voice_embedding) == _axis(1)
+    async with test_session() as db:
+        gian = await db.get(VoiceProfile, profile_id)
+    assert (gian.embedding, gian.sample_count) == (None, 0)  # waits to be named again
+
+
+async def test_a_name_given_to_a_line_one_voice_dominates_names_that_voice(
+    tmp_path, monkeypatch
+):
+    """And teaches it from all it said, not from the line tapped."""
+    conversation_id = await _conversation(tmp_path, ["[Others] Ciao bene.", "[Others] Io."])
+    profile_id = await _named_live(conversation_id, "Gian", MIXED)
+
+    first, second = await _closed_with(monkeypatch, conversation_id, [
+        Word("Ciao a tutti", 0.1, 0.8, 0), Word("sì.", 0.8, 0.9, 1),
+        Word("Io.", SECOND + 0.1, SECOND + 0.5, 0),
+    ], [_axis(0), _axis(1)])
+
+    turns = first.transcription.turns
+    assert [(t["profile_id"], t["group"], t.get("confirmed", False)) for t in turns] == [
+        (str(profile_id), None, True), (None, 2, False),
+    ]
+    assert (turns[1]["start"], turns[1]["end"]) == (0.8, 0.9)
+    assert second.voice_profile_id == profile_id
+    async with test_session() as db:
+        gian = await db.get(VoiceProfile, profile_id)
+    assert list(gian.embedding) == _axis(0) and gian.sample_count == 1
+
+    # Read again (its turns are the user's word now): the same voices, the same names
+    async with test_session() as db:
+        (await db.get(Conversation, conversation_id)).retranscribed_at = None
+        (await db.get(Conversation, conversation_id)).analysis_status = "completed"
+        await db.commit()
+    first, second = await _closed_with(monkeypatch, conversation_id, [
+        Word("Ciao a tutti", 0.1, 0.5, 0), Word("sì.", 0.5, 0.9, 1),
+        Word("Io.", SECOND + 0.1, SECOND + 0.5, 0),
+    ], [_axis(0), _axis(1)])
+    assert [t["profile_id"] for t in first.transcription.turns] == [str(profile_id), None]
+    assert second.voice_profile_id == profile_id
+
+
+def test_a_fingerprint_takes_a_minute_of_a_voice_where_it_speaks_most():
+    short = [Word("sì", 0.0, 1.0, 0), Word("no", 1.0, 2.0, 1)]
+    long = [Word("bla", float(s), s + 1.0, 0) for s in range(10, 110)]
+
+    chosen = _clearest([short, long], 0)
+
+    assert len(chosen) == VOICE_SECONDS and chosen[0].start == 10.0
+    assert [w.text for w in _clearest([short, long], 1)] == ["no"]

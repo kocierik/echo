@@ -4,10 +4,12 @@ See app/services/voices/voice_profiles.py. Voice fingerprints are biometric data
 made only by the user and can be deleted here.
 """
 
+import asyncio
 import uuid
 from datetime import datetime
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +18,8 @@ from app.core.auth import get_current_user_id
 from app.core.database import get_db
 from app.models.segment import Segment
 from app.models.voice_profile import VoiceProfile
+from app.services.transcription.adpcm_decoder import SAMPLE_RATE, SAMPLE_WIDTH
+from app.services.transcription.segment_audio import decode_segment, pcm_to_wav
 from app.services.voices.voice_embedding import get_voice_embedder
 from app.services.voices.voice_profiles import (
     assign_voice,
@@ -26,6 +30,8 @@ from app.services.voices.voice_profiles import (
 )
 
 router = APIRouter(tags=["voices"])
+# Enough of a voice to tell whose it is
+SAMPLE_SECONDS = 8
 
 
 class VoiceProfileOut(BaseModel):
@@ -62,6 +68,8 @@ class VoiceAssignment(BaseModel):
     person_id: uuid.UUID | None = None
     # Whose voice one turn of the segment is (several spoke in it); None: the segment's
     turn: int | None = Field(default=None, ge=0)
+    # Every line of the conversation that has this one's name, not this one alone
+    whole_voice: bool = False
 
 
 class VoiceAssignmentOut(BaseModel):
@@ -138,7 +146,7 @@ async def name_segment_voice(
     try:
         result = await assign_voice(
             db, segment, is_self=body.is_self, name=body.name, person_id=body.person_id,
-            turn=body.turn,
+            turn=body.turn, whole_voice=body.whole_voice,
         )
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -148,6 +156,36 @@ async def name_segment_voice(
         profile=VoiceProfileOut.model_validate(result.profile),
         relabelled=result.relabelled,
         learned=result.learned,
+    )
+
+
+@router.get("/segments/{segment_id}/voice-sample")
+async def hear_segment_voice(
+    segment_id: uuid.UUID,
+    turn: int | None = Query(default=None, ge=0),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """A few seconds of the segment, or of one turn of it, as WAV: to tell whose voice it
+    is. 404 when its audio is no longer kept."""
+    segment = await _own_segment(db, segment_id, user_id)
+    path = Path(segment.audio_path) if segment.audio_path else None
+    if path is None or not path.exists():
+        raise HTTPException(status_code=404, detail="Audio no longer kept")
+    start, end = 0.0, float(SAMPLE_SECONDS)
+    if turn is not None:
+        turns = (segment.transcription.turns if segment.transcription else None) or []
+        # Turns written before 22/12/2026 do not say where they are
+        if turn >= len(turns) or "start" not in turns[turn]:
+            raise HTTPException(status_code=404, detail="Turn not found")
+        start = turns[turn]["start"]
+        end = min(turns[turn]["end"], start + SAMPLE_SECONDS)
+    pcm = await asyncio.to_thread(lambda: decode_segment(path.read_bytes()))
+    first, last = (int(at * SAMPLE_RATE) * SAMPLE_WIDTH for at in (start, end))
+    return Response(
+        content=pcm_to_wav(pcm[first:last]),
+        media_type="audio/wav",
+        headers={"Cache-Control": "private, no-store"},
     )
 
 

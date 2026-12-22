@@ -304,6 +304,7 @@ final class AppLifecycleCoordinator {
       quiet: appController.askDictation,
       earcon: JustAudioEarcon(),
     );
+    AnswerSpeaker.current = answerSpeaker;
     // The pendant heard its wake phrase: a tone in headphones, before the answer
     bleService.onWakeHeard = () => unawaited(answerSpeaker.heard());
     // Echo found muted (often on reconnecting) may have been left so by an answer

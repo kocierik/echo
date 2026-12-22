@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from app.core.database import async_session
 from app.models.segment import Segment
+from app.models.transcription import Transcription
 from app.models.voice_profile import VoiceProfile
 from app.services.transcription.segment_audio import decode_segment, pcm_to_wav
 from app.services.voices.voice_embedding import (
@@ -49,6 +50,9 @@ async def reembed(session_factory=async_session) -> tuple[int, int, int]:
         for profile in (await db.scalars(select(VoiceProfile))).all():
             samples = (await db.scalars(
                 select(Segment.voice_embedding)
+                .outerjoin(Transcription, Transcription.segment_id == Segment.id)
+                # A line several spoke in teaches no one's voice
+                .where(Transcription.turns.isnot(None).is_(False))
                 .where(Segment.voice_profile_id == profile.id)
                 .where(Segment.voice_match == "confirmed")
                 .where(Segment.voice_embedding.is_not(None))

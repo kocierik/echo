@@ -77,7 +77,7 @@ Reminders and Calendar through the app ([ADR 0010](docs/adr/0010-iphone-reminder
   them, what they promised you and when you last talked (at most once per person every 4 hours).
   At most three notifications a day, none at night, each kind switchable.
 - **Knows who is speaking.** Record your voice once in Account → Voices; name the others by tapping
-  them in a transcript, or under "Who was there?" at its top, where one tap names every line of a voice. Echo then labels lines with names, and asks "Marco?" when unsure
+  them in a transcript, or under "Who was there?" at its top, where one tap names every line of a voice, a few seconds of it can be heard and a wrong name changed. Echo then labels lines with names, and asks "Marco?" when unsure
   ([ADR 0008](docs/adr/0008-voice-fingerprints.md)). Fingerprints come from 3D-Speaker's CAM++,
   chosen over eight models on meetings with known speakers and on the pendant's audio; a loud
   segment, near the microphone, is never given to someone else on its own, and counts as yours
@@ -498,7 +498,9 @@ All `/api` endpoints require the `X-API-Key` header, except signing in and creat
   without the model). `POST /api/voice-profiles/self/enroll` (`{started_at, ended_at}`: the user
   read a text aloud then; `waiting` until those segments are transcribed), `DELETE /api/voice-profiles/{id}`.
 - `POST /api/segments/{id}/voice` (`{is_self}` or `{person_id}` or `{name}`) — whose voice a segment
-  is; the conversation's other segments with that voice are labelled too. `POST /api/segments/{id}/voice/reject`
+  is; the conversation's other segments with that voice are labelled too (`turn`: one turn of it;
+  `whole_voice`: every line that has this one's name). `GET /api/segments/{id}/voice-sample?turn=` — a few
+  seconds of it as WAV. `POST /api/segments/{id}/voice/reject`
   — not the suggested person.
 
 ### Camera

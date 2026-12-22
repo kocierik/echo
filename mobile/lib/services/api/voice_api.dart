@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../models/segment.dart';
 import '../../models/voice.dart';
 import '../../utils/formatting.dart';
@@ -16,13 +18,19 @@ abstract interface class VoiceApi {
   /// how many other segments of the conversation were labelled with it.
   ///
   /// With [turn], whose voice that one turn of the segment is (several spoke in it).
+  /// With [wholeVoice], every line of the conversation that has this one's name.
   Future<int> nameVoice(
     String segmentId, {
     bool isSelf,
     String? personId,
     String? name,
     int? turn,
+    bool wholeVoice,
   });
+
+  /// A few seconds of a segment, or of one [turn] of it, as WAV; an [ApiException] (404)
+  /// when its audio is no longer kept.
+  Future<Uint8List> voiceSample(String segmentId, {int? turn});
 
   /// Not the suggested person.
   Future<void> rejectVoice(String segmentId);
@@ -83,17 +91,32 @@ mixin VoiceEndpoints on ApiClient implements VoiceApi {
     String? personId,
     String? name,
     int? turn,
+    bool wholeVoice = false,
   }) async {
     final response = await post('/api/segments/$segmentId/voice', body: {
       'is_self': isSelf,
       if (personId != null) 'person_id': personId,
       if (name != null) 'name': name,
       if (turn != null) 'turn': turn,
+      if (wholeVoice) 'whole_voice': true,
     });
     return parse(
       response.data,
       (data) => (data as Map<String, dynamic>)['relabelled'] as int,
     );
+  }
+
+  @override
+  Future<Uint8List> voiceSample(String segmentId, {int? turn}) async {
+    final target = await url(
+      '/api/segments/$segmentId/voice-sample${turn == null ? '' : '?turn=$turn'}',
+    );
+    final headers = await credentials.headers;
+    final response = await guard(
+      () => httpClient.get(target, headers: headers).timeout(const Duration(seconds: 20)),
+    );
+    if (response.statusCode != 200) throw statusException(response.statusCode, response.body);
+    return response.bodyBytes;
   }
 
   @override

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:echo_app/models/action_models.dart';
 import 'package:echo_app/models/memory.dart';
@@ -265,7 +266,15 @@ class FakeTodayApi extends FakeMemoryApi
 
   @override
   Future<int> nameVoice(String segmentId,
-          {bool isSelf = false, String? personId, String? name, int? turn}) =>
+          {bool isSelf = false,
+          String? personId,
+          String? name,
+          int? turn,
+          bool wholeVoice = false}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Uint8List> voiceSample(String segmentId, {int? turn}) =>
       throw UnimplementedError();
 
   @override

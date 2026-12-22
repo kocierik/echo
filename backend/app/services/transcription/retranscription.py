@@ -45,6 +45,7 @@ from app.services.voices.voice_profiles import (
     label_speaker,
     list_profiles,
     number_unknown_voices,
+    rebuild_profile,
 )
 
 logger = logging.getLogger(__name__)
@@ -53,6 +54,11 @@ logger = logging.getLogger(__name__)
 GAP_SECONDS = 0.5
 # A conversation of one segment shorter than this is left as it is: one voice, most likely
 LONE_SEGMENT_MS = 10_000
+# A line named by the user is one voice's when that voice said this much of it (Omi's share)
+DOMINANT_SHARE = 0.7
+# Speech enough for a sure fingerprint. All of it, an hour of one voice in a two-hour
+# conversation, took many minutes of CPU and over 2 GB (22/12)
+VOICE_SECONDS = 60
 BYTES_PER_SECOND = SAMPLE_RATE * SAMPLE_WIDTH * CHANNELS
 
 
@@ -95,26 +101,102 @@ def _at(seconds: float) -> int:
     return int(seconds * SAMPLE_RATE) * SAMPLE_WIDTH * CHANNELS
 
 
-async def _voices(db, conversation, segments, parts, pcm) -> dict:
+def _clearest(parts: list[list[Word]], speaker) -> list[Word]:
+    """What the speaker said in the segments where they spoke most, up to VOICE_SECONDS."""
+    said = [[w for w in part if w.speaker == speaker] for part in parts]
+    said.sort(key=lambda words: -sum(w.end - w.start for w in words))
+    chosen: list[Word] = []
+    seconds = 0.0
+    for word in (w for words in said for w in words):
+        if seconds >= VOICE_SECONDS:
+            break
+        chosen.append(word)
+        seconds += word.end - word.start
+    return chosen
+
+
+async def _embeddings(parts: list[list[Word]], pcm: bytes) -> dict:
+    """Each speaker's fingerprint, in the order they spoke."""
+    return {
+        speaker: await embed_voice(pcm_to_wav(b"".join(
+            pcm[_at(w.start):_at(w.end)] for w in _clearest(parts, speaker)
+        )))
+        for speaker in dict.fromkeys(w.speaker for part in parts for w in part)
+    }
+
+
+def _named_by_user(segments, parts, embeddings) -> tuple[dict, set]:
+    """What the user already said while the conversation was open, on the voices told
+    apart now: ({speaker: profile id}, {(segment id, speaker)} the names came from).
+    A line named when several spoke in it says nothing unless one of them said most of
+    it: "gian" was once learned from three such mixes, and sounded like everyone."""
+    votes: dict = {}
+    sources = set()
+
+    def vote(segment, speaker, profile_id, seconds):
+        by_profile = votes.setdefault(speaker, {})
+        by_profile[profile_id] = by_profile.get(profile_id, 0.0) + seconds
+        sources.add((segment.id, speaker, profile_id))
+
+    for segment, part in zip(segments, parts):
+        seconds: dict = {}
+        for word in part:
+            seconds[word.speaker] = seconds.get(word.speaker, 0.0) + word.end - word.start
+        if not seconds:
+            continue
+        named = [t for t in segment.transcription.turns or []
+                 if t.get("confirmed") and t.get("profile_id") and t.get("embedding")]
+        heard = [s for s in seconds if embeddings[s] is not None]
+        for turn in named if heard else []:
+            speaker = max(heard, key=lambda s: cosine(embeddings[s], turn["embedding"]))
+            vote(segment, speaker, turn["profile_id"], seconds[speaker])
+        if not named and segment.voice_match == "confirmed" and segment.voice_profile_id:
+            speaker = max(seconds, key=seconds.__getitem__)
+            if seconds[speaker] >= DOMINANT_SHARE * sum(seconds.values()):
+                vote(segment, speaker, str(segment.voice_profile_id), seconds[speaker])
+    pins = {speaker: max(v, key=v.__getitem__) for speaker, v in votes.items()}
+    return pins, {(sid, speaker) for sid, speaker, pid in sources if pins[speaker] == pid}
+
+
+async def _relearn(db, conversation, segments, pins, embeddings) -> None:
+    """The voices named in this conversation learned again, from the voice told apart
+    instead of from the line that was tapped."""
+    named = {str(s.voice_profile_id) for s in segments
+             if s.voice_match == "confirmed" and s.voice_profile_id}
+    named |= {t["profile_id"] for s in segments for t in s.transcription.turns or []
+              if t.get("confirmed") and t.get("profile_id")}
+    for profile in await list_profiles(db, conversation.user_id):
+        if str(profile.id) in named:
+            await rebuild_profile(
+                db, profile, closing=conversation.id,
+                heard=[embeddings[s] for s, pid in pins.items()
+                       if pid == str(profile.id) and embeddings[s] is not None],
+            )
+
+
+async def _voices(db, user_id, segments, parts, embeddings, match_from, pins=None) -> dict:
     """Who each speaker is, recognised from all they said:
     {speaker: {"speaker": "self"|"other", "profile_id": str|None, "group": int|None,
     "embedding": [...]|None}}. The fingerprint stays with the turns: the user can then
-    say whose voice one turn is (voice_profiles.assign_voice)."""
-    profiles = [p for p in await list_profiles(db, conversation.user_id) if has_voice(p)]
-    has_self = any(p.is_self for p in profiles)
-    match_from, margin = settings.voice_match_threshold, settings.voice_match_margin
-    words = [w for part in parts for w in part]
-    speakers = list(dict.fromkeys(w.speaker for w in words))  # in the order they spoke
-    embeddings = {}
-    for speaker in speakers:
-        audio = b"".join(pcm[_at(w.start):_at(w.end)] for w in words if w.speaker == speaker)
-        embeddings[speaker] = await embed_voice(pcm_to_wav(audio))
+    say whose voice one turn is (voice_profiles.assign_voice). `pins`: who the user said
+    a speaker is, {speaker: profile id}."""
+    everyone = await list_profiles(db, user_id)
+    has_self = any(p.is_self and has_voice(p) for p in everyone)
+    margin = settings.voice_match_margin
+    speakers = list(embeddings)
+    by_id = {str(p.id): p for p in everyone}
+    matched: dict = {
+        index: by_id[pins[speaker]]
+        for index, speaker in enumerate(speakers)
+        if pins and pins.get(speaker) in by_id
+    }
+    profiles = [p for p in everyone if has_voice(p) and p not in matched.values()]
     # Each profile goes to one voice only, the closest first
     pairs = sorted(
         (
             (cosine(profile.embedding, embedding), index, profile)
             for index, embedding in enumerate(embeddings.values())
-            if embedding is not None
+            if embedding is not None and index not in matched
             for profile in profiles
         ),
         key=lambda pair: -pair[0],
@@ -127,7 +209,6 @@ async def _voices(db, conversation, segments, parts, pcm) -> dict:
         index for index, sims in ranked.items()
         if len(sims) > 1 and sims[0] - sims[1] < margin
     }
-    matched: dict = {}
     for similarity, index, profile in pairs:
         if similarity < match_from:
             break
@@ -164,16 +245,23 @@ def _mostly_self(speaker, segments, parts) -> bool:
     return said.count("self") * 2 > len(said)
 
 
-def _turns(words: list[Word], voices: dict) -> list[dict]:
-    """The words one voice said in a row as one turn."""
-    turns: list[dict] = []
+def _turns(words: list[Word], voices: dict, offset: float = 0.0) -> list[tuple]:
+    """The words one voice said in a row as one turn: [(speaker, turn)], those with
+    nothing said left out. "start" and "end" are seconds from `offset`, the segment's
+    start: where the voice can be heard."""
+    turns: list[tuple] = []
     for word in words:
         voice = voices[word.speaker]
-        if turns and all(turns[-1][k] == v for k, v in voice.items()):
-            turns[-1]["text"] += f" {word.text}"
+        if turns and all(turns[-1][1][k] == v for k, v in voice.items()):
+            turns[-1][1]["text"] += f" {word.text}"
         else:
-            turns.append({**voice, "text": word.text})
-    return turns
+            turns.append((word.speaker, {
+                **voice, "text": word.text, "start": round(max(0.0, word.start - offset), 2),
+            }))
+        turns[-1][1]["end"] = round(max(0.0, word.end - offset), 2)
+    for _, turn in turns:
+        turn["text"] = clean_transcription(turn["text"])
+    return [(speaker, turn) for speaker, turn in turns if turn["text"]]
 
 
 async def segment_turns(db: AsyncSession, segment: Segment, words: list[Word], pcm: bytes):
@@ -185,12 +273,14 @@ async def segment_turns(db: AsyncSession, segment: Segment, words: list[Word], p
     """
     if any(w.speaker is None for w in words) or len({w.speaker for w in words}) < 2:
         return None
-    voices = await _voices(db, segment, [segment], [words], pcm)
-    turns = [t for t in _turns(words, voices) if clean_transcription(t["text"])]
+    voices = await _voices(
+        db, segment.user_id, [segment], [words], await _embeddings([words], pcm),
+        settings.voice_match_threshold,
+    )
+    turns = [turn for _, turn in _turns(words, voices)]
     if len(turns) < 2:
         return None
     for turn in turns:
-        turn["text"] = clean_transcription(turn["text"])
         turn["group"] = None
     return turns
 
@@ -262,21 +352,39 @@ async def _transcribe_again(db, conversation, stt) -> tuple[bool, bool]:
 
     if any(w.speaker is None for w in words):
         return changed, False
-    voices = await _voices(db, conversation, segments, parts, pcm)
-    for segment, part in zip(segments, parts):
-        turns = [t for t in _turns(part, voices) if clean_transcription(t["text"])]
+    embeddings = await _embeddings(parts, pcm)
+    pins, sources = _named_by_user(segments, parts, embeddings)
+    await _relearn(db, conversation, segments, pins, embeddings)
+    voices = await _voices(
+        db, conversation.user_id, segments, parts, embeddings,
+        settings.voice_whole_match_threshold, pins,
+    )
+    for segment, part, (start, _) in zip(segments, parts, spans):
+        turns = _turns(part, voices, start)
         if len(turns) >= 2:
-            for turn in turns:
-                turn["text"] = clean_transcription(turn["text"])
-            segment.transcription.turns = turns
+            for speaker, turn in turns:
+                if (segment.id, speaker) in sources:
+                    turn["confirmed"] = True
+            segment.transcription.turns = [turn for _, turn in turns]
+            # Its turns say who spoke: the mix of their voices is no one's
+            segment.voice_profile_id = segment.voice_match = None
+            segment.voice_similarity = segment.voice_group = segment.voice_embedding = None
             continue
         segment.transcription.turns = None
-        if not turns or segment.voice_match == "confirmed":
+        if not turns:
+            continue
+        speaker, voice = turns[0]
+        confirmed = segment.voice_match == "confirmed" and segment.voice_profile_id is not None
+        if confirmed and str(segment.voice_profile_id) != voice["profile_id"]:
             continue  # the user said who it is
         # One voice: recognised from all it said, surer than from this segment alone
-        voice = turns[0]
+        if embeddings[speaker] is not None:
+            segment.voice_embedding = embeddings[speaker]
+        if confirmed:
+            continue
         segment.voice_profile_id = uuid.UUID(voice["profile_id"]) if voice["profile_id"] else None
         segment.voice_match = "auto" if voice["profile_id"] else None
+        segment.voice_similarity = None
         segment.voice_group = voice["group"]
         if segment.speaker != voice["speaker"]:
             label_speaker(segment, voice["speaker"])

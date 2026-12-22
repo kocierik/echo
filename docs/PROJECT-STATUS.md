@@ -1,6 +1,12 @@
-# Echo — Stato del progetto (05/12/2026)
+# Echo — Stato del progetto (22/12/2026)
 
 Analisi della codebase: cosa c'è, cosa funziona, cosa è rotto e cosa manca.
+
+**Aggiornamento 22/12:**
+- **I nomi delle voci** ([ADR 0008](adr/0008-voice-fingerprints.md)): il 20–21/12 pyannoteAI separava bene le voci,
+  ma i profili erano stati imparati da righe in cui parlavano in più persone e si somigliavano tutti: la voce
+  dell'utente non era mai "You". Ora un nome si impara dalla voce intera a conversazione chiusa, mai da una riga
+  mista. In "Who was there?" si ascolta ogni voce e si corregge un nome già dato (serve la prossima build iOS).
 
 **Aggiornamento 05/12:**
 - **Trascrizione di nuovo con Deepgram Nova-3** (`STT_PROVIDER=deepgram`, 05/12). ElevenLabs era sul piano

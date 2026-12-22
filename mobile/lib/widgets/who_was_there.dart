@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../models/memory.dart';
@@ -26,7 +27,8 @@ final class HeardVoice {
   /// The longest thing it said: enough to tell who it was.
   final String quote;
 
-  /// A line of this voice (and its turn when several spoke): naming it names them all.
+  /// Where it said [quote] (and the turn when several spoke): what is played, and named
+  /// for all its lines.
   final String segmentId;
   final int? turn;
   final bool isSelf;
@@ -69,25 +71,29 @@ List<HeardVoice> heardVoices(List<TranscriptLine> lines) {
   }
   return [
     for (final said in byVoice.values)
-      HeardVoice(
-        label: said.first.$1,
-        lines: said.length,
-        quote: said.map((s) => s.$2).reduce((a, b) => b.length > a.length ? b : a),
-        segmentId: said.first.$3,
-        turn: said.first.$4,
-        isSelf: said.first.$5,
-        group: said.first.$6,
-      ),
+      if (said.reduce((a, b) => b.$2.length > a.$2.length ? b : a) case final longest)
+        HeardVoice(
+          label: said.first.$1.replaceAll(RegExp(r'\?$'), ''),
+          lines: said.length,
+          quote: longest.$2,
+          segmentId: longest.$3,
+          turn: longest.$4,
+          isSelf: longest.$5,
+          group: longest.$6,
+        ),
   ];
 }
 
-/// "Who was there?": every voice of the conversation, and for each one Echo does not
-/// know, a tap on a name names all its lines at once.
+/// "Who was there?": every voice of the conversation, with a few seconds of it to hear;
+/// a tap on a name names all the lines of one Echo does not know, "Change" those of one it
+/// got wrong.
 final class WhoWasTherePanel extends StatelessWidget {
   const WhoWasTherePanel({
     required this.voices,
     required this.names,
     required this.onName,
+    required this.onHear,
+    this.playing,
     super.key,
   });
 
@@ -98,6 +104,12 @@ final class WhoWasTherePanel extends StatelessWidget {
 
   /// A choice, or null for "Someone else…" (the full sheet).
   final void Function(HeardVoice voice, VoiceChoice? choice) onName;
+
+  /// Plays the voice, or stops it when it is the one [playing].
+  final void Function(HeardVoice voice) onHear;
+
+  /// The label of the voice being heard.
+  final String? playing;
 
   @override
   Widget build(BuildContext context) {
@@ -149,6 +161,23 @@ final class WhoWasTherePanel extends StatelessWidget {
                         '${voice.label} · ${voice.lines} line${voice.lines == 1 ? '' : 's'}',
                         style: textTheme.titleSmall,
                       ),
+                    ),
+                    if (!voice.isUnknown)
+                      TextButton(
+                        key: Key('heard-voice-${voice.label}-change'),
+                        onPressed: () => onName(voice, null),
+                        child: Text('Change', semanticsLabel: 'Change who ${voice.label} is'),
+                      ),
+                    IconButton(
+                      key: Key('heard-voice-${voice.label}-hear'),
+                      tooltip:
+                          playing == voice.label ? 'Stop' : 'Hear ${voice.label}',
+                      icon: Icon(
+                        playing == voice.label
+                            ? CupertinoIcons.stop_circle
+                            : CupertinoIcons.play_circle,
+                      ),
+                      onPressed: () => onHear(voice),
                     ),
                   ],
                 ),

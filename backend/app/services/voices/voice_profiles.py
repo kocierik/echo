@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
 
 from app.core.config import settings
+from app.models.conversation import Conversation
 from app.models.entity import Entity
 from app.models.segment import Segment
 from app.models.transcription import Transcription
@@ -36,6 +37,8 @@ SELF_NAME = "You"
 ENROLL_GRACE = timedelta(seconds=90)
 # A segment is at most this long (firmware SEGMENT_DURATION_MS is 25 s)
 SEGMENT_REACH = timedelta(seconds=60)
+# The fingerprint of one voice of a conversation, stored on several of its lines
+SAME_SAMPLE = 0.999
 
 
 def _read_during(segment: Segment, started_at: datetime, ended_at: datetime) -> bool:
@@ -120,6 +123,49 @@ def add_sample(profile: VoiceProfile, embedding) -> None:
     mean = [(float(m) * n + float(e)) / (n + 1) for m, e in zip(profile.embedding, embedding)]
     profile.embedding = normalize(mean)
     profile.sample_count = n + 1
+    profile.updated_at = _now()
+
+
+async def rebuild_profile(
+    db: AsyncSession,
+    profile: VoiceProfile,
+    *,
+    closing: uuid.UUID | None = None,
+    heard: list | None = None,
+) -> None:
+    """The profile learned again from what the user confirmed as that voice: lines one
+    voice said, and turns; never a line several spoke in. The same voice of a conversation
+    counts once. With nothing left it waits to be named again, as after migration 049.
+    `heard` stands for the conversation being closed, whose lines are still changing."""
+    not_closing = (
+        [] if closing is None else [Segment.conversation_id.is_distinct_from(closing)]
+    )
+    lines = await db.scalars(
+        select(Segment.voice_embedding)
+        .outerjoin(Transcription, Transcription.segment_id == Segment.id)
+        .where(Segment.voice_profile_id == profile.id, Segment.voice_match == "confirmed")
+        .where(Segment.voice_embedding.isnot(None), Transcription.turns.isnot(None).is_(False))
+        .where(*not_closing)
+    )
+    named_turn = {"profile_id": str(profile.id), "confirmed": True}
+    turns = await db.scalars(
+        select(Transcription.turns)
+        .join(Segment, Segment.id == Transcription.segment_id)
+        .where(Segment.user_id == profile.user_id, Transcription.turns.contains([named_turn]))
+        .where(*not_closing)
+    )
+    candidates = [*(heard or []), *lines, *(
+        turn["embedding"] for said in turns for turn in said
+        if turn.get("embedding") and named_turn.items() <= turn.items()
+    )]
+    samples: list = []
+    for embedding in candidates:
+        if all(cosine(embedding, sample) < SAME_SAMPLE for sample in samples):
+            samples.append(embedding)
+    profile.embedding = (
+        normalize([float(sum(column)) for column in zip(*samples)]) if samples else None
+    )
+    profile.sample_count = len(samples)
     profile.updated_at = _now()
 
 
@@ -266,6 +312,8 @@ async def enroll_self(
     if profile is None:
         profile = VoiceProfile(user_id=user_id, name=SELF_NAME, is_self=True, sample_count=0)
         db.add(profile)
+    else:
+        await _forget_samples(db, profile)
     profile.sample_count = 0
     profile.embedding = [0.0] * len(samples[0].voice_embedding)
     for segment in samples:
@@ -279,12 +327,31 @@ async def enroll_self(
     return Enrollment("done", profile, len(samples))
 
 
+async def _forget_samples(db: AsyncSession, profile: VoiceProfile) -> None:
+    """What taught the profile keeps its name, but teaches it no more."""
+    await db.execute(
+        update(Segment)
+        .where(Segment.voice_profile_id == profile.id, Segment.voice_match == "confirmed")
+        .values(voice_match="auto")
+    )
+    named_turn = {"profile_id": str(profile.id), "confirmed": True}
+    for transcription in await db.scalars(
+        select(Transcription)
+        .join(Segment, Segment.id == Transcription.segment_id)
+        .where(Segment.user_id == profile.user_id, Transcription.turns.contains([named_turn]))
+    ):
+        transcription.turns = [
+            {**t, "confirmed": False} if named_turn.items() <= t.items() else t
+            for t in transcription.turns
+        ]
+
+
 async def learn_self(db: AsyncSession, segment: Segment) -> None:
     """A transcript correction to "You": the segment's voice refines the own profile."""
     embedding = (
         await db.execute(select(Segment.voice_embedding).where(Segment.id == segment.id))
     ).scalar_one_or_none()
-    if embedding is None:
+    if embedding is None or _has_turns(segment):  # a mix of voices teaches none
         return
     profile = (
         await db.execute(
@@ -298,15 +365,14 @@ async def learn_self(db: AsyncSession, segment: Segment) -> None:
             user_id=segment.user_id,
             name=SELF_NAME,
             is_self=True,
-            embedding=list(embedding),
-            sample_count=1,
+            sample_count=0,
         )
         db.add(profile)
         await db.flush()
-    else:
-        add_sample(profile, embedding)
     segment.voice_profile_id = profile.id
     segment.voice_match = "confirmed"
+    await db.flush()
+    await rebuild_profile(db, profile)
 
 
 async def _person_named(db: AsyncSession, user_id: uuid.UUID, name: str) -> Entity | None:
@@ -317,6 +383,10 @@ async def _person_named(db: AsyncSession, user_id: uuid.UUID, name: str) -> Enti
         .limit(1)
     )
     return result.scalar_one_or_none()
+
+
+def _has_turns(segment: Segment) -> bool:
+    return bool(segment.transcription is not None and segment.transcription.turns)
 
 
 @dataclass
@@ -334,23 +404,29 @@ async def assign_voice(
     name: str | None = None,
     person_id: uuid.UUID | None = None,
     turn: int | None = None,
+    whole_voice: bool = False,
 ) -> Assignment:
     """The user says whose voice a segment is: "me", a person of theirs, or a new name.
     With `turn`, whose voice that one turn of the segment is (several people spoke in it):
-    the voice is learned from that turn alone, not from the mix."""
+    the voice is learned from that turn alone, not from the mix. With `whole_voice`,
+    whose voice every line of the conversation with this one's name is: "gian" was me."""
     user_id = segment.user_id
     turns: list[dict] = []
     if turn is None:
         embedding = (
             await db.execute(select(Segment.voice_embedding).where(Segment.id == segment.id))
-        ).scalar_one_or_none()
+        ).scalar_one_or_none() if not _has_turns(segment) else None
         group = segment.voice_group
+        was = (segment.speaker, segment.voice_profile_id and str(segment.voice_profile_id))
+        taught = segment.voice_match == "confirmed"
     else:
         turns = list((segment.transcription.turns if segment.transcription else None) or [])
         if not 0 <= turn < len(turns):
             raise LookupError("turn not found")
         embedding = turns[turn].get("embedding")
         group = turns[turn].get("group")
+        was = (turns[turn].get("speaker"), turns[turn].get("profile_id"))
+        taught = bool(turns[turn].get("confirmed"))
 
     person = None
     if not is_self:
@@ -399,13 +475,10 @@ async def assign_voice(
             name=SELF_NAME if is_self else name,
             is_self=is_self,
             person_id=person.id if person is not None else None,
-            embedding=list(embedding),
-            sample_count=1,
+            sample_count=0,
         )
         db.add(profile)
         await db.flush()
-    elif embedding is not None:
-        add_sample(profile, embedding)
 
     if turn is None:
         segment.voice_profile_id = profile.id
@@ -424,56 +497,85 @@ async def assign_voice(
         segment.transcription.turns = turns  # a new list: the JSON change is seen
 
     relabelled = 0
+    if segment.conversation_id is not None and (group is not None or whole_voice):
+        count, others_taught = await _name_voice(
+            db, segment.conversation_id, profile, group=group, was=was,
+            skip=(segment.id, turn),
+        )
+        relabelled += count
+        taught = taught or others_taught
+    await db.flush()
+    if embedding is not None:
+        await rebuild_profile(db, profile)
+    # Wrongly learned from these lines: that voice is learned again without them
+    wrong = await db.get(VoiceProfile, uuid.UUID(was[1])) if taught and was[1] else None
+    if wrong is not None and wrong.id != profile.id:
+        await rebuild_profile(db, wrong)
     if segment.conversation_id is not None:
-        if group is not None:
-            relabelled += await _name_group(db, segment.conversation_id, group, profile)
-        relabelled += await _relabel_conversation(db, segment, profile)
-        relabelled += await _relabel_turns(db, segment.conversation_id, profile)
+        # Closed, its voices were told apart from all they said: likeness line by line
+        # would only undo that
+        conversation = await db.get(Conversation, segment.conversation_id)
+        if conversation.retranscribed_at is None and has_voice(profile):
+            relabelled += await _relabel_conversation(db, segment, profile)
+            relabelled += await _relabel_turns(db, segment.conversation_id, profile)
     await db.commit()
     return Assignment(profile, relabelled, embedding is not None)
 
 
-async def _name_group(
-    db: AsyncSession, conversation_id: uuid.UUID, group: int, profile: VoiceProfile
-) -> int:
-    """The conversation's lines and turns of that unknown voice ("Person 2"): the whole
-    conversation was told apart at once, so all of them are the voice just named."""
+async def _name_voice(
+    db: AsyncSession,
+    conversation_id: uuid.UUID,
+    profile: VoiceProfile,
+    *,
+    group: int | None,
+    was: tuple[str | None, str | None],
+    skip: tuple[uuid.UUID, int | None],
+) -> tuple[int, bool]:
+    """The conversation's lines and turns of one voice, now `profile`'s: the unknown voice
+    `group` ("Person 2"), else those named as `was` (speaker, profile id). The whole
+    conversation was told apart at once, so all of them are the voice just named.
+    (How many besides `skip`, whether one of them had taught the old name.)"""
     speaker = "self" if profile.is_self else "other"
-    segments = (
-        await db.execute(
-            select(Segment).where(
-                Segment.conversation_id == conversation_id, Segment.voice_group == group,
-                func.coalesce(Segment.voice_match, "") != "confirmed",
-            )
+    count, taught = 0, False
+
+    def same(said_by, profile_id, number) -> bool:
+        if group is not None:
+            return number == group
+        # "You" is one voice, whether its fingerprint or its loudness said so
+        return said_by == "self" if was[0] == "self" else (
+            said_by != "self" and was[1] is not None and profile_id == was[1]
         )
+
+    segments = (
+        await db.execute(select(Segment).where(Segment.conversation_id == conversation_id))
     ).scalars().all()
     for segment in segments:
-        segment.voice_profile_id = profile.id
-        segment.voice_match = "auto"
-        segment.voice_similarity = None
-        segment.voice_group = None
-        label_speaker(segment, speaker)
-    count = len(segments)
-    transcriptions = (
-        await db.execute(
-            select(Transcription)
-            .join(Segment, Segment.id == Transcription.segment_id)
-            .where(Segment.conversation_id == conversation_id)
-            .where(Transcription.turns.isnot(None))
-        )
-    ).scalars().all()
-    for transcription in transcriptions:
-        if not transcription.turns:
-            continue
-        turns = [
-            {**t, "speaker": speaker, "profile_id": str(profile.id), "group": None}
-            if t.get("group") == group and not t.get("confirmed") else t
-            for t in transcription.turns
-        ]
-        if turns != transcription.turns:
-            count += sum(a != b for a, b in zip(turns, transcription.turns))
-            transcription.turns = turns
-    return count
+        if _has_turns(segment):
+            turns = []
+            for index, turn in enumerate(segment.transcription.turns):
+                if (segment.id, index) != skip and same(
+                    turn.get("speaker"), turn.get("profile_id"), turn.get("group")
+                ):
+                    taught = taught or bool(turn.get("confirmed"))
+                    turn = {**turn, "speaker": speaker, "profile_id": str(profile.id),
+                            "group": None, "confirmed": False}
+                    count += 1
+                turns.append(turn)
+            if turns != segment.transcription.turns:
+                segment.transcription.turns = turns
+        elif (segment.id, None) != skip and same(
+            segment.speaker,
+            str(segment.voice_profile_id) if segment.voice_profile_id else None,
+            segment.voice_group,
+        ):
+            taught = taught or segment.voice_match == "confirmed"
+            segment.voice_profile_id = profile.id
+            segment.voice_match = "auto"
+            segment.voice_similarity = None
+            segment.voice_group = None
+            label_speaker(segment, speaker)
+            count += 1
+    return count, taught
 
 
 async def _relabel_turns(
@@ -553,6 +655,7 @@ async def _relabel_conversation(
             segment.voice_profile_id = profile.id
             segment.voice_match = "auto"
             segment.voice_similarity = round(match.similarity, 4)
+            segment.voice_group = None
             label_speaker(segment, "self" if profile.is_self else "other")
             count += 1
     return count
