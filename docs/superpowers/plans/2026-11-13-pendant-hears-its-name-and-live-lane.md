@@ -28,17 +28,17 @@
 - **Never** run `make deploy`, restart or recreate a production container, trigger `.github/workflows/ios-unsigned.yml`, run `make firmware-release`, read values in `.env`, or commit `firmware/signing/ota_private.pem`. Deploys, iOS builds, firmware releases and flashing are the user's steps, marked **USER** below. Stop at each one.
 - **Never** change the `command:` of `redis` or `postgres` in `docker-compose.yml`.
 - `api` and `worker` run the image's code, not the folder: new backend code is live only after the user's `make deploy`.
-- Work in `/home/erik/echo` on `main`, one commit per task, with the repository's configured git identity. Write each commit message to a file and commit with `git commit -F <file>` (backticks in `-m` once ran a command). Subjects describe behaviour in a sentence, as the log does: `perf(voice): a spoken request is answered without its fixed waits`. Push at the end of a milestone, when its checks pass.
-- Backend tests, from `/home/erik/echo`, one run at a time (two runs share the test database and fail each other):
+- Work in `/home/erik/projects/apps/echo` on `main`, one commit per task, with the repository's configured git identity. Write each commit message to a file and commit with `git commit -F <file>` (backticks in `-m` once ran a command). Subjects describe behaviour in a sentence, as the log does: `perf(voice): a spoken request is answered without its fixed waits`. Push at the end of a milestone, when its checks pass.
+- Backend tests, from `/home/erik/projects/apps/echo`, one run at a time (two runs share the test database and fail each other):
   ```bash
   docker compose run --rm -T -e DATABASE_URL=postgresql+asyncpg://echo:echo@postgres:5432/echo_test -e REDIS_URL=redis://redis:6379/15 -e WHATSAPP_BRIDGE_URL=http://127.0.0.1:9 dev python -m pytest -q -p no:cacheprovider tests/ --deselect tests/test_core_runs.py::test_record_step_p95_stays_under_50_ms
   ```
   Lint: same prefix with `dev ruff check app tests evals`. Never `ruff --fix` on `alembic/`. Migrate the test database with the same environment and `dev python -m alembic upgrade head`.
-- Firmware checks, from `/home/erik/echo`:
+- Firmware checks, from `/home/erik/projects/apps/echo`:
   ```bash
   docker run --rm -v "$PWD/firmware":/fw -w /fw -v echo-pio-cache:/root/.platformio python:3.11 sh -c "pip -q install platformio && pio test -e native && pio run -e xiao_esp32s3; s=\$?; chown -R $(id -u):$(id -g) /fw/.pio; exit \$s"
   ```
-- App checks, from `/home/erik/echo/mobile` (2 analyzer infos exist already; do not run `dart format` on whole files):
+- App checks, from `/home/erik/projects/apps/echo/mobile` (2 analyzer infos exist already; do not run `dart format` on whole files):
   ```bash
   docker run --rm -v "$PWD":/app -w /app -v echo-pub-cache:/root/.pub-cache ghcr.io/cirruslabs/flutter:stable sh -c "flutter analyze; flutter test; chown -R $(id -u):$(id -g) /app"
   ```

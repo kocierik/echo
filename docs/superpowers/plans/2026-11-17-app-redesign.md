@@ -21,7 +21,7 @@
 - The web build (`mobile/web`, served at `/app`) keeps working.
 - `flutter analyze`: the 2 existing infos, no new ones. All tests green at the end of every task.
 - Never trigger `.github/workflows/ios-unsigned.yml`; the user starts iOS builds.
-- App checks, from `/home/erik/echo/mobile`:
+- App checks, from `/home/erik/projects/apps/echo/mobile`:
   ```bash
   docker run --rm -v "$PWD":/app -w /app -v echo-pub-cache:/root/.pub-cache ghcr.io/cirruslabs/flutter:stable sh -c "flutter analyze; flutter test; chown -R $(id -u):$(id -g) /app"
   ```
