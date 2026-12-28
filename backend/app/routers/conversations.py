@@ -62,6 +62,8 @@ class ConversationListItem(BaseModel):
     photo_id: uuid.UUID | None = None
     # Where it mostly happened, when Places visited is on: {"visit_id", "name", "address"}
     place: dict | None = None
+    # False: scattered phrases or small talk, kept apart under "Other moments"
+    relevant: bool = True
 
     model_config = {"from_attributes": True}
 
@@ -131,6 +133,13 @@ class AppResultOut(BaseModel):
     text: str
 
 
+class VoiceQuestionOut(BaseModel):
+    """An unknown voice worth a name: its number in the transcript, what it said."""
+
+    group: int
+    about: str
+
+
 class ConversationDetail(BaseModel):
     id: uuid.UUID
     title: str | None
@@ -147,6 +156,8 @@ class ConversationDetail(BaseModel):
     place: dict | None = None
     # What the user's apps found in it, after it ended ("From your apps")
     app_results: list[AppResultOut] = []
+    # "Who is this?", under the summary
+    voice_questions: list[VoiceQuestionOut] = []
 
     model_config = {"from_attributes": True}
 
@@ -241,6 +252,8 @@ async def list_items(db: AsyncSession, rows) -> list[ConversationListItem]:
             photo_count=photos.get(conv.id, (0, None))[0],
             photo_id=photos.get(conv.id, (0, None))[1],
             place=where.get(conv.id),
+            relevant=conv.relevant is not False or _is_open(conv, now)
+            or conv.id in photos or tasks[conv.id] > 0,
         )
         for conv, segment_count in rows
     ]
@@ -473,7 +486,38 @@ async def get_conversation(
         place=(await conversation_places(db, [conversation], datetime.now(timezone.utc))).get(
             conversation.id
         ),
+        voice_questions=[
+            VoiceQuestionOut(group=q["group"], about=q["about"])
+            for q in conversation.voice_questions or []
+            # Named since: nothing to ask
+            if not q.get("dismissed") and q["group"] in groups
+        ],
     )
+
+
+@router.delete(
+    "/{conversation_id}/voice-questions/{group}", status_code=status.HTTP_204_NO_CONTENT
+)
+async def dismiss_voice_question(
+    conversation_id: uuid.UUID,
+    group: int,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """Who this voice is does not matter: not asked again in this conversation."""
+    conversation = await db.scalar(
+        select(Conversation)
+        .where(Conversation.id == conversation_id, Conversation.user_id == user_id)
+        .with_for_update()
+    )
+    if conversation is None:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    conversation.voice_questions = [
+        {**q, "dismissed": True} if q["group"] == group else q
+        for q in conversation.voice_questions or []
+    ] or None
+    await db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 class TranslationOut(BaseModel):

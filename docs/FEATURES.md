@@ -42,6 +42,8 @@
   segmento, con "Translate" nella conversazione. Di default solo la lingua che parli: la modalità multilingue
   di Deepgram scriveva l'italiano in croato e persiano (28/11).
 - Le foto scattate in una conversazione entrano nel suo riassunto.
+- Le conversazioni che non vale la pena ritrovare (frasi sparse, chiacchiere) stanno chiuse in "Other moments"
+  nella pagina del giorno: niente promesse da lì, ma niente si cancella e la ricerca le trova.
 
 ## Chiedere (Ask)
 
@@ -80,6 +82,9 @@
 - Più voci nello stesso segmento: a conversazione chiusa pyannoteAI (Parigi) dice chi parla quando sull'audio
   intero; nelle prove su riunioni vere sbaglia una parola su 50-100, contro una su 6-10 di Deepgram. Ogni
   blocco si può nominare. Senza la chiave di pyannoteAI restano le voci separate da Deepgram.
+- "Who is this?" sotto il riassunto: Echo chiede solo delle voci sconosciute che hanno detto qualcosa che conta
+  (al massimo due per conversazione, con almeno 5 righe), dice cosa hanno detto e le fa ascoltare; un tocco su un
+  nome le nomina ovunque nella conversazione e il riassunto si riscrive, "Doesn't matter" non le chiede più.
 - "Who was there?" in cima al trascritto: ogni voce della conversazione con quante righe ha detto; per una
   voce sconosciuta la frase più lunga e un tocco su un nome (le persone nominate, Me, Someone else…) la
   nomina in tutte le sue righe. Di ogni voce si ascolta qualche secondo (finché l'audio è conservato) e "Change"

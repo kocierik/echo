@@ -16,7 +16,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 
 import redis.asyncio as aioredis
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from app.core.config import settings
 from app.core.database import async_session
@@ -47,7 +47,7 @@ def _build_closed_conversations_query(now: datetime):
     cutoff = now - timedelta(milliseconds=settings.silence_timeout_ms)
     return (
         select(Conversation)
-        .where(Conversation.summary.is_(None))
+        .where(or_(Conversation.summary.is_(None), Conversation.summary_stale))
         .where(Conversation.analysis_status == "completed")
         # Read whole first (close_conversations): its analysis writes the summary; this
         # loop is for what that left without one
@@ -80,6 +80,7 @@ async def summarize_closed_conversations(
             full_text = " ".join(text for _, text in lines)
 
             if len(full_text.split()) <= settings.summary_min_words:
+                conversation.summary_stale = False
                 conversation.summary = ""  # nothing to summarize: don't pick it again
                 conversation.title = conversation.title or words_as_title(full_text)
                 continue
@@ -123,6 +124,7 @@ async def close_conversations(
         ):
             usage_owner.set(conversation.user_id)
             conversation.retranscribed_at = effective_now  # once, whatever happens
+            conversation.voice_questions = None  # its voices get other numbers
             if stt is not None:
                 try:
                     async with db.begin_nested():

@@ -295,7 +295,7 @@ final class EarlierPanel extends StatelessWidget {
           key: Key('earlier-${dayOf(day.first.startedAt).toIso8601String().substring(0, 10)}'),
           title: dayLabel(day.first.startedAt, now),
           subtitle: [
-            day.length == 1 ? '1 conversation' : '${day.length} conversations',
+            countConversations(day.where((c) => c.relevant).length),
             if (mainTopic(day) case final topic?) topic,
           ].join(' · '),
           onTap: () => onOpenDay(day),
@@ -365,7 +365,8 @@ final class _EarlierRow extends StatelessWidget {
   }
 }
 
-/// A day's conversations in one panel, a row each.
+/// A day's conversations in one panel, a row each; those not worth finding again are
+/// folded under "Other moments".
 final class DayConversationsPanel extends StatelessWidget {
   const DayConversationsPanel({required this.conversations, required this.onOpen, super.key});
 
@@ -374,12 +375,21 @@ final class DayConversationsPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final others = conversations.where((c) => !c.relevant).toList();
+    Widget row(ConversationCard conversation) => ConversationRow(
+          conversation: conversation,
+          onTap: () => onOpen(conversation.id),
+        );
     return EchoGroup(
       children: [
         for (final conversation in conversations)
-          ConversationRow(
-            conversation: conversation,
-            onTap: () => onOpen(conversation.id),
+          if (conversation.relevant) row(conversation),
+        if (others.isNotEmpty)
+          ExpansionTile(
+            key: const Key('other-moments'),
+            title: Text('$otherMoments · ${others.length}'),
+            shape: const Border(),
+            children: [for (final conversation in others) row(conversation)],
           ),
       ],
     );

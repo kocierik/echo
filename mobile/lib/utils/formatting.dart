@@ -85,3 +85,13 @@ String speakerName(String? speaker) {
     _ => 'Unknown',
   };
 }
+
+/// "3 conversations"; a day of scattered phrases only is "Other moments".
+String countConversations(int count) => switch (count) {
+      0 => otherMoments,
+      1 => '1 conversation',
+      _ => '$count conversations',
+    };
+
+/// Where conversations not worth finding again are kept.
+const otherMoments = 'Other moments';

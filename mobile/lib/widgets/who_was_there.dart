@@ -128,14 +128,6 @@ final class WhoWasTherePanel extends StatelessWidget {
           height: 10,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         );
-    Widget chip(String label, VoidCallback onPressed, {Key? key}) => ActionChip(
-          key: key,
-          label: Text(label),
-          onPressed: onPressed,
-          shape: const StadiumBorder(),
-          side: BorderSide(color: palette.text2.withValues(alpha: 0.3)),
-          backgroundColor: palette.surface,
-        );
 
     return PanelSection(
       key: const Key('who-was-there'),
@@ -168,16 +160,11 @@ final class WhoWasTherePanel extends StatelessWidget {
                         onPressed: () => onName(voice, null),
                         child: Text('Change', semanticsLabel: 'Change who ${voice.label} is'),
                       ),
-                    IconButton(
+                    _HearButton(
                       key: Key('heard-voice-${voice.label}-hear'),
-                      tooltip:
-                          playing == voice.label ? 'Stop' : 'Hear ${voice.label}',
-                      icon: Icon(
-                        playing == voice.label
-                            ? CupertinoIcons.stop_circle
-                            : CupertinoIcons.play_circle,
-                      ),
-                      onPressed: () => onHear(voice),
+                      voice: voice,
+                      playing: playing,
+                      onHear: onHear,
                     ),
                   ],
                 ),
@@ -193,22 +180,138 @@ final class WhoWasTherePanel extends StatelessWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.only(left: 20, top: 8),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final name in suggested)
-                          chip(name,
-                              () => onName(voice, VoiceChoice.named(name)),
-                              key: Key('heard-voice-${voice.label}-$name')),
-                        chip('Me', () => onName(voice, const VoiceChoice.me()),
-                            key: Key('heard-voice-${voice.label}-me')),
-                        chip('Someone else…', () => onName(voice, null),
-                            key: Key('heard-voice-${voice.label}-other')),
-                      ],
+                    child: _NameChips(
+                      keyPrefix: 'heard-voice-${voice.label}',
+                      names: suggested,
+                      onChoice: (choice) => onName(voice, choice),
                     ),
                   ),
                 ],
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Plays a few seconds of a voice, or stops them.
+final class _HearButton extends StatelessWidget {
+  const _HearButton({required this.voice, required this.playing, required this.onHear, super.key});
+
+  final HeardVoice voice;
+  final String? playing;
+  final void Function(HeardVoice voice) onHear;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = playing == voice.label;
+    return IconButton(
+      tooltip: on ? 'Stop' : 'Hear ${voice.label}',
+      icon: Icon(on ? CupertinoIcons.stop_circle : CupertinoIcons.play_circle),
+      onPressed: () => onHear(voice),
+    );
+  }
+}
+
+/// The likely names of an unknown voice, "Me", and "Someone else…" (a null choice).
+final class _NameChips extends StatelessWidget {
+  const _NameChips({
+    required this.keyPrefix,
+    required this.names,
+    required this.onChoice,
+    this.onDismiss,
+  });
+
+  final String keyPrefix;
+  final Iterable<String> names;
+  final void Function(VoiceChoice? choice) onChoice;
+
+  /// "Doesn't matter", when it was Echo that asked.
+  final VoidCallback? onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = EchoPalette.of(context);
+    Widget chip(String id, String label, VoidCallback onPressed) => ActionChip(
+          key: Key('$keyPrefix-$id'),
+          label: Text(label),
+          onPressed: onPressed,
+          shape: const StadiumBorder(),
+          side: BorderSide(color: palette.text2.withValues(alpha: 0.3)),
+          backgroundColor: palette.surface,
+        );
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final name in names) chip(name, name, () => onChoice(VoiceChoice.named(name))),
+        chip('me', 'Me', () => onChoice(const VoiceChoice.me())),
+        chip('other', 'Someone else…', () => onChoice(null)),
+        if (onDismiss != null) chip('dismiss', "Doesn't matter", onDismiss!),
+      ],
+    );
+  }
+}
+
+/// "Who is this?", under the summary: only the unknown voices that said something that
+/// matters, so nobody has to look for them in the transcript.
+final class VoiceQuestionsPanel extends StatelessWidget {
+  const VoiceQuestionsPanel({
+    required this.questions,
+    required this.names,
+    required this.onName,
+    required this.onHear,
+    required this.onDismiss,
+    this.playing,
+    super.key,
+  });
+
+  /// Each with the voice it is about.
+  final List<(VoiceQuestion, HeardVoice)> questions;
+  final List<String> names;
+  final void Function(HeardVoice voice, VoiceChoice? choice) onName;
+  final void Function(HeardVoice voice) onHear;
+  final void Function(VoiceQuestion question) onDismiss;
+  final String? playing;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return PanelSection(
+      key: const Key('voice-questions'),
+      title: 'Who is this?',
+      children: [
+        for (final (question, voice) in questions)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(question.about, style: textTheme.titleSmall)),
+                    _HearButton(
+                      key: Key('voice-question-${question.group}-hear'),
+                      voice: voice,
+                      playing: playing,
+                      onHear: onHear,
+                    ),
+                  ],
+                ),
+                Text(
+                  '“${voice.quote}”',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                _NameChips(
+                  keyPrefix: 'voice-question-${question.group}',
+                  names: names,
+                  onChoice: (choice) => onName(voice, choice),
+                  onDismiss: () => onDismiss(question),
+                ),
               ],
             ),
           ),

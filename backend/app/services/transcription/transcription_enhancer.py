@@ -273,22 +273,29 @@ def text_by_turn(
     turns: list[dict] | None,
     names: dict[str, str] | None = None,
     profile_id: str | None = None,
+    group: int | None = None,
+    number_unknown: bool = False,
 ) -> str:
     """The segment's words with who said each part: its turns when several voices spoke
     (the segment's own tag is one voice's, and put a friend's words in the user's mouth),
     else its text. With `names` ({voice profile id: name}), someone recognised is
-    "[Marco] " instead of "[Others] "; `profile_id` is whose voice a one-voice text is."""
+    "[Marco] " instead of "[Others] "; `profile_id` is whose voice a one-voice text is.
+    With `number_unknown`, the unknown voice number 2 (its `group`) is "[Voice 2] "."""
 
-    def tag(speaker: str | None, profile: str | None) -> str:
+    def tag(speaker: str | None, profile: str | None, number: int | None) -> str:
         # A name is the user's text: no bracket of its own may end the tag
         name = " ".join(re.sub(r"[\[\]]", " ", (names or {}).get(profile or "", "")).split())
-        return f"[{name}] " if name and speaker != "self" else speaker_prefix(speaker)
+        if name and speaker != "self":
+            return f"[{name}] "
+        if number_unknown and number:
+            return f"[Voice {number}] "
+        return speaker_prefix(speaker)
 
     if turns:
         return " ".join(
-            f"{tag(t.get('speaker'), t.get('profile_id'))}{t['text']}"
+            f"{tag(t.get('speaker'), t.get('profile_id'), t.get('group'))}{t['text']}"
             for t in turns if t.get("text")
         )
-    if profile_id in (names or {}):
-        return f"{tag('other', profile_id)}{_LEADING_TAG.sub('', text)}"
+    if profile_id in (names or {}) or (number_unknown and group):
+        return f"{tag('other', profile_id, group)}{_LEADING_TAG.sub('', text)}"
     return text

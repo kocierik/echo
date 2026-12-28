@@ -106,11 +106,13 @@ final class YourDayPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = EchoPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final finished = conversations.where((c) => !c.isOpen).toList().reversed.toList();
+    // The others are in "See the whole day", under "Other moments"
+    final shown = conversations.where((c) => c.relevant).toList();
+    final finished = shown.where((c) => !c.isOpen).toList().reversed.toList();
     final open = conversations.where((c) => c.isOpen).toList();
-    final people = peopleLine(conversations);
+    final people = peopleLine(shown);
     final at = now ?? DateTime.now();
-    final ready = !loading && error == null && conversations.isNotEmpty;
+    final ready = !loading && error == null && shown.isNotEmpty;
     return EchoGroup(
       key: const Key('your-day'),
       header: 'Your day',
@@ -120,7 +122,7 @@ final class YourDayPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(dayTotals(conversations), style: textTheme.bodySmall),
+                Text(dayTotals(shown), style: textTheme.bodySmall),
                 if (people != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
@@ -140,8 +142,12 @@ final class YourDayPanel extends StatelessWidget {
           _Inset(
               child: SectionError(
                   message: error!, retryKey: const Key('recap-retry'), onRetry: onRetry))
-        else if (conversations.isEmpty && upcoming.isEmpty)
-          const _Inset(child: SectionEmpty(message: 'No conversations yet today.'))
+        else if (shown.isEmpty && upcoming.isEmpty)
+          _Inset(
+              child: SectionEmpty(
+                  message: conversations.isEmpty
+                      ? 'No conversations yet today.'
+                      : 'Only short moments so far today.'))
         else
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: maxHeight),

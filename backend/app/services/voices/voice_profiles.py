@@ -409,7 +409,7 @@ async def assign_voice(
     """The user says whose voice a segment is: "me", a person of theirs, or a new name.
     With `turn`, whose voice that one turn of the segment is (several people spoke in it):
     the voice is learned from that turn alone, not from the mix. With `whole_voice`,
-    whose voice every line of the conversation with this one's name is: "gian" was me."""
+    whose voice every line of the conversation with this one's name is: "luca" was me."""
     user_id = segment.user_id
     turns: list[dict] = []
     if turn is None:
@@ -520,7 +520,7 @@ async def assign_voice(
             relabelled += await _relabel_turns(db, segment.conversation_id, profile)
         elif conversation.retranscribed_at is not None and conversation.summary:
             # Written again with the new name by the summaries loop (workers/summaries.py)
-            conversation.summary = None
+            conversation.summary_stale = True
     await db.commit()
     return Assignment(profile, relabelled, embedding is not None)
 

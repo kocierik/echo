@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, String, Text
-from sqlalchemy.dialects.postgresql import ARRAY, UUID
+from sqlalchemy import Boolean, DateTime, String, Text, false
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKey
@@ -24,6 +24,16 @@ class Conversation(UUIDPrimaryKey, TimestampMixin, Base):
     # None: still to do
     retranscribed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    # Worth finding again (services/memory/conversation_close.py); None: not judged
+    relevant: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # Unknown voices worth a name: [{"group": 2, "about": "...", "dismissed": bool}]
+    voice_questions: Mapped[list[dict] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    # A voice in it got another name: its summary is written again, shown until then
+    summary_stale: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
     )
 
     # Relationships

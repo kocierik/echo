@@ -11,11 +11,13 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.models import Chunk, Conversation, Entity, EntityMention, Segment, Transcription
 from app.services.ai.llm_base import LLMResponse
 from app.services.memory.conversation_reanalysis import reanalyse_conversation
 from app.workers import reanalysis as reanalysis_worker
 from tests.conftest import TEST_USER_ID
+from tests.factories import make_conversation
 
 
 @pytest.fixture(autouse=True)
@@ -633,3 +635,100 @@ async def test_a_segment_with_two_voices_is_read_turn_by_turn(db_session: AsyncS
         "[2] [Others] Late words seven eight [You] nine ten eleven twelve."
     )
     assert "[Others] Late words seven eight [You] nine" in llm.summary_texts[0]
+
+
+class JudgingLLM(RecordingLLM):
+    def __init__(self, answer) -> None:
+        super().__init__()
+        self.answer = answer
+        self.judged: list[str] = []
+
+    async def complete_json(self, messages, temperature=0.1):
+        if messages[0].content.startswith("You read one conversation"):
+            self.judged.append(messages[1].content)
+            if isinstance(self.answer, Exception):
+                raise self.answer
+            return self.answer
+        return await super().complete_json(messages, temperature)
+
+
+async def _with_voices(db, monkeypatch):
+    """Voice 2 says six lines, voice 3 one."""
+    monkeypatch.setattr(settings, "conversation_promises", True)
+    conversation, said = await make_conversation(
+        db, started_at=datetime(2026, 12, 21, 12, tzinfo=timezone.utc),
+        texts=tuple(f"[Others] Ti mando il referral numero {n}." for n in range(7)),
+    )
+    for index, transcription in enumerate(said):
+        segment = await db.get(Segment, transcription.segment_id)
+        segment.voice_group = 3 if index == 6 else 2
+    await db.commit()
+    return conversation
+
+
+PROMISE = {"type": "task", "name": "Mandare il referral", "metadata": {"promise": True}}
+ASKED = [
+    {"voice": 2, "about": "Offered a referral"},
+    {"voice": 3, "about": "Said one line only"},
+    {"voice": 7, "about": "Never spoke"},
+    "nonsense",
+]
+
+
+@pytest.mark.asyncio
+async def test_a_voice_that_matters_is_asked_about_until_dismissed(
+    db_session, client, auth_headers, monkeypatch
+) -> None:
+    conversation = await _with_voices(db_session, monkeypatch)
+    llm = JudgingLLM({"relevant": True, "ask": ASKED})
+    llm.extra_entities = [PROMISE]
+    conversation_id = conversation.id
+    url = f"/api/conversations/{conversation_id}"
+
+    await reanalyse_conversation(db_session, conversation_id, llm, RecordingEmbeddings())
+
+    assert "[Voice 2] Ti mando il referral numero 0." in llm.judged[0]
+    assert "[Voice" not in llm.summary_texts[0]
+    body = (await client.get(url, headers=auth_headers)).json()
+    assert body["voice_questions"] == [{"group": 2, "about": "Offered a referral"}]
+    assert "task" in {e["entity_type"] for e in body["entities"]}
+
+    assert (
+        await client.delete(f"{url}/voice-questions/2", headers=auth_headers)
+    ).status_code == 204
+    db_session.expire_all()
+    # Analysed again (a corrected line): still not asked
+    await reanalyse_conversation(db_session, conversation_id, llm, RecordingEmbeddings())
+    body = (await client.get(url, headers=auth_headers)).json()
+    assert body["voice_questions"] == []
+
+    missing = f"/api/conversations/{uuid.uuid4()}/voice-questions/2"
+    assert (await client.delete(missing, headers=auth_headers)).status_code == 404
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("answer", "relevant"),
+    [
+        ({"relevant": False, "ask": ASKED}, False),
+        (RuntimeError("down"), True),
+        ({"relevant": "maybe"}, True),
+    ],
+)
+async def test_small_talk_is_set_apart_with_no_promises_and_no_questions(
+    db_session, client, auth_headers, monkeypatch, answer, relevant
+) -> None:
+    conversation = await _with_voices(db_session, monkeypatch)
+    llm = JudgingLLM(answer)
+    llm.extra_entities = [PROMISE]
+
+    await reanalyse_conversation(db_session, conversation.id, llm, RecordingEmbeddings())
+
+    listed = (await client.get("/api/conversations", headers=auth_headers)).json()
+    assert listed["conversations"][0]["relevant"] is relevant
+    assert listed["conversations"][0]["task_count"] == int(relevant)
+    body = (
+        await client.get(f"/api/conversations/{conversation.id}", headers=auth_headers)
+    ).json()
+    assert body["voice_questions"] == []
+    assert body["summary"] == "Fresh summary"

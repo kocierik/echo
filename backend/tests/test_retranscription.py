@@ -460,10 +460,10 @@ SECOND = 1.0 + GAP_SECONDS
 
 
 async def test_a_name_given_to_a_line_several_spoke_in_teaches_no_voice(tmp_path, monkeypatch):
-    """21/12: "gian" was learned from three lines where two or three people spoke, and
+    """21/12: "luca" was learned from three lines where two or three people spoke, and
     then sounded like all of them."""
     conversation_id = await _conversation(tmp_path, ["[Others] Ciao bene.", "[Others] Io."])
-    profile_id = await _named_live(conversation_id, "Gian", MIXED)
+    profile_id = await _named_live(conversation_id, "Luca", MIXED)
 
     first, second = await _closed_with(monkeypatch, conversation_id, [
         Word("Ciao", 0.1, 0.4, 0), Word("bene.", 0.5, 0.8, 1),
@@ -474,8 +474,8 @@ async def test_a_name_given_to_a_line_several_spoke_in_teaches_no_voice(tmp_path
     assert first.voice_match is None and first.voice_embedding is None
     assert second.voice_group == 3 and list(second.voice_embedding) == _axis(1)
     async with test_session() as db:
-        gian = await db.get(VoiceProfile, profile_id)
-    assert (gian.embedding, gian.sample_count) == (None, 0)  # waits to be named again
+        luca = await db.get(VoiceProfile, profile_id)
+    assert (luca.embedding, luca.sample_count) == (None, 0)  # waits to be named again
 
 
 async def test_a_name_given_to_a_line_one_voice_dominates_names_that_voice(
@@ -483,7 +483,7 @@ async def test_a_name_given_to_a_line_one_voice_dominates_names_that_voice(
 ):
     """And teaches it from all it said, not from the line tapped."""
     conversation_id = await _conversation(tmp_path, ["[Others] Ciao bene.", "[Others] Io."])
-    profile_id = await _named_live(conversation_id, "Gian", MIXED)
+    profile_id = await _named_live(conversation_id, "Luca", MIXED)
 
     first, second = await _closed_with(monkeypatch, conversation_id, [
         Word("Ciao a tutti", 0.1, 0.8, 0), Word("sì.", 0.8, 0.9, 1),
@@ -497,8 +497,8 @@ async def test_a_name_given_to_a_line_one_voice_dominates_names_that_voice(
     assert (turns[1]["start"], turns[1]["end"]) == (0.8, 0.9)
     assert second.voice_profile_id == profile_id
     async with test_session() as db:
-        gian = await db.get(VoiceProfile, profile_id)
-    assert list(gian.embedding) == _axis(0) and gian.sample_count == 1
+        luca = await db.get(VoiceProfile, profile_id)
+    assert list(luca.embedding) == _axis(0) and luca.sample_count == 1
 
     # Read again (its turns are the user's word now): the same voices, the same names
     async with test_session() as db:

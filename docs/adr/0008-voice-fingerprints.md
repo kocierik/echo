@@ -94,8 +94,8 @@ thresholds measured through the pendant: one voice scored a median 0.45, two voi
 ## Update (2026-12-22): names are learned from a voice, not from a line
 
 A day of real use (20-21/12, up to five people) showed pyannoteAI telling the voices apart
-well and Echo naming them wrong. The user's voice was "Francesca", "gian" and "Person 2",
-never "You". The cause: a name given to a live line taught the whole line. "gian" was learned
+well and Echo naming them wrong. The user's voice was "Giulia", "luca" and "Person 2",
+never "You". The cause: a name given to a live line taught the whole line. "luca" was learned
 from three 25 s lines where two or three people spoke, so the profiles sounded like each
 other (0.68-0.77) and 373 lines were only a suggestion. One clean sample of the user's voice
 from 28/11 finds it in the seven later conversations it is in (0.68-0.96, the next voice at
@@ -117,6 +117,9 @@ most 0.75).
   summary, the extraction and the search passages, only for a voice recognised or confirmed.
   A summary is written again when a voice in it gets another name. It also reads up to
   120,000 characters: with 3,000, two hours were summarized from their first minutes.
+- **Only voices that matter are asked about** (`judge_conversation`): in 61 conversations there
+  were 37 unknown voices, and five worth a name. What a voice said never names it by itself:
+  "Marco, look" is said by someone else, and a wrong name spoils a profile.
 
 Omi (BasedHardware/omi, read 22/12) does the same where it matters: samples only where one
 speaker says 70% of the words, a margin between the two closest voices, a clip to ask who it

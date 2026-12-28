@@ -22,6 +22,7 @@ final class ConversationCard {
     this.photoCount = 0,
     this.photoId,
     this.place,
+    this.relevant = true,
   });
 
   factory ConversationCard.fromJson(Map<String, dynamic> json) {
@@ -43,6 +44,7 @@ final class ConversationCard {
       photoCount: (json['photo_count'] as num? ?? 0).toInt(),
       photoId: json['photo_id'] as String?,
       place: ConversationPlace.tryParse(json['place']),
+      relevant: json['relevant'] as bool? ?? true,
     );
   }
 
@@ -70,12 +72,28 @@ final class ConversationCard {
   /// Where it mostly happened, when Places visited is on and the phone was there.
   final ConversationPlace? place;
 
+  /// False: scattered phrases or small talk, kept apart under "Other moments".
+  final bool relevant;
+
   /// Only a photo, nothing said: Today shows its thumbnail and title.
   bool get isPhoto => photoId != null && segmentCount == 0;
 
   /// Being transcribed or analysed: the title and summary are not there yet.
   bool get isProcessing =>
       !isOpen && (analysisStatus == 'pending' || analysisStatus == 'processing');
+}
+
+/// An unknown voice worth a name: its number in the transcript, and what it said that
+/// matters ("Offered a referral at Amazon").
+@immutable
+final class VoiceQuestion {
+  const VoiceQuestion({required this.group, required this.about});
+
+  factory VoiceQuestion.fromJson(Map<String, dynamic> json) =>
+      VoiceQuestion(group: json['group'] as int, about: json['about'] as String);
+
+  final int group;
+  final String about;
 }
 
 /// Who said what, in a segment where several voices spoke.
@@ -262,6 +280,7 @@ final class ConversationDetail {
     required this.entities,
     this.photos = const [],
     this.appResults = const [],
+    this.voiceQuestions = const [],
   });
 
   factory ConversationDetail.fromJson(Map<String, dynamic> json) {
@@ -285,6 +304,10 @@ final class ConversationDetail {
         (json['app_results'] as List<dynamic>? ?? const [])
             .map((item) => AppResult.fromJson(item as Map<String, dynamic>)),
       ),
+      voiceQuestions: List.unmodifiable(
+        (json['voice_questions'] as List<dynamic>? ?? const [])
+            .map((item) => VoiceQuestion.fromJson(item as Map<String, dynamic>)),
+      ),
     );
   }
 
@@ -294,6 +317,9 @@ final class ConversationDetail {
 
   /// What the user's apps found in it, after it ended ("From your apps").
   final List<AppResult> appResults;
+
+  /// "Who is this?", asked under the summary.
+  final List<VoiceQuestion> voiceQuestions;
 
   /// In the order they were taken.
   final List<ConversationPhoto> photos;

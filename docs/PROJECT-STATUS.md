@@ -22,6 +22,11 @@ Analisi della codebase: cosa c'è, cosa funziona, cosa è rotto e cosa manca.
   buffer del ciondolo a `PUT /api/device/buffer`, e il server ne tiene uno per giorno (`device_buffer_days`).
   Fra qualche settimana dice se la scheda serve: in memoria stanno ~27 minuti di parlato, e l'audio lascia
   il ciondolo solo quando il server l'ha (`UPLOAD_OK`). Parte con la prossima build dell'app.
+- **Chi parla, solo quando conta (22/12, migrazione 056):** a conversazione chiusa il modello dice se vale la
+  pena ritrovarla (`conversations.relevant`) e di quali voci sconosciute serve il nome (`voice_questions`):
+  "Who is this?" sotto il riassunto, "Other moments" per il resto (`judge_conversation`). Promesse accese in
+  produzione (`CONVERSATION_PROMISES=true` nel `.env`): sul parlato vero sbagliano ancora spesso (il 20–21/12
+  una giusta su quattro). La parte nell'app parte con la prossima build iOS.
 - **Revisione della UI e tetto per richiesta (13–14/12, migrazione 055):**
   - `make screenshots` e `make accessibility`: le schermate dei test in formato iPhone e le linee guida di
     accessibilità di Flutter; una revisione con tre agenti in [ux-review-2026-12](ux-review-2026-12/README.md),
@@ -91,7 +96,7 @@ Test al 30/11: backend 1562 (ruff pulito), app 1086. Migrazioni fino alla 050.
   le impronte sono di CAM++ (3D-Speaker, 512 numeri, migrazione 049): EER 9,7% contro 39% della ResNet34
   sulle riunioni AMI, 14% contro 36% sull'audio del ciondolo; tolta la media sottratta del 22/11, che toglieva
   l'identità della voce più frequente. Dopo il deploy `make reembed-voices` rifà le impronte dall'audio
-  tenuto; le voci senza audio (Valentina, Coco) vanno rinominate una volta in un transcript.
+  tenuto; le voci senza audio vanno rinominate una volta in un transcript.
 - **Routine e catalogo** (22/11): routine dopo ogni conversazione (migrazioni 045 e 046); catalogo di routine e
   assistenti pronti, in Ask → Routines, nel selettore degli assistenti e in Account → Routines.
 - **Foto** (21–23/11): niente oggetti indovinati in una foto scura; il ciondolo girato viene detto; le foto entrano

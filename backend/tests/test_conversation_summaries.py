@@ -54,7 +54,8 @@ class _FakeSession:
         texts_asked = sum("transcriptions" in str(q) for q in self.queries)
         conversation = self.conversations[texts_asked - 1]
         return _Rows([  # no turns, no known voice
-            (uuid.uuid4(), NOW, text, None, None, None) for text in self.texts[conversation.id]
+            (uuid.uuid4(), NOW, text, None, None, None, None)
+            for text in self.texts[conversation.id]
         ])
 
     async def commit(self):

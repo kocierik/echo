@@ -298,7 +298,7 @@ async def test_naming_a_voice_links_the_person_and_labels_the_conversation(
 async def test_naming_a_voice_leaves_the_segments_nearer_another_voice(
     client, auth_headers, db_session: AsyncSession
 ):
-    # Naming Valentina once took every segment near her voice, the user's own too: through
+    # Naming Giulia once took every segment near her voice, the user's own too: through
     # the pendant every voice is near every other
     start = datetime.now(timezone.utc) - timedelta(hours=1)
     conversation, segments = await _segments(
@@ -309,7 +309,7 @@ async def test_naming_a_voice_leaves_the_segments_nearer_another_voice(
     await db_session.commit()
 
     named = await client.post(
-        f"/api/segments/{segments[0].id}/voice", headers=auth_headers, json={"name": "Valentina"}
+        f"/api/segments/{segments[0].id}/voice", headers=auth_headers, json={"name": "Giulia"}
     )
 
     assert named.status_code == 200 and named.json()["relabelled"] == 0
@@ -630,24 +630,24 @@ async def test_one_unknown_voice_is_other_but_still_numbered(
 async def test_a_wrong_name_is_corrected_on_every_line_and_unlearned(
     client, auth_headers, db_session: AsyncSession
 ):
-    """21/12: the user's own voice was "gian" in a whole conversation. Said once, it is
-    theirs on every line, "gian" forgets it, and the others' lines stay as they are."""
+    """21/12: the user's own voice was "luca" in a whole conversation. Said once, it is
+    theirs on every line, "luca" forgets it, and the others' lines stay as they are."""
     start = datetime.now(timezone.utc) - timedelta(hours=1)
     conversation, segments = await _segments(
         db_session, start, ("[Others] Ciao.", "[Others] Misto.", "[Others] Io no."),
         [axis(ME), None, axis(STRANGER)],
     )
-    conversation.retranscribed_at, conversation.summary = start, "Gian explains Echo."
-    gian, anna = _profile(ME, name="Gian"), _profile(STRANGER, name="Anna")
-    db_session.add_all([gian, anna])
+    conversation.retranscribed_at, conversation.summary = start, "Luca explains Echo."
+    luca, anna = _profile(ME, name="Luca"), _profile(STRANGER, name="Anna")
+    db_session.add_all([luca, anna])
     await db_session.flush()
-    segments[0].voice_profile_id, segments[0].voice_match = gian.id, "auto"
+    segments[0].voice_profile_id, segments[0].voice_match = luca.id, "auto"
     segments[2].voice_profile_id, segments[2].voice_match = anna.id, "auto"
     mixed = (await db_session.execute(
         select(Transcription).where(Transcription.segment_id == segments[1].id)
     )).scalar_one()
     mixed.turns = [
-        {"speaker": "other", "profile_id": str(gian.id), "group": None, "text": "Echo.",
+        {"speaker": "other", "profile_id": str(luca.id), "group": None, "text": "Echo.",
          "embedding": axis(ME), "confirmed": True},
         {"speaker": "other", "profile_id": str(anna.id), "group": None, "text": "Bello.",
          "embedding": axis(STRANGER)},
@@ -668,10 +668,10 @@ async def test_a_wrong_name_is_corrected_on_every_line_and_unlearned(
         ("self", "You"), ("other", "Anna"),
     ]
     assert [t["speaker_label"] for t in lines[1]["turns"]] == ["self", "other"]
-    await db_session.refresh(gian)
-    assert gian.embedding is None
+    await db_session.refresh(luca)
+    assert luca.embedding is None
     await db_session.refresh(conversation)
-    assert conversation.summary is None  # written again, with the right name
+    assert conversation.summary and conversation.summary_stale  # written again, with the right name
 
 
 @pytest.mark.asyncio

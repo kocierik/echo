@@ -24,6 +24,7 @@ from app.services.memory.analysis_pipeline import (
 )
 from app.services.memory.chunking import chunk_text
 from app.services.memory.conversation_close import (
+    judge_conversation,
     spoken_lines,
     with_photos,
     words_as_title,
@@ -96,6 +97,7 @@ async def reanalyse_conversation(
         conversation.title = None
         conversation.summary = None
         conversation.emoji = None
+        conversation.summary_stale = False
 
         if not transcriptions:
             conversation.analysis_status = "completed"
@@ -104,6 +106,8 @@ async def reanalyse_conversation(
 
         known_people = await known_people_names(db, conversation.user_id)
         assistants = await assistant_names(db, conversation.user_id)
+
+        await judge_conversation(db, llm_service, conversation)
 
         # Read whole, once (in parts when very long): a line alone gave a note a line
         fresh_entities: list[Entity] = []
@@ -125,6 +129,10 @@ async def reanalyse_conversation(
                 ),
             )
             fresh_entities.extend(extracted)
+
+        if conversation.relevant is False:
+            # A promise heard in small talk or noise is no to-do
+            fresh_entities = [e for e in fresh_entities if e.entity_type != "task"]
 
         # Merged into what is already known from other conversations, embedded, mentioned
         await save_entities(

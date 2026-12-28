@@ -69,7 +69,7 @@ String dayTotals(List<ConversationCard> conversations) {
   final count = conversations.length;
   final total = conversations.fold(Duration.zero, (sum, c) => sum + c.duration);
   return [
-    count == 1 ? '1 conversation' : '$count conversations',
+    countConversations(count),
     if (total.inMinutes > 0) formatDuration(total),
   ].join(', ');
 }

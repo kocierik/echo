@@ -317,9 +317,7 @@ final class _LibraryScreenState extends State<LibraryScreen> {
                         date: day.day.day,
                         title: dayLabel(day.day, now),
                         subtitle: [
-                          day.conversations == 1
-                              ? '1 conversation'
-                              : '${day.conversations} conversations',
+                          countConversations(day.conversations),
                           if (day.people.isNotEmpty) day.people.join(', '),
                         ].join(' · '),
                         onTap: () => _openDay(_cardsOf(day.day)),

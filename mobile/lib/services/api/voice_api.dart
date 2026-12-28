@@ -35,6 +35,9 @@ abstract interface class VoiceApi {
   /// Not the suggested person.
   Future<void> rejectVoice(String segmentId);
 
+  /// Who the unknown voice [group] is does not matter: not asked again there.
+  Future<void> dismissVoiceQuestion(String conversationId, int group);
+
   /// What Echo transcribed of the speech recorded since [since], oldest first: shown
   /// while the user records their voice, so they see Echo hears them.
   Future<List<String>> heardSince(DateTime since);
@@ -118,6 +121,10 @@ mixin VoiceEndpoints on ApiClient implements VoiceApi {
     if (response.statusCode != 200) throw statusException(response.statusCode, response.body);
     return response.bodyBytes;
   }
+
+  @override
+  Future<void> dismissVoiceQuestion(String conversationId, int group) =>
+      delete('/api/conversations/$conversationId/voice-questions/$group');
 
   @override
   Future<void> rejectVoice(String segmentId) async {

@@ -429,6 +429,9 @@ All `/api` endpoints require the `X-API-Key` header, except signing in and creat
   apps (MCP) never see the documents.
 - `GET /api/conversations/{id}` — Segments in order (`segment_id`, `text`, `speaker_label`,
   `status`, `language`, pending ones included) and the extracted entities with their `source_text`.
+  `voice_questions` (`group`, `about`) are the unknown voices worth a name;
+  `DELETE /api/conversations/{id}/voice-questions/{group}` stops asking about one. In lists,
+  `relevant` is false for small talk and scattered phrases (the app's "Other moments").
 - `POST /api/conversations/{id}/translate` → `{language, lines: {segment_id: text}}` — the lines
   heard in another language, translated into the account's with the LLM; each is kept, so it is
   translated once (a corrected line is translated again).

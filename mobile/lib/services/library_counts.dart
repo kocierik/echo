@@ -71,7 +71,7 @@ Future<LibraryCounts> loadLibraryCounts({
   );
 }
 
-/// One day of the week: how many conversations, and with whom.
+/// One day of the week: how many conversations worth finding again, and with whom.
 final class LibraryDay {
   const LibraryDay({required this.day, required this.conversations, required this.people});
 
@@ -95,7 +95,7 @@ List<LibraryDay> thisWeek(List<ConversationCard> cards, DateTime now) {
     for (final day in ordered)
       LibraryDay(
         day: day,
-        conversations: days[day]!.length,
+        conversations: days[day]!.where((c) => c.relevant).length,
         people: [
           for (final name in {for (final c in days[day]!) ...c.people}) name,
         ],

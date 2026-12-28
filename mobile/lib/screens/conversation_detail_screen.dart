@@ -214,6 +214,7 @@ final class _ConversationDetailScreenState extends State<ConversationDetailScree
         if (!_tabChosen && detail.card.isOpen) _tab = _DetailTab.transcript;
       });
       _followLive(detail);
+      if (detail.voiceQuestions.isNotEmpty) unawaited(_loadKnownVoices());
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -227,6 +228,22 @@ final class _ConversationDetailScreenState extends State<ConversationDetailScree
   PhotoSourceLoader? get _photoLoader {
     final api = widget.api;
     return api is PhotoApi ? (api as PhotoApi).photoImage : null;
+  }
+
+  /// The people whose voice Echo knows: likely answers to "Who is this?".
+  List<String> _knownVoices = const [];
+
+  Future<void> _loadKnownVoices() async {
+    try {
+      final profiles = await _voices?.getVoiceProfiles();
+      if (!mounted || profiles == null) return;
+      setState(() => _knownVoices = [
+            for (final voice in profiles.items)
+              if (!voice.isSelf) voice.name,
+          ]);
+    } catch (_) {
+      // "Someone else…" still lists everyone
+    }
   }
 
   VoiceApi? get _voices {
@@ -309,17 +326,21 @@ final class _ConversationDetailScreenState extends State<ConversationDetailScree
           name: chosen.name,
           turn: voice.turn,
           wholeVoice: true,
-        ));
+        ), summaryFollows: _detail?.card.summary != null);
   }
 
-  Future<void> _voiceAction(Future<Object?> Function() action) async {
+  Future<void> _voiceAction(
+    Future<Object?> Function() action, {
+    bool summaryFollows = false,
+  }) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final relabelled = await action();
       if (relabelled is int && relabelled > 0) {
         messenger.showSnackBar(SnackBar(
           content: Text(
-            'Also recognised in $relabelled more line${relabelled == 1 ? '' : 's'}.',
+            'Also recognised in $relabelled more line${relabelled == 1 ? '' : 's'}.'
+            '${summaryFollows ? ' The summary follows in a few minutes.' : ''}',
           ),
         ));
       }
@@ -519,6 +540,24 @@ final class _ConversationDetailScreenState extends State<ConversationDetailScree
     return names;
   }
 
+  /// What to ask under the summary, each with the voice it is about.
+  List<(VoiceQuestion, HeardVoice)> _questions(ConversationDetail detail) {
+    if (_voices == null || detail.voiceQuestions.isEmpty) return const [];
+    final heard = heardVoices(detail.lines);
+    return [
+      for (final question in detail.voiceQuestions)
+        for (final voice in heard)
+          if (voice.group == question.group) (question, voice),
+    ];
+  }
+
+  /// Who an unknown voice may be: the people mentioned, then the voices Echo knows; not
+  /// those it already recognised here.
+  List<String> _likelyNames(ConversationDetail detail) {
+    final here = {for (final voice in heardVoices(detail.lines)) voice.label};
+    return {..._people(detail), ..._knownVoices}.difference(here).take(5).toList();
+  }
+
   List<Widget> _summary(ConversationDetail detail) {
     final card = detail.card;
     final textTheme = Theme.of(context).textTheme;
@@ -545,6 +584,18 @@ final class _ConversationDetailScreenState extends State<ConversationDetailScree
           ),
         ),
       ),
+      if (_questions(detail) case final questions when questions.isNotEmpty)
+        VoiceQuestionsPanel(
+          questions: questions,
+          names: _likelyNames(detail),
+          onName: (voice, choice) => unawaited(_nameHeard(voice, choice)),
+          onHear: (voice) => unawaited(_hear(voice)),
+          onDismiss: (question) => unawaited(_voiceAction(() async {
+            await _voices!.dismissVoiceQuestion(widget.conversationId, question.group);
+            return null;
+          })),
+          playing: _playing,
+        ),
       if (detail.appResults.isNotEmpty)
         PanelSection(
           key: const Key('conversation-app-results'),

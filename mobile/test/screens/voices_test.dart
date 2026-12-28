@@ -72,6 +72,12 @@ final class _VoiceMemoryApi extends FakeMemoryApi implements VoiceApi {
     return Uint8List(0);
   }
 
+  final dismissed = <(String, int)>[];
+
+  @override
+  Future<void> dismissVoiceQuestion(String conversationId, int group) async =>
+      dismissed.add((conversationId, group));
+
   bool audioGone = false;
   final samples = <(String, int?)>[];
 
@@ -334,6 +340,62 @@ void main() {
       expect(find.byTooltip('Hear Marco'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('who is this: asked under the summary, named or left', (tester) async {
+      TranscriptLine said(String id, String text, int group) => TranscriptLine(
+            segmentId: id,
+            recordedAt: DateTime(2026, 10, 14, 12, 31),
+            status: 'completed',
+            text: '[Others] $text',
+            speaker: 'other',
+            speakerName: 'Person $group',
+            voiceGroup: group,
+          );
+      api.profiles = const VoiceProfiles(fingerprintsEnabled: true, items: [
+        VoiceProfile(id: 'v1', name: 'You', isSelf: true, sampleCount: 1),
+        VoiceProfile(id: 'v2', name: 'Luca', isSelf: false, sampleCount: 0),
+      ]);
+      api.details['c1'] = ConversationDetail(
+        card: card('c1', startedAt: DateTime(2026, 10, 14, 12, 30)),
+        lines: [
+          said('s1', 'Ti faccio io il referral per quel posto.', 2),
+          said('s2', 'Ciao.', 3),
+        ],
+        entities: const [],
+        voiceQuestions: const [
+          VoiceQuestion(group: 2, about: 'Offered a referral for a job'),
+          VoiceQuestion(group: 9, about: 'Not in the transcript any more'),
+        ],
+      );
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: ConversationDetailScreen(conversationId: 'c1', api: api, playback: playback),
+      ));
+      await tester.pumpAndSettle();
+      await screenshot(tester, 'who-is-this');
+
+      expect(find.text('Offered a referral for a job'), findsOneWidget);
+      expect(find.text('Not in the transcript any more'), findsNothing);
+
+      final luca = find.byKey(const Key('voice-question-2-Luca'));
+      await tester.ensureVisible(luca);
+      await tester.tap(luca);
+      await tester.pumpAndSettle();
+      expect(api.named.last, ('s1', false, null, 'Luca'));
+      expect(api.wholeVoices, ['s1']);
+      expect(
+        find.text('Also recognised in 2 more lines. The summary follows in a few minutes.'),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      final dismiss = find.byKey(const Key('voice-question-2-dismiss'));
+      await tester.ensureVisible(dismiss);
+      await tester.tap(dismiss);
+      await tester.pumpAndSettle();
+      expect(api.dismissed, [('c1', 2)]);
     });
 
     testWidgets('no speaker actions without the voice api', (tester) async {

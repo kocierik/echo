@@ -129,7 +129,7 @@ def _named_by_user(segments, parts, embeddings) -> tuple[dict, set]:
     """What the user already said while the conversation was open, on the voices told
     apart now: ({speaker: profile id}, {(segment id, speaker)} the names came from).
     A line named when several spoke in it says nothing unless one of them said most of
-    it: "gian" was once learned from three such mixes, and sounded like everyone."""
+    it: "luca" was once learned from three such mixes, and sounded like everyone."""
     votes: dict = {}
     sources = set()
 

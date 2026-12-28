@@ -26,7 +26,9 @@ _ENTITIES = [
 ]
 
 
-async def test_by_default_a_conversation_makes_no_to_do():
+async def test_by_default_a_conversation_makes_no_to_do(monkeypatch):
+    default = type(settings).model_fields["conversation_promises"].default
+    monkeypatch.setattr(settings, "conversation_promises", default)  # whatever .env says
     entities = await extract_entities(
         _LLM(_ENTITIES), "[Tu] Ok Luca, ti giro le slide stasera.",
         uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), known_people=["Luca"],

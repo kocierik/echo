@@ -278,6 +278,10 @@ class FakeTodayApi extends FakeMemoryApi
       throw UnimplementedError();
 
   @override
+  Future<void> dismissVoiceQuestion(String conversationId, int group) async =>
+      calls.add('dismiss voice $conversationId $group');
+
+  @override
   Future<void> rejectVoice(String segmentId) => throw UnimplementedError();
 
   @override
@@ -332,9 +336,11 @@ ConversationCard card(
   String? photoId,
   int segmentCount = 3,
   ConversationPlace? place,
+  bool relevant = true,
 }) {
   return ConversationCard(
     id: id,
+    relevant: relevant,
     title: title,
     summary: summary,
     emoji: emoji,
